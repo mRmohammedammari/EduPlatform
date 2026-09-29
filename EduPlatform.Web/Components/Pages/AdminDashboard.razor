@@ -90,6 +90,7 @@ else
         }
 
         <button class="btn-primary" @onclick="GoToUsers">Gérer les utilisateurs</button>
+        <button class="btn-secondary" @onclick="GoToAudit">Journal d'audit</button>
         <button class="btn-primary" @onclick="GoToCourseApprovals">Cours à valider (@Overview.PendingCourses)</button>
         <button class="btn-secondary" @onclick="DownloadReport">Télécharger le rapport CSV</button>
 
@@ -218,6 +219,7 @@ else
 
     private void GoToHome() => Nav.NavigateTo("/");
     private void GoToUsers() => Nav.NavigateTo("/admin/users");
+    private void GoToAudit() => Nav.NavigateTo("/admin/audit");
     private void GoToCourseApprovals() => Nav.NavigateTo("/admin/courses");
 
     private async Task DownloadReport()

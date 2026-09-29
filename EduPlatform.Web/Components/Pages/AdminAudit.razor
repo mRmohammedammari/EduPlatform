@@ -1,0 +1,94 @@
+@page "/admin/audit"
+@rendermode InteractiveServer
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Nav
+@inject EduPlatform.Web.Services.AuthStateService AuthState
+
+<PageTitle>Journal d'audit - EduPlatform</PageTitle>
+
+@if (!IsAdmin)
+{
+    <div class="profile-container">
+        <div class="alert-error">Cette page est réservée aux administrateurs.</div>
+        <button class="btn-primary" @onclick='() => Nav.NavigateTo("/admin")'>Retour à l'administration</button>
+    </div>
+}
+else
+{
+    <div class="page-header">
+        <h1>Journal d'audit</h1>
+        <p>Historique des actions administratives sensibles.</p>
+    </div>
+
+    @if (IsLoading)
+    {
+        <LoadingState Message="Chargement du journal..." />
+    }
+    else if (Logs.Count == 0)
+    {
+        <div class="course-section"><p>Aucune action enregistrée.</p></div>
+    }
+    else
+    {
+        <div class="course-section">
+            @foreach (var log in Logs)
+            {
+                <div class="activity-row">
+                    <div>
+                        <strong>@log.Action</strong>
+                        <p>@log.EntityType / @log.EntityId</p>
+                        @if (!string.IsNullOrWhiteSpace(log.Details))
+                        {
+                            <small>@log.Details</small>
+                        }
+                    </div>
+                    <div class="activity-meta">
+                        <span>@log.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private bool IsAdmin => AuthState.IsAuthenticated && AuthState.Role == "Admin";
+    private bool IsLoading = true;
+    private List<AuditLogDto> Logs = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        await AuthState.InitializeAsync();
+        if (IsAdmin)
+        {
+            try
+            {
+                var response = await HttpClientFactory.CreateAuthorizedClient(AuthState)
+                    .GetFromJsonAsync<AuditResponse>("api/admin/audit-logs");
+                Logs = response?.Items ?? new();
+            }
+            catch
+            {
+                Logs = new();
+            }
+        }
+        IsLoading = false;
+        StateHasChanged();
+    }
+
+    private sealed class AuditResponse
+    {
+        public List<AuditLogDto> Items { get; set; } = new();
+    }
+
+    private sealed class AuditLogDto
+    {
+        public string Action { get; set; } = string.Empty;
+        public string EntityType { get; set; } = string.Empty;
+        public string EntityId { get; set; } = string.Empty;
+        public string Details { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+    }
+}
