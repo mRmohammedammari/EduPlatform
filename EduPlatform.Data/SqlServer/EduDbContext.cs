@@ -34,6 +34,7 @@ namespace EduPlatform.Data.SqlServer
                 entity.Property(u => u.Email).IsRequired().HasMaxLength(200);
                 entity.Property(u => u.PasswordHash).IsRequired();
                 entity.Property(u => u.Role).HasConversion<string>();
+                entity.Property(u => u.NotificationsEnabled).HasDefaultValue(true);
             });
 
             modelBuilder.Entity<Course>(entity =>

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using EduPlatform.API.Hubs;
+using EduPlatform.API.Services;
 
 namespace EduPlatform.API.Controllers
 {
@@ -20,19 +21,22 @@ namespace EduPlatform.API.Controllers
         private readonly ActivityRepository _activityRepo;
         private readonly EventProducer _eventProducer;
         private readonly IHubContext<NotificationsHub> _notificationsHub;
+        private readonly NotificationDispatcher _notificationDispatcher;
 
         public TestsController(
             EduDbContext db,
             TestResultRepository testRepo,
             ActivityRepository activityRepo,
             EventProducer eventProducer,
-            IHubContext<NotificationsHub> notificationsHub)
+            IHubContext<NotificationsHub> notificationsHub,
+            NotificationDispatcher notificationDispatcher)
         {
             _db = db;
             _testRepo = testRepo;
             _activityRepo = activityRepo;
             _eventProducer = eventProducer;
             _notificationsHub = notificationsHub;
+            _notificationDispatcher = notificationDispatcher;
         }
 
         [HttpGet("{courseId:guid}")]
@@ -216,7 +220,7 @@ namespace EduPlatform.API.Controllers
             };
             _db.Notifications.Add(notification);
             await _db.SaveChangesAsync();
-            await _notificationsHub.Clients.User(userId.ToString()).SendAsync("ReceiveNotification", notification);
+            await _notificationDispatcher.SendAsync(notification);
 
             var activity = new UserActivityEvent
             {

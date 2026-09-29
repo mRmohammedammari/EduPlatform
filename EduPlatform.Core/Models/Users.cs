@@ -16,6 +16,7 @@ namespace EduPlatform.Core.Models
         public UserRole Role { get; set; } = UserRole.Student;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public bool IsSuspended { get; set; } = false;
+        public bool NotificationsEnabled { get; set; } = true;
         public ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
     }
 

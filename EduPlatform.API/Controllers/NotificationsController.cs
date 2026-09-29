@@ -1,9 +1,8 @@
 using EduPlatform.Data.SqlServer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using EduPlatform.API.Hubs;
+using EduPlatform.API.Services;
 
 namespace EduPlatform.API.Controllers;
 
@@ -13,12 +12,12 @@ namespace EduPlatform.API.Controllers;
 public class NotificationsController : ControllerBase
 {
     private readonly EduDbContext _db;
-    private readonly IHubContext<NotificationsHub> _hub;
+    private readonly NotificationDispatcher _dispatcher;
 
-    public NotificationsController(EduDbContext db, IHubContext<NotificationsHub> hub)
+    public NotificationsController(EduDbContext db, NotificationDispatcher dispatcher)
     {
         _db = db;
-        _hub = hub;
+        _dispatcher = dispatcher;
     }
 
     [HttpGet]
@@ -70,11 +69,25 @@ public class NotificationsController : ControllerBase
         };
         _db.Notifications.Add(notification);
         await _db.SaveChangesAsync();
-        await _hub.Clients.User(notification.UserId.ToString()).SendAsync(
-            "ReceiveNotification",
-            notification);
+        await _dispatcher.SendAsync(notification);
 
         return Ok(notification);
+    }
+
+    [HttpGet("preferences")]
+    public async Task<IActionResult> GetPreferences()
+    {
+        var user = await _db.Users.AsNoTracking().FirstAsync(item => item.Id == GetUserId());
+        return Ok(new { notificationsEnabled = user.NotificationsEnabled });
+    }
+
+    [HttpPut("preferences")]
+    public async Task<IActionResult> UpdatePreferences([FromBody] NotificationPreferencesDto dto)
+    {
+        var user = await _db.Users.FirstAsync(item => item.Id == GetUserId());
+        user.NotificationsEnabled = dto.NotificationsEnabled;
+        await _db.SaveChangesAsync();
+        return Ok(new { notificationsEnabled = user.NotificationsEnabled });
     }
 
     private Guid GetUserId()
@@ -89,4 +102,9 @@ public class SendNotificationDto
     public Guid UserId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
+}
+
+public class NotificationPreferencesDto
+{
+    public bool NotificationsEnabled { get; set; }
 }

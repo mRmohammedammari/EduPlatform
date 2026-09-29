@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using EduPlatform.API.Services;
 using EduPlatform.API.Hubs;
 
 namespace EduPlatform.API.Controllers
@@ -21,19 +22,22 @@ namespace EduPlatform.API.Controllers
         private readonly EduDbContext _db;
         private readonly IPaymentGateway _paymentGateway;
         private readonly IHubContext<NotificationsHub> _notificationsHub;
+        private readonly NotificationDispatcher _notificationDispatcher;
 
         public ProgressController(
             ActivityRepository activityRepo,
             EventProducer eventProducer,
             EduDbContext db,
             IPaymentGateway paymentGateway,
-            IHubContext<NotificationsHub> notificationsHub)
+            IHubContext<NotificationsHub> notificationsHub,
+            NotificationDispatcher notificationDispatcher)
         {
             _activityRepo = activityRepo;
             _eventProducer = eventProducer;
             _db = db;
             _paymentGateway = paymentGateway;
             _notificationsHub = notificationsHub;
+            _notificationDispatcher = notificationDispatcher;
         }
 
         [HttpGet("enrollments")]
@@ -338,7 +342,7 @@ namespace EduPlatform.API.Controllers
             };
             _db.Notifications.Add(notification);
             await _db.SaveChangesAsync();
-            await _notificationsHub.Clients.User(userId.ToString()).SendAsync("ReceiveNotification", notification);
+            await _notificationDispatcher.SendAsync(notification);
 
             var activity = new UserActivityEvent
             {
@@ -380,7 +384,7 @@ namespace EduPlatform.API.Controllers
                 };
                 _db.Notifications.Add(notification);
                 await _db.SaveChangesAsync();
-                await _notificationsHub.Clients.User(userId.ToString()).SendAsync("ReceiveNotification", notification);
+                await _notificationDispatcher.SendAsync(notification);
             }
             await PublishActivityAsync(activity);
 
