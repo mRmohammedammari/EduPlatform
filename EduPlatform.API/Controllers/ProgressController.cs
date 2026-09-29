@@ -69,6 +69,41 @@ namespace EduPlatform.API.Controllers
             return Ok(progress);
         }
 
+        [HttpGet("dashboard")]
+        public async Task<IActionResult> GetDashboard()
+        {
+            var userId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            var courseIds = await _db.Enrollments
+                .Where(enrollment => enrollment.UserId == userId)
+                .Select(enrollment => enrollment.CourseId)
+                .ToListAsync();
+            var activities = await _activityRepo.GetUserActivitiesAsync(userId, courseIds, 100);
+            var today = DateTime.UtcNow.Date;
+            var activeDates = activities
+                .Select(activity => activity.EventTime.ToUniversalTime().Date)
+                .Distinct()
+                .ToHashSet();
+            var streak = 0;
+            for (var date = today; activeDates.Contains(date); date = date.AddDays(-1))
+                streak++;
+
+            var weekStart = today.AddDays(-6);
+            var weekMinutes = activities
+                .Where(activity => activity.EventTime.ToUniversalTime().Date >= weekStart)
+                .Sum(activity => activity.DurationSec) / 60;
+            const int weeklyGoalMinutes = 300;
+
+            return Ok(new
+            {
+                weeklyMinutes = weekMinutes,
+                weeklyGoalMinutes,
+                weeklyGoalPercent = Math.Min(100, weekMinutes * 100 / weeklyGoalMinutes),
+                activeDayStreak = streak,
+                activeDaysThisWeek = activeDates.Count(date => date >= weekStart && date <= today)
+            });
+        }
+
         /// <summary>
         /// Avancement de l'apprenant sur chaque module d'un cours :
         /// alimente les pastilles « termine » et la reprise de lecture video.
