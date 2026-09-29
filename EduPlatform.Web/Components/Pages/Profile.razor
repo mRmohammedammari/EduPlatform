@@ -4,6 +4,7 @@
 @inject EduPlatform.Web.Services.AuthStateService AuthState
 @inject IHttpClientFactory HttpClientFactory
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <div class="profile-container">
     @if (!AuthState.IsAuthenticated)
@@ -21,6 +22,7 @@
             <button class="btn-secondary btn-small" @onclick="ToggleEdit">
                 @(IsEditing ? "Annuler" : "Modifier le profil")
             </button>
+            <button class="btn-secondary btn-small" @onclick="ExportMyData">Exporter mes données</button>
         </div>
 
         @if (IsEditing)
@@ -266,6 +268,17 @@
         {
             PasswordMessage = "Erreur de connexion.";
         }
+    }
+
+    private async Task ExportMyData()
+    {
+        var response = await HttpClientFactory.CreateAuthorizedClient(AuthState)
+            .GetAsync("api/auth/me/export");
+        if (!response.IsSuccessStatusCode)
+            return;
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        await JS.InvokeVoidAsync("eduPlatformSession.download", "eduplatform-my-data.json", bytes);
     }
 
     private void GoToCourse(Guid courseId)
