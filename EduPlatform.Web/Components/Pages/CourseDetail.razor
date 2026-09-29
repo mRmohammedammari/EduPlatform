@@ -94,6 +94,20 @@
             }
         </div>
 
+        @if (Prerequisites.Count > 0)
+        {
+            <div class="course-section course-prerequisites">
+                <h2>Prérequis</h2>
+                <p>Terminez ces cours avant de vous inscrire :</p>
+                <ul>
+                    @foreach (var prerequisite in Prerequisites)
+                    {
+                        <li><a href="@($"/courses/{prerequisite.PrerequisiteCourseId}")">@prerequisite.Title</a></li>
+                    }
+                </ul>
+            </div>
+        }
+
         @* --- 4. Action : apprendre si inscrit, sinon choisir un plan --- *@
         @if (IsEnrolled && !IsPreview)
         {
@@ -356,6 +370,7 @@ else
     private bool IsLoading = true;
     private bool IsEnrolled = false;
     private List<ResourceDto> Resources = new();
+    private List<PrerequisiteDto> Prerequisites = new();
     private bool IsPreview => Nav.ToAbsoluteUri(Nav.Uri).Query
         .Contains("preview=true", StringComparison.OrdinalIgnoreCase);
     private string EnrolledPlan = "";
@@ -420,6 +435,8 @@ else
             var httpClient = HttpClientFactory.CreateClient("EduPlatformAPI");
             Course = await httpClient.GetFromJsonAsync<CourseDto>($"api/Courses/{CourseId}");
             Reviews = await httpClient.GetFromJsonAsync<ReviewSummary>($"api/reviews/course/{CourseId}");
+            Prerequisites = await httpClient.GetFromJsonAsync<List<PrerequisiteDto>>(
+                $"api/Courses/{CourseId}/prerequisites") ?? new();
         }
         catch { Course = null; }
         finally { IsLoading = false; }
@@ -647,6 +664,12 @@ else
         public Guid Id { get; set; }
         public string FileName { get; set; } = string.Empty;
         public long SizeBytes { get; set; }
+    }
+
+    private sealed class PrerequisiteDto
+    {
+        public Guid PrerequisiteCourseId { get; set; }
+        public string Title { get; set; } = string.Empty;
     }
 
     private class ModuleDto
