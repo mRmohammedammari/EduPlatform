@@ -153,6 +153,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
+builder.Services.AddScoped<AuditLogService>();
 builder.Services.AddSingleton<IAssetStorage>(services =>
 {
     var configuration = services.GetRequiredService<IConfiguration>();

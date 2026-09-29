@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
+using EduPlatform.API.Services;
 
 namespace EduPlatform.API.Controllers;
 
@@ -13,10 +14,12 @@ namespace EduPlatform.API.Controllers;
 public class AdminController : ControllerBase
 {
     private readonly EduDbContext _db;
+    private readonly AuditLogService? _audit;
 
-    public AdminController(EduDbContext db)
+    public AdminController(EduDbContext db, AuditLogService? audit = null)
     {
         _db = db;
+        _audit = audit;
     }
 
     [HttpGet("users")]
@@ -60,6 +63,17 @@ public class AdminController : ControllerBase
         });
     }
 
+    [HttpGet("audit-logs")]
+    public async Task<IActionResult> GetAuditLogs([FromQuery] int page = 1, [FromQuery] int pageSize = 50)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var query = _db.AuditLogs.AsNoTracking().OrderByDescending(log => log.CreatedAt);
+        var total = await query.CountAsync();
+        var logs = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        return Ok(new { page, pageSize, total, items = logs });
+    }
+
     [HttpGet("reviews")]
     public async Task<IActionResult> GetReviews()
     {
@@ -100,6 +114,8 @@ public class AdminController : ControllerBase
 
         _db.CourseReviews.Remove(review);
         await _db.SaveChangesAsync();
+        if (_audit is not null)
+            await _audit.RecordAsync(GetUserId(), "review.deleted", "CourseReview", id.ToString());
         return NoContent();
     }
 
@@ -127,6 +143,8 @@ public class AdminController : ControllerBase
         var category = new CourseCategory { Name = name };
         _db.CourseCategories.Add(category);
         await _db.SaveChangesAsync();
+        if (_audit is not null)
+            await _audit.RecordAsync(GetUserId(), "category.created", "CourseCategory", category.Id.ToString(), category.Name);
         return Created($"api/admin/categories/{category.Id}", category);
     }
 
@@ -139,8 +157,13 @@ public class AdminController : ControllerBase
 
         category.IsActive = !category.IsActive;
         await _db.SaveChangesAsync();
+        if (_audit is not null)
+            await _audit.RecordAsync(GetUserId(), "category.toggled", "CourseCategory", id.ToString(), category.IsActive.ToString());
         return Ok(category);
     }
+
+    private Guid GetUserId() => Guid.Parse(User.FindFirst(
+        System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
 
     private async Task EnsureCategoriesAsync()
     {

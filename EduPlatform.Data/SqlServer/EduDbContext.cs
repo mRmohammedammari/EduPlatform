@@ -23,6 +23,7 @@ namespace EduPlatform.Data.SqlServer
         public DbSet<CourseReview> CourseReviews { get; set; }
         public DbSet<CourseReviewReport> CourseReviewReports { get; set; }
         public DbSet<ModuleProgress> ModuleProgresses { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -180,6 +181,17 @@ namespace EduPlatform.Data.SqlServer
                     .WithMany()
                     .HasForeignKey(progress => progress.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<AuditLog>(entity =>
+            {
+                entity.HasKey(log => log.Id);
+                entity.Property(log => log.Action).IsRequired().HasMaxLength(100);
+                entity.Property(log => log.EntityType).IsRequired().HasMaxLength(100);
+                entity.Property(log => log.EntityId).IsRequired().HasMaxLength(100);
+                entity.Property(log => log.Details).HasMaxLength(2000);
+                entity.HasIndex(log => log.CreatedAt);
+                entity.HasIndex(log => new { log.EntityType, log.EntityId });
             });
         }
     }
