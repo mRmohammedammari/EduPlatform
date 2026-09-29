@@ -6,7 +6,8 @@
     "test": "node smoke-tests.mjs && node publication-moderation.mjs && node accessibility.mjs",
     "test:smoke": "node smoke-tests.mjs",
     "test:publication": "node publication-moderation.mjs",
-    "test:a11y": "node accessibility.mjs"
+    "test:a11y": "node accessibility.mjs",
+    "test:lighthouse": "node lighthouse.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",

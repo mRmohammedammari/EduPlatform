@@ -148,6 +148,18 @@ jobs:
         working-directory: scripts/e2e
         run: npm run test:a11y
 
+      - name: Lighthouse - public pages
+        working-directory: scripts/e2e
+        run: npm run test:lighthouse
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: scripts/e2e/TestResults/lighthouse
+          retention-days: 14
+
       - name: Show service status
         if: always()
         run: docker compose ps
