@@ -47,6 +47,7 @@ namespace EduPlatform.API.Controllers
                 System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
 
             var enrollments = await _db.Enrollments
+                .AsNoTracking()
                 .Where(e => e.UserId == userId)
                 .Include(e => e.Course)
                 .ToListAsync();

@@ -27,7 +27,7 @@ namespace EduPlatform.API.Controllers
         {
             var userId = Guid.Parse(User.FindFirst(
                 System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
-            var user = await _db.Users.FindAsync(userId);
+            var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(item => item.Id == userId);
             if (user is null)
                 return NotFound();
 
