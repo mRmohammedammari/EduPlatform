@@ -23,6 +23,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> GetUsers()
     {
         return Ok(await _db.Users
+            .AsNoTracking()
             .OrderByDescending(user => user.CreatedAt)
             .Select(user => new
             {
@@ -63,6 +64,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> GetReviews()
     {
         return Ok(await _db.CourseReviews
+            .AsNoTracking()
             .Include(review => review.Course)
             .Include(review => review.User)
             .OrderByDescending(review => review.CreatedAt)
@@ -106,6 +108,7 @@ public class AdminController : ControllerBase
     {
         await EnsureCategoriesAsync();
         return Ok(await _db.CourseCategories
+            .AsNoTracking()
             .OrderBy(category => category.Name)
             .ToListAsync());
     }
