@@ -375,6 +375,7 @@ Push-Location scripts/e2e; npm ci; npx playwright install chromium; npm test; Po
 - L'API applique une limite globale de 120 requetes par minute et par adresse IP. Les reponses limitees sont `429` avec `Retry-After: 60`; `/health`, `/health/details` et `/metrics` sont exclus pour ne pas interrompre les sondes.
 - Le hub SignalR authentifie `/hubs/notifications` diffuse les nouvelles notifications aux utilisateurs connectes; le client Web se reconnecte automatiquement.
 - Les requetes API creent des activites `ActivitySource` nommees `EduPlatform.API`, avec correlation, chemin, statut et duree; un exporter OpenTelemetry pourra etre branche ulterieurement.
+- Le `TraceId` est aussi retourne dans `X-Trace-Id`, ce qui permet de relier une reponse utilisateur aux logs API.
 - `RequestCorrelationMiddleware` ajoute le contexte de correlation; `SecurityAuditMiddleware` trace notamment acces refuses/5xx/latence.
 - Prometheus et Grafana sont disponibles via le profil Compose optionnel : `docker compose --profile monitoring up -d prometheus grafana`. Le dashboard API est provisionne automatiquement sur `http://localhost:3000`.
 - OpenTelemetry et l'agregation centralisee des logs ne sont pas installes au 2026-09-29.

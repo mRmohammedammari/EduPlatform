@@ -30,6 +30,8 @@ public class RequestCorrelationMiddleware
         activity?.SetTag("http.request.method", context.Request.Method);
         activity?.SetTag("url.path", context.Request.Path.ToString());
         activity?.SetTag("eduplatform.correlation_id", correlationId);
+        if (activity is not null)
+            context.Response.Headers["X-Trace-Id"] = activity.TraceId.ToString();
         try
         {
             await _next(context);
