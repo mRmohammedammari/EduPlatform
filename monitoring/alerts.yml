@@ -1,0 +1,29 @@
+groups:
+  - name: eduplatform-api
+    rules:
+      - alert: EduPlatformApiHigh5xxRate
+        expr: rate(eduplatform_http_errors_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "EduPlatform API returns too many 5xx responses"
+          description: "The API has returned more than 0.05 server errors per second for five minutes."
+
+      - alert: EduPlatformApiHighLatency
+        expr: eduplatform_http_request_duration_milliseconds_average > 1000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "EduPlatform API latency is high"
+          description: "Average API request duration has exceeded one second for ten minutes."
+
+      - alert: EduPlatformApiRequestsStuck
+        expr: eduplatform_http_active_requests > 50
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "EduPlatform API has many active requests"
+          description: "More than 50 API requests have remained active for ten minutes."

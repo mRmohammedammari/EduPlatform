@@ -378,6 +378,7 @@ Push-Location scripts/e2e; npm ci; npx playwright install chromium; npm test; Po
 - Le `TraceId` est aussi retourne dans `X-Trace-Id`, ce qui permet de relier une reponse utilisateur aux logs API.
 - `RequestCorrelationMiddleware` ajoute le contexte de correlation; `SecurityAuditMiddleware` trace notamment acces refuses/5xx/latence.
 - Prometheus et Grafana sont disponibles via le profil Compose optionnel : `docker compose --profile monitoring up -d prometheus grafana`. Le dashboard API est provisionne automatiquement sur `http://localhost:3000`.
+- Prometheus charge aussi `monitoring/alerts.yml` avec des alertes sur les erreurs 5xx, la latence moyenne et les requetes actives; relier un Alertmanager reste necessaire pour les notifications externes.
 - OpenTelemetry et l'agregation centralisee des logs ne sont pas installes au 2026-09-29.
 
 ### Nginx / TLS
