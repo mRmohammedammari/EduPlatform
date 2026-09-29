@@ -169,7 +169,7 @@ L'inscription assigne toujours le role Student; le role n'est pas librement choi
 | `GET /api/courses/{id}/enrollment-status` | Authentifie | Renvoie un booleen d'inscription |
 | `GET /api/courses/{id}/students` | Proprietaire/Admin | Liste des inscrits/progression |
 
-Les uploads sont ecrits sous `wwwroot/uploads/courses/<courseId>` dans le conteneur API. Le volume Compose `api_uploads` les preserve lors d'un rebuild local.
+Les uploads utilisent l'abstraction `IAssetStorage` et sont actuellement ecrits sous `wwwroot/uploads/courses/<courseId>` dans le conteneur API. Le volume Compose `api_uploads` les preserve lors d'un rebuild local; un backend objet peut remplacer l'implementation locale sans modifier les controleurs.
 
 Le catalogue Blazor utilise `GET /api/courses/paged`; `GET /api/courses` reste disponible pour les integrations et la home qui ont besoin d'une liste complete.
 

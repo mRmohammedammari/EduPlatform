@@ -4,6 +4,7 @@ using EduPlatform.BigData.Kafka;
 using EduPlatform.Data.Cache;
 using EduPlatform.Data.Cassandra.Repositories;
 using EduPlatform.Data.SqlServer;
+using EduPlatform.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,7 @@ namespace EduPlatform.API.Controllers
     {
         private readonly EduDbContext _db;
         private readonly CacheService _cache;
-        private readonly IWebHostEnvironment _environment;
+        private readonly IAssetStorage _assetStorage;
         private readonly IConfiguration _configuration;
         private readonly ActivityRepository _activityRepo;
         private readonly TestResultRepository _testRepo;
@@ -25,7 +26,7 @@ namespace EduPlatform.API.Controllers
         public CoursesController(
             EduDbContext db,
             CacheService cache,
-            IWebHostEnvironment environment,
+            IAssetStorage assetStorage,
             IConfiguration configuration,
             ActivityRepository activityRepo,
             TestResultRepository testRepo,
@@ -33,7 +34,7 @@ namespace EduPlatform.API.Controllers
         {
             _db = db;
             _cache = cache;
-            _environment = environment;
+            _assetStorage = assetStorage;
             _configuration = configuration;
             _activityRepo = activityRepo;
             _testRepo = testRepo;
@@ -766,22 +767,14 @@ namespace EduPlatform.API.Controllers
 
             var extension = Path.GetExtension(video.FileName).ToLowerInvariant();
 
-            var webRoot = _environment.WebRootPath ??
-                Path.Combine(_environment.ContentRootPath, "wwwroot");
-            var relativeDirectory = Path.Combine("uploads", "courses", courseId.ToString());
-            var directory = Path.Combine(webRoot, relativeDirectory);
-            Directory.CreateDirectory(directory);
-
             var fileName = $"{moduleId}{extension}";
-            var filePath = Path.Combine(directory, fileName);
-            await using (var stream = System.IO.File.Create(filePath))
-            {
-                await video.CopyToAsync(stream);
-            }
+            var assetKey = $"uploads/courses/{courseId}/{fileName}";
+            await using var videoStream = video.OpenReadStream();
+            await _assetStorage.SaveAsync(assetKey, videoStream, HttpContext.RequestAborted);
 
             var publicBaseUrl = _configuration["PublicBaseUrl"]
                 ?? $"{Request.Scheme}://{Request.Host}";
-            module.VideoUrl = $"{publicBaseUrl.TrimEnd('/')}/uploads/courses/{courseId}/{fileName}";
+            module.VideoUrl = $"{publicBaseUrl.TrimEnd('/')}/{assetKey}";
             await _db.SaveChangesAsync();
             await _cache.RemoveAsync(CacheService.CourseKey(courseId));
             await _cache.RemoveAsync(CacheService.CourseListKey());
@@ -818,13 +811,12 @@ namespace EduPlatform.API.Controllers
             if (!content.TrimStart().StartsWith("WEBVTT", StringComparison.OrdinalIgnoreCase))
                 return BadRequest(new { message = "Le fichier ne contient pas un en-tête WEBVTT valide." });
 
-            var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
-            var directory = Path.Combine(webRoot, "uploads", "courses", courseId.ToString(), "subtitles");
-            Directory.CreateDirectory(directory);
             var fileName = $"{moduleId:N}.vtt";
-            await System.IO.File.WriteAllTextAsync(Path.Combine(directory, fileName), content);
+            var assetKey = $"uploads/courses/{courseId}/subtitles/{fileName}";
+            await using var subtitleStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content));
+            await _assetStorage.SaveAsync(assetKey, subtitleStream, HttpContext.RequestAborted);
             var publicBaseUrl = _configuration["PublicBaseUrl"] ?? $"{Request.Scheme}://{Request.Host}";
-            module.SubtitlesUrl = $"{publicBaseUrl.TrimEnd('/')}/uploads/courses/{courseId}/subtitles/{fileName}?v={DateTime.UtcNow.Ticks}";
+            module.SubtitlesUrl = $"{publicBaseUrl.TrimEnd('/')}/{assetKey}?v={DateTime.UtcNow.Ticks}";
             await _db.SaveChangesAsync();
             await _cache.RemoveAsync(CacheService.CourseKey(courseId));
             return Ok(module);
@@ -881,15 +873,10 @@ namespace EduPlatform.API.Controllers
             if (!allowedExtensions.Contains(extension))
                 return BadRequest(new { message = "Formats acceptés : PDF, ZIP, documents, présentations, texte ou code." });
 
-            var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
-            var directory = Path.Combine(webRoot, "uploads", "courses", courseId.ToString(), "resources");
-            Directory.CreateDirectory(directory);
             var storedFileName = $"{Guid.NewGuid():N}{extension}";
-            var filePath = Path.Combine(directory, storedFileName);
-            await using (var stream = System.IO.File.Create(filePath))
-            {
-                await resource.CopyToAsync(stream);
-            }
+            var assetKey = $"uploads/courses/{courseId}/resources/{storedFileName}";
+            await using var resourceStream = resource.OpenReadStream();
+            await _assetStorage.SaveAsync(assetKey, resourceStream, HttpContext.RequestAborted);
 
             var entity = new CourseResource
             {
@@ -918,12 +905,11 @@ namespace EduPlatform.API.Controllers
             if (resource is null)
                 return NotFound();
 
-            var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
-            var filePath = Path.Combine(webRoot, "uploads", "courses", courseId.ToString(), "resources", resource.StoredFileName);
-            if (!System.IO.File.Exists(filePath))
+            var assetKey = $"uploads/courses/{courseId}/resources/{resource.StoredFileName}";
+            if (!_assetStorage.Exists(assetKey))
                 return NotFound();
 
-            return PhysicalFile(filePath, resource.ContentType, resource.FileName, enableRangeProcessing: true);
+            return PhysicalFile(_assetStorage.GetPath(assetKey), resource.ContentType, resource.FileName, enableRangeProcessing: true);
         }
 
         [HttpDelete("{courseId:guid}/resources/{resourceId:guid}")]
@@ -943,10 +929,8 @@ namespace EduPlatform.API.Controllers
             if (resource is null)
                 return NotFound();
 
-            var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
-            var filePath = Path.Combine(webRoot, "uploads", "courses", courseId.ToString(), "resources", resource.StoredFileName);
-            if (System.IO.File.Exists(filePath))
-                System.IO.File.Delete(filePath);
+            var assetKey = $"uploads/courses/{courseId}/resources/{resource.StoredFileName}";
+            await _assetStorage.DeleteAsync(assetKey, HttpContext.RequestAborted);
             _db.CourseResources.Remove(resource);
             await _db.SaveChangesAsync();
             return NoContent();
@@ -985,22 +969,14 @@ namespace EduPlatform.API.Controllers
             if (!allowedExtensions.Contains(extension))
                 return BadRequest(new { message = "Formats acceptÃ©s : jpg, png, webp." });
 
-            var webRoot = _environment.WebRootPath ??
-                Path.Combine(_environment.ContentRootPath, "wwwroot");
-            var relativeDirectory = Path.Combine("uploads", "courses", id.ToString());
-            var directory = Path.Combine(webRoot, relativeDirectory);
-            Directory.CreateDirectory(directory);
-
             var fileName = $"thumbnail{extension}";
-            var filePath = Path.Combine(directory, fileName);
-            await using (var stream = System.IO.File.Create(filePath))
-            {
-                await thumbnail.CopyToAsync(stream);
-            }
+            var assetKey = $"uploads/courses/{id}/{fileName}";
+            await using var thumbnailStream = thumbnail.OpenReadStream();
+            await _assetStorage.SaveAsync(assetKey, thumbnailStream, HttpContext.RequestAborted);
 
             var publicBaseUrl = _configuration["PublicBaseUrl"]
                 ?? $"{Request.Scheme}://{Request.Host}";
-            course.ThumbnailUrl = $"{publicBaseUrl.TrimEnd('/')}/uploads/courses/{id}/{fileName}?v={DateTime.UtcNow.Ticks}";
+            course.ThumbnailUrl = $"{publicBaseUrl.TrimEnd('/')}/{assetKey}?v={DateTime.UtcNow.Ticks}";
             await _db.SaveChangesAsync();
             await _cache.RemoveAsync(CacheService.CourseKey(id));
             await _cache.RemoveAsync(CacheService.CourseListKey());
