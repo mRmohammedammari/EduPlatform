@@ -17,6 +17,11 @@ public sealed class LocalAssetStorage : IAssetStorage
         _rootPath = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
     }
 
+    public LocalAssetStorage(string rootPath)
+    {
+        _rootPath = rootPath;
+    }
+
     public async Task SaveAsync(string key, Stream content, CancellationToken cancellationToken = default)
     {
         var path = GetPath(key);
