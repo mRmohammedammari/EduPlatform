@@ -16,6 +16,8 @@ using System.Threading.RateLimiting;
 using EduPlatform.API.Logging;
 using EduPlatform.API.Monitoring;
 using EduPlatform.API.Hubs;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -168,6 +170,19 @@ builder.Services.AddSignalR();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<ApiMetrics>();
 builder.Services.AddHostedService<ApiTelemetryListener>();
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService("EduPlatform.API"))
+    .WithTracing(tracing =>
+    {
+        tracing.AddAspNetCoreInstrumentation();
+        tracing.AddHttpClientInstrumentation();
+        tracing.AddSource(ApiTelemetry.ActivitySourceName);
+        var otlpEndpoint = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
+        if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+        {
+            tracing.AddOtlpExporter(options => options.Endpoint = new Uri(otlpEndpoint));
+        }
+    });
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
