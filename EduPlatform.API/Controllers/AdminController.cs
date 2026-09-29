@@ -63,6 +63,43 @@ public class AdminController : ControllerBase
         });
     }
 
+    [HttpGet("analytics")]
+    public async Task<IActionResult> GetAnalytics()
+    {
+        var since = DateTime.UtcNow.AddDays(-30);
+        var topCourses = await _db.Courses
+            .AsNoTracking()
+            .Where(course => course.IsPublished && !course.IsArchived)
+            .OrderByDescending(course => course.Enrollments.Count)
+            .Take(5)
+            .Select(course => new
+            {
+                course.Id,
+                course.Title,
+                enrollments = course.Enrollments.Count,
+                reviews = _db.CourseReviews.Count(review => review.CourseId == course.Id),
+                averageRating = _db.CourseReviews
+                    .Where(review => review.CourseId == course.Id)
+                    .Select(review => (double?)review.Rating)
+                    .Average() ?? 0
+            })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            users = await _db.Users.CountAsync(),
+            activeUsers = await _db.Users.CountAsync(user => !user.IsSuspended),
+            courses = await _db.Courses.CountAsync(course => !course.IsArchived),
+            publishedCourses = await _db.Courses.CountAsync(course => course.IsPublished && !course.IsArchived),
+            enrollments = await _db.Enrollments.CountAsync(),
+            recentEnrollments = await _db.Enrollments.CountAsync(enrollment => enrollment.EnrolledAt >= since),
+            reviews = await _db.CourseReviews.CountAsync(),
+            averageRating = await _db.CourseReviews.Select(review => (double?)review.Rating).AverageAsync() ?? 0,
+            completedModules = await _db.ModuleProgresses.CountAsync(progress => progress.IsCompleted),
+            topCourses
+        });
+    }
+
     [HttpGet("audit-logs")]
     public async Task<IActionResult> GetAuditLogs([FromQuery] int page = 1, [FromQuery] int pageSize = 50)
     {
