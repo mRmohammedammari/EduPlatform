@@ -84,7 +84,7 @@ else
             <label>Image de couverture</label>
             @if (!string.IsNullOrWhiteSpace(Course.ThumbnailUrl))
             {
-                <img src="@Course.ThumbnailUrl" alt="Miniature du cours" class="thumbnail-preview" />
+                <img src="@Course.ThumbnailUrl" alt="Miniature du cours" class="thumbnail-preview" loading="lazy" decoding="async" />
             }
             <InputFile OnChange="SelectThumbnail" accept="image/png,image/jpeg,image/webp" />
             @if (SelectedThumbnail != null)
