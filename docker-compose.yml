@@ -79,21 +79,21 @@ services:
       timeout: 5s
       retries: 5
 
-  minio:
-    image: minio/minio:RELEASE.2024-09-13T20-26-02Z
-    container_name: minio_edu
+  object-storage:
+    image: rustfs/rustfs:latest
+    container_name: eduplatform_object_storage
     profiles: [storage]
-    command: server /data --console-address ":9001"
+    command: /data
     ports:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: "${MINIO_ROOT_USER:-eduplatform}"
-      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD:-eduplatform-local-secret}"
+      RUSTFS_ACCESS_KEY: "${MINIO_ROOT_USER:-eduplatform}"
+      RUSTFS_SECRET_KEY: "${MINIO_ROOT_PASSWORD:-eduplatform-local-secret}"
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD-SHELL", "curl --fail --silent http://localhost:9000/minio/health/live >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:9000/health >/dev/null || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -119,7 +119,7 @@ services:
       DataProtection__KeysPath: /var/aspnet-keys
       Storage__LocalRoot: /app/wwwroot
       Storage__Provider: "${STORAGE_PROVIDER:-Local}"
-      Storage__S3__Endpoint: "${STORAGE_S3_ENDPOINT:-minio:9000}"
+      Storage__S3__Endpoint: "${STORAGE_S3_ENDPOINT:-object-storage:9000}"
       Storage__S3__AccessKey: "${MINIO_ROOT_USER:-eduplatform}"
       Storage__S3__SecretKey: "${MINIO_ROOT_PASSWORD:-eduplatform-local-secret}"
       Storage__S3__Bucket: "${STORAGE_S3_BUCKET:-eduplatform-assets}"
