@@ -131,6 +131,7 @@ services:
       # `docker compose up --build` effacait les fichiers alors que la base gardait
       # leur URL : les cours se retrouvaient avec des vignettes en 404.
       - api_uploads:/app/wwwroot/uploads
+      - api_logs:/app/Logs
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -146,6 +147,29 @@ services:
       timeout: 5s
       retries: 10
 
+  loki:
+    image: grafana/loki:3.1.1
+    container_name: eduplatform_loki
+    profiles: [monitoring]
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki_data:/loki
+
+  promtail:
+    image: grafana/promtail:3.1.1
+    container_name: eduplatform_promtail
+    profiles: [monitoring]
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./monitoring/promtail.yml:/etc/promtail/config.yml:ro
+      - api_logs:/var/log/eduplatform/api:ro
+      - web_logs:/var/log/eduplatform/web:ro
+    depends_on:
+      loki:
+        condition: service_started
+
   web:
     build:
       context: .
@@ -159,6 +183,7 @@ services:
       DataProtection__KeysPath: /var/aspnet-keys
     volumes:
       - web_keys:/var/aspnet-keys
+      - web_logs:/app/Logs
     depends_on:
       api:
         condition: service_healthy
@@ -225,3 +250,6 @@ volumes:
   prometheus_data:
   grafana_data:
   minio_data:
+  api_logs:
+  web_logs:
+  loki_data:
