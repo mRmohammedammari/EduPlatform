@@ -93,6 +93,14 @@ namespace EduPlatform.API.Controllers
                 .Where(activity => activity.EventTime.ToUniversalTime().Date >= weekStart)
                 .Sum(activity => activity.DurationSec) / 60;
             const int weeklyGoalMinutes = 300;
+            var completedCourses = await _db.ModuleProgresses
+                .Where(progress => progress.UserId == userId && progress.IsCompleted)
+                .Select(progress => progress.CourseId)
+                .Distinct()
+                .CountAsync();
+            var xp = (completedCourses * 100) + (activities.Sum(activity => activity.DurationSec) / 60) + (activeDates.Count * 10);
+            var level = Math.Max(1, xp / 250 + 1);
+            var nextLevelXp = level * 250;
 
             return Ok(new
             {
@@ -100,7 +108,17 @@ namespace EduPlatform.API.Controllers
                 weeklyGoalMinutes,
                 weeklyGoalPercent = Math.Min(100, weekMinutes * 100 / weeklyGoalMinutes),
                 activeDayStreak = streak,
-                activeDaysThisWeek = activeDates.Count(date => date >= weekStart && date <= today)
+                activeDaysThisWeek = activeDates.Count(date => date >= weekStart && date <= today),
+                xp,
+                level,
+                nextLevelXp,
+                badges = new[]
+                {
+                    new { code = "first-course", label = "Premier cours", earned = courseIds.Count > 0 },
+                    new { code = "course-complete", label = "Cours terminé", earned = completedCourses > 0 },
+                    new { code = "week-streak", label = "Série de 7 jours", earned = streak >= 7 },
+                    new { code = "time-invested", label = "10 heures d'apprentissage", earned = activities.Sum(activity => activity.DurationSec) >= 36_000 }
+                }
             });
         }
 
