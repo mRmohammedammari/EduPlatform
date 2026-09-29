@@ -271,3 +271,7 @@ app.MapGet("/metrics", (ApiMetrics metrics) =>
 app.MapControllers();
 
 app.Run();
+
+public partial class Program
+{
+}
