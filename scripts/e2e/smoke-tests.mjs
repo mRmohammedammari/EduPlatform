@@ -79,6 +79,9 @@ try {
   await loginAs('admin@eduplatform.com', 'Admin123!');
   await page.goto(`${baseUrl}/admin`);
   await page.getByRole('heading', { name: 'Tableau de bord administrateur' }).waitFor();
+  await page.getByText('Analytics globales').waitFor();
+  await page.goto(`${baseUrl}/admin/audit`);
+  await page.getByRole('heading', { name: "Journal d'audit" }).waitFor();
   await page.goto(`${baseUrl}/admin/reviews`);
   await page.getByRole('heading', { name: 'Modération des avis' }).waitFor();
 
@@ -109,6 +112,34 @@ try {
   await page.goto(`${baseUrl}/admin/reviews`);
   await page.getByRole('heading', { name: 'Modération des avis' }).waitFor();
 
+  const studentApi = await apiLogin('student@eduplatform.com', 'Student123!');
+  const preferences = await studentApi.get(`${apiUrl}/api/notifications/preferences`, {
+    headers: { Authorization: `Bearer ${studentApi.token}` }
+  });
+  assert(preferences.ok(), 'Les préférences de notifications doivent être accessibles.');
+  const preferenceUpdate = await studentApi.put(`${apiUrl}/api/notifications/preferences`, {
+    headers: { Authorization: `Bearer ${studentApi.token}` },
+    data: { notificationsEnabled: true }
+  });
+  assert(preferenceUpdate.ok(), 'Les préférences de notifications doivent être modifiables.');
+  const exportResponse = await studentApi.get(`${apiUrl}/api/auth/me/export`, {
+    headers: { Authorization: `Bearer ${studentApi.token}` }
+  });
+  assert(exportResponse.ok(), 'L export personnel doit être disponible pour l utilisateur connecté.');
+  assert((exportResponse.headers()['content-type'] ?? '').includes('application/json'), 'L export personnel doit être en JSON.');
+
+  const adminApi = await apiLogin('admin@eduplatform.com', 'Admin123!');
+  const analytics = await adminApi.get(`${apiUrl}/api/admin/analytics`, {
+    headers: { Authorization: `Bearer ${adminApi.token}` }
+  });
+  assert(analytics.ok(), 'Les analytics globales admin doivent être accessibles.');
+  const auditLogs = await adminApi.get(`${apiUrl}/api/admin/audit-logs`, {
+    headers: { Authorization: `Bearer ${adminApi.token}` }
+  });
+  assert(auditLogs.ok(), 'Le journal d audit admin doit être accessible.');
+  await studentApi.context.dispose();
+  await adminApi.context.dispose();
+
   console.log('E2E smoke tests passed: public, student, instructor and admin flows.');
 } finally {
   await browser.close();
@@ -121,6 +152,14 @@ async function loginAs(email, password) {
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await page.waitForURL('**/courses');
+}
+
+async function apiLogin(email, password) {
+  const context = await request.newContext();
+  const response = await context.post(`${apiUrl}/api/auth/login`, { data: { email, password } });
+  assert(response.ok(), `Le compte ${email} doit permettre la validation API.`);
+  const auth = await response.json();
+  return { context, token: auth.token, get: context.get.bind(context), put: context.put.bind(context) };
 }
 
 async function cleanupInstructorCourse(title) {
