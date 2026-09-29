@@ -12,9 +12,11 @@ public sealed class LocalAssetStorage : IAssetStorage
 {
     private readonly string _rootPath;
 
-    public LocalAssetStorage(IWebHostEnvironment environment)
+    public LocalAssetStorage(IWebHostEnvironment environment, IConfiguration configuration)
     {
-        _rootPath = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
+        _rootPath = configuration["Storage:LocalRoot"]
+            ?? environment.WebRootPath
+            ?? Path.Combine(environment.ContentRootPath, "wwwroot");
     }
 
     public LocalAssetStorage(string rootPath)
