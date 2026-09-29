@@ -13,6 +13,7 @@ namespace EduPlatform.Core.Models
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string VideoUrl { get; set; } = string.Empty;
+        public string SubtitlesUrl { get; set; } = string.Empty;
         public int DurationMinutes { get; set; }
         public int Order { get; set; }
         public Guid CourseId { get; set; }

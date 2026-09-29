@@ -78,7 +78,7 @@ Reste distinct : pages legales et tests accessibilite.
 
 - [ ] Stockage objet / CDN (actuellement disque local, bloque le scale horizontal)
 - [ ] Transcodage video et streaming adaptatif (HLS/DASH)
-- [ ] Sous-titres (aucun champ de stockage VTT)
+- [x] Sous-titres VTT par module avec upload instructeur et piste de lecture
 - [x] Certificat au format PDF telechargeable + URL de verification publique
 - [x] QR code SVG integre au certificat et lie a la verification publique
 - [x] Notifications temps reel (SignalR)

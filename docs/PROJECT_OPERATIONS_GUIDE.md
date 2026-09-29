@@ -440,7 +440,7 @@ CI `.github/workflows/ci.yml` : build Release, tests avec Coverlet, rapport d'ar
 
 ### P2 - Produit/echelle
 
-- Stockage objet/CDN, transcodage HLS/DASH, sous-titres.
+- Stockage objet/CDN et transcodage HLS/DASH.
 - Ressources telechargeables, certificat PDF/QR, analytics de distribution des notes.
 - Paiement reel : actuellement simule et gele par decision produit.
 - Kubernetes : futur chantier, pas une tache d'exploitation deja disponible.

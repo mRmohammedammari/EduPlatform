@@ -791,6 +791,45 @@ namespace EduPlatform.API.Controllers
             return Ok(module);
         }
 
+        [HttpPost("{courseId:guid}/modules/{moduleId:guid}/subtitles")]
+        [Authorize(Roles = "Instructor,Admin")]
+        [RequestSizeLimit(1_000_000)]
+        public async Task<IActionResult> UploadModuleSubtitles(
+            Guid courseId,
+            Guid moduleId,
+            IFormFile subtitles)
+        {
+            var userId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            var course = await _db.Courses.FindAsync(courseId);
+            var module = await _db.Modules.FirstOrDefaultAsync(item =>
+                item.Id == moduleId && item.CourseId == courseId);
+            if (course is null || module is null)
+                return NotFound();
+            if (!User.IsInRole("Admin") && course.InstructorId != userId)
+                return Forbid();
+            if (subtitles is null || subtitles.Length == 0)
+                return BadRequest(new { message = "Sélectionnez un fichier VTT." });
+            if (!string.Equals(Path.GetExtension(subtitles.FileName), ".vtt", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { message = "Le fichier de sous-titres doit être au format VTT." });
+
+            using var reader = new StreamReader(subtitles.OpenReadStream());
+            var content = await reader.ReadToEndAsync();
+            if (!content.TrimStart().StartsWith("WEBVTT", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { message = "Le fichier ne contient pas un en-tête WEBVTT valide." });
+
+            var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+            var directory = Path.Combine(webRoot, "uploads", "courses", courseId.ToString(), "subtitles");
+            Directory.CreateDirectory(directory);
+            var fileName = $"{moduleId:N}.vtt";
+            await System.IO.File.WriteAllTextAsync(Path.Combine(directory, fileName), content);
+            var publicBaseUrl = _configuration["PublicBaseUrl"] ?? $"{Request.Scheme}://{Request.Host}";
+            module.SubtitlesUrl = $"{publicBaseUrl.TrimEnd('/')}/uploads/courses/{courseId}/subtitles/{fileName}?v={DateTime.UtcNow.Ticks}";
+            await _db.SaveChangesAsync();
+            await _cache.RemoveAsync(CacheService.CourseKey(courseId));
+            return Ok(module);
+        }
+
         [HttpGet("{courseId:guid}/resources")]
         [Authorize]
         public async Task<IActionResult> GetResources(Guid courseId)

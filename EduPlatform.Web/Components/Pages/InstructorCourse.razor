@@ -172,6 +172,13 @@ else
                                     <span>@SelectedVideo.Name</span>
                                     <button class="btn-secondary" @onclick="UploadVideo" disabled="@IsSaving">Téléverser</button>
                                 }
+                                <label>Sous-titres VTT (optionnel)</label>
+                                <InputFile OnChange="SelectSubtitles" accept=".vtt,text/vtt" />
+                                @if (SelectedSubtitles != null)
+                                {
+                                    <span>@SelectedSubtitles.Name</span>
+                                    <button class="btn-secondary" @onclick="UploadSubtitles" disabled="@IsSaving">Téléverser les sous-titres</button>
+                                }
                             </div>
                             <button class="btn-primary" @onclick="SaveModule" disabled="@IsSaving">Enregistrer</button>
                             <button class="btn-secondary" @onclick="CancelEdit">Annuler</button>
@@ -403,6 +410,7 @@ else
     private Guid? EditingModuleId;
     private CreateModuleDto EditingModule = new();
     private IBrowserFile? SelectedVideo;
+    private IBrowserFile? SelectedSubtitles;
     private IBrowserFile? SelectedThumbnail;
     private IBrowserFile? SelectedResource;
     private List<ResourceDto> Resources = new();
@@ -960,11 +968,44 @@ else
         EditingModuleId = null;
         EditingModule = new CreateModuleDto();
         SelectedVideo = null;
+        SelectedSubtitles = null;
     }
 
     private void SelectVideo(InputFileChangeEventArgs args)
     {
         SelectedVideo = args.File;
+    }
+
+    private void SelectSubtitles(InputFileChangeEventArgs args) => SelectedSubtitles = args.File;
+
+    private async Task UploadSubtitles()
+    {
+        if (EditingModuleId is null || SelectedSubtitles is null)
+            return;
+
+        IsSaving = true;
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            await using var stream = SelectedSubtitles.OpenReadStream(1_000_000);
+            using var fileContent = new StreamContent(stream);
+            fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/vtt");
+            content.Add(fileContent, "subtitles", SelectedSubtitles.Name);
+            var response = await CreateAuthorizedClient().PostAsync(
+                $"api/courses/{CourseId}/modules/{EditingModuleId}/subtitles", content);
+            if (response.IsSuccessStatusCode)
+            {
+                var updated = await response.Content.ReadFromJsonAsync<ModuleDto>();
+                var existing = Course?.Modules.FirstOrDefault(module => module.Id == EditingModuleId);
+                if (updated is not null && existing is not null)
+                    existing.SubtitlesUrl = updated.SubtitlesUrl;
+                SelectedSubtitles = null;
+            }
+        }
+        finally
+        {
+            IsSaving = false;
+        }
     }
 
     private void SelectThumbnail(InputFileChangeEventArgs args)
@@ -1170,6 +1211,7 @@ else
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string VideoUrl { get; set; } = string.Empty;
+        public string SubtitlesUrl { get; set; } = string.Empty;
         public int DurationMinutes { get; set; }
         public int Order { get; set; }
     }

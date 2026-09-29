@@ -104,7 +104,12 @@ else
                                    preload="metadata"
                                    playsinline
                                    poster="@PosterUrl"
-                                   src="@SelectedModule.VideoUrl"></video>
+                                   src="@SelectedModule.VideoUrl">
+                                @if (!string.IsNullOrWhiteSpace(SelectedModule.SubtitlesUrl))
+                                {
+                                    <track kind="subtitles" src="@SelectedModule.SubtitlesUrl" srclang="fr" label="Français" default />
+                                }
+                            </video>
                         }
                     </div>
 
@@ -611,6 +616,7 @@ else
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string VideoUrl { get; set; } = string.Empty;
+        public string SubtitlesUrl { get; set; } = string.Empty;
         public int DurationMinutes { get; set; }
         public int Order { get; set; }
     }
