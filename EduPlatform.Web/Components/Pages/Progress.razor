@@ -62,7 +62,12 @@ else
                     <h2>Objectif de la semaine</h2>
                     <span class="syllabus-summary">@Dashboard.WeeklyMinutes / @Dashboard.WeeklyGoalMinutes min</span>
                 </div>
-                <div class="progress-bar" aria-label="Progression vers l'objectif hebdomadaire">
+                 <div class="progress-bar"
+                     role="progressbar"
+                     aria-label="Progression vers l'objectif hebdomadaire"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="@Dashboard.WeeklyGoalPercent">
                     <div class="progress-fill" style="width: @(Dashboard.WeeklyGoalPercent)%"></div>
                 </div>
                 <div class="dashboard-goal-meta">

@@ -31,5 +31,12 @@ try {
         }
     }
 } finally {
-    await chrome.kill();
+    try {
+        await chrome.kill();
+    } catch (error) {
+        if (error.code !== 'EPERM') {
+            throw error;
+        }
+        console.warn('Chrome temporary directory cleanup was locked by Windows; audit results are still valid.');
+    }
 }
