@@ -10,7 +10,17 @@
            @onkeydown="OnKeyDown"
            type="search"
            placeholder="@Placeholder"
-           aria-label="@AriaLabel" />
+           aria-label="@AriaLabel"
+           list="@SuggestionsId" />
+    @if (Suggestions.Count > 0)
+    {
+        <datalist id="@SuggestionsId">
+            @foreach (var suggestion in Suggestions)
+            {
+                <option value="@suggestion"></option>
+            }
+        </datalist>
+    }
     @if (!string.IsNullOrEmpty(CurrentValue))
     {
         <button type="button" class="search-clear" aria-label="Effacer la recherche" @onclick="Clear">&times;</button>
@@ -25,8 +35,10 @@
     [Parameter] public string Placeholder { get; set; } = "Rechercher";
     [Parameter] public string AriaLabel { get; set; } = "Rechercher";
     [Parameter] public string CssClass { get; set; } = string.Empty;
+    [Parameter] public IReadOnlyList<string> Suggestions { get; set; } = Array.Empty<string>();
 
     private string CurrentValue { get; set; } = string.Empty;
+    private string SuggestionsId { get; } = $"course-search-{Guid.NewGuid():N}";
 
     protected override void OnParametersSet()
     {

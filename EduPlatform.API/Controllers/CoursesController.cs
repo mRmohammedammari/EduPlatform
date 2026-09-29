@@ -216,6 +216,24 @@ namespace EduPlatform.API.Controllers
             return Ok(categories);
         }
 
+        [HttpGet("suggest")]
+        public async Task<IActionResult> Suggest([FromQuery] string? term)
+        {
+            var normalizedTerm = term?.Trim() ?? string.Empty;
+            var query = _db.Courses
+                .AsNoTracking()
+                .Where(course => course.IsPublished && !course.IsArchived);
+            if (!string.IsNullOrWhiteSpace(normalizedTerm))
+                query = query.Where(course => course.Title.Contains(normalizedTerm));
+
+            return Ok(await query
+                .OrderByDescending(course => course.Enrollments.Count)
+                .ThenBy(course => course.Title)
+                .Take(8)
+                .Select(course => new { course.Id, course.Title })
+                .ToListAsync());
+        }
+
         private async Task ApplyRatingsAsync(List<CourseListItemDto> courses)
         {
             if (courses.Count == 0)

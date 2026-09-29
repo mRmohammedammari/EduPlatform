@@ -70,6 +70,7 @@
 
             <SearchBar Value="@SearchTerm"
                        Submitted="ApplySearch"
+                       Suggestions="@SearchSuggestions"
                        Placeholder="Rechercher dans le catalogue"
                        AriaLabel="Rechercher dans le catalogue"
                        CssClass="explore-search" />
@@ -158,6 +159,7 @@
     private bool LoadFailed;
     private bool HasLoaded;
     private List<string> AvailableCategories = new();
+    private List<string> SearchSuggestions = new();
 
     // Tout l'etat de navigation vit dans l'URL : une recherche filtree est partageable,
     // et le retour arriere du navigateur restitue la selection precedente.
@@ -232,6 +234,8 @@
 
         if (Stats is null)
             await LoadStats();
+        if (SearchSuggestions.Count == 0)
+            await LoadSearchSuggestions();
     }
 
     private async Task LoadStats()
@@ -244,6 +248,20 @@
         catch (Exception)
         {
             Stats = null;
+        }
+    }
+
+    private async Task LoadSearchSuggestions()
+    {
+        try
+        {
+            var client = HttpClientFactory.CreateClient("EduPlatformAPI");
+            var suggestions = await client.GetFromJsonAsync<List<SuggestionDto>>("api/courses/suggest");
+            SearchSuggestions = suggestions?.Select(item => item.Title).ToList() ?? new();
+        }
+        catch
+        {
+            SearchSuggestions = new();
         }
     }
 
@@ -392,6 +410,11 @@
         public int EnrollmentCount { get; set; }
         public double AverageRating { get; set; }
         public int ReviewCount { get; set; }
+    }
+
+    private sealed class SuggestionDto
+    {
+        public string Title { get; set; } = string.Empty;
     }
 
     private sealed class CategoryDto
