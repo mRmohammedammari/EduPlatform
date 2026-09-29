@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EduPlatform.API.Monitoring;
 
 namespace EduPlatform.API.Middleware;
 
@@ -23,6 +24,12 @@ public class RequestCorrelationMiddleware
         context.Response.Headers["X-Correlation-Id"] = correlationId;
 
         var stopwatch = Stopwatch.StartNew();
+        using var activity = ApiTelemetry.Source.StartActivity(
+            $"{context.Request.Method} {context.Request.Path}",
+            ActivityKind.Server);
+        activity?.SetTag("http.request.method", context.Request.Method);
+        activity?.SetTag("url.path", context.Request.Path.ToString());
+        activity?.SetTag("eduplatform.correlation_id", correlationId);
         try
         {
             await _next(context);
@@ -30,6 +37,10 @@ public class RequestCorrelationMiddleware
         finally
         {
             stopwatch.Stop();
+            activity?.SetTag("http.response.status_code", context.Response.StatusCode);
+            activity?.SetTag("server.duration_ms", stopwatch.ElapsedMilliseconds);
+            if (context.Response.StatusCode >= 500)
+                activity?.SetStatus(ActivityStatusCode.Error);
             var logLevel = context.Response.StatusCode >= 500
                 ? LogLevel.Error
                 : context.Response.StatusCode >= 400
