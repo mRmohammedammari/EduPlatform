@@ -47,6 +47,16 @@ else
 
         @if (Dashboard != null)
         {
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-value">@Dashboard.Xp XP</span>
+                    <span class="stat-label">Niveau @Dashboard.Level</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value">@Dashboard.NextLevelXp XP</span>
+                    <span class="stat-label">Prochain niveau</span>
+                </div>
+            </div>
             <div class="course-section student-dashboard-goals">
                 <div class="section-title-row">
                     <h2>Objectif de la semaine</h2>
@@ -65,7 +75,7 @@ else
         <div class="course-section">
             <h2>Badges</h2>
             <div class="badges-grid">
-                @foreach (var badge in Badges)
+                @foreach (var badge in DisplayBadges)
                 {
                     <div class="badge-card @(badge.Earned ? "earned" : "locked")">
                         <span class="badge-icon">@badge.Icon</span>
@@ -134,6 +144,9 @@ else
         new("🝆", "Premier cours terminé", Enrollments.Any(e => e.ProgressPercent >= 100)),
         new("⭝", "Sans faute", Enrollments.Any() && Enrollments.All(e => e.ProgressPercent >= 100)),
     };
+
+    private IEnumerable<BadgeInfo> DisplayBadges => Dashboard?.Badges?.Select(badge =>
+        new BadgeInfo("?", badge.Label, badge.Earned)) ?? Badges;
 
     private void GoToLogin()
     {
@@ -243,6 +256,16 @@ else
         public int WeeklyGoalPercent { get; set; }
         public int ActiveDayStreak { get; set; }
         public int ActiveDaysThisWeek { get; set; }
+        public int Xp { get; set; }
+        public int Level { get; set; }
+        public int NextLevelXp { get; set; }
+        public List<BadgeDto> Badges { get; set; } = new();
+    }
+
+    private class BadgeDto
+    {
+        public string Label { get; set; } = string.Empty;
+        public bool Earned { get; set; }
     }
 
     private sealed record BadgeInfo(string Icon, string Label, bool Earned);
