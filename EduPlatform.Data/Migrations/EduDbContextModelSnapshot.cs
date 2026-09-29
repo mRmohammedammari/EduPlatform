@@ -105,6 +105,43 @@ namespace EduPlatform.Data.Migrations
                     b.ToTable("CourseCategories");
                 });
 
+            modelBuilder.Entity("EduPlatform.Core.Models.CourseResource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.ToTable("CourseResources");
+                });
+
             modelBuilder.Entity("EduPlatform.Core.Models.CourseReview", b =>
                 {
                     b.Property<Guid>("Id")
@@ -410,6 +447,17 @@ namespace EduPlatform.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("EduPlatform.Core.Models.CourseResource", b =>
+                {
+                    b.HasOne("EduPlatform.Core.Models.Course", "Course")
+                        .WithMany("Resources")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+                });
+
             modelBuilder.Entity("EduPlatform.Core.Models.CourseReview", b =>
                 {
                     b.HasOne("EduPlatform.Core.Models.Course", "Course")
@@ -513,6 +561,8 @@ namespace EduPlatform.Data.Migrations
                     b.Navigation("Enrollments");
 
                     b.Navigation("Modules");
+
+                    b.Navigation("Resources");
                 });
 
             modelBuilder.Entity("EduPlatform.Core.Models.User", b =>

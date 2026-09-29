@@ -2528,3 +2528,28 @@ a {
     margin: 18px auto;
     image-rendering: crisp-edges;
 }
+
+.legal-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px;
+}
+
+.legal-page h2 {
+    margin-top: 26px;
+}
+
+.legal-page h2:first-child {
+    margin-top: 0;
+}
+
+.contact-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 700px) {
+    .legal-page { padding: 20px; }
+    .contact-options { grid-template-columns: 1fr; }
+}

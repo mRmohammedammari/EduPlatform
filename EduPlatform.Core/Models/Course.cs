@@ -27,6 +27,7 @@ namespace EduPlatform.Core.Models
         public CourseStatus Status { get; set; } = CourseStatus.Draft;
         public string? RejectionReason { get; set; }
         public ICollection<Module> Modules { get; set; } = new List<Module>();
+        public ICollection<CourseResource> Resources { get; set; } = new List<CourseResource>();
         public ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
     }
 }

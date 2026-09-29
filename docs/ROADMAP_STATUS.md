@@ -82,7 +82,7 @@ Reste distinct : pages legales et tests accessibilite.
 - [x] Certificat au format PDF telechargeable + URL de verification publique
 - [x] QR code SVG integre au certificat et lie a la verification publique
 - [x] Notifications temps reel (SignalR)
-- [ ] Ressources telechargeables par cours (PDF, code source)
+- [x] Ressources telechargeables par cours (PDF, code source)
 - [ ] Distribution des notes (barres 5/4/3/2/1) et analytics de feedback instructeur
 
 ---
@@ -197,7 +197,7 @@ mis de cote. Le plan d'integration d'un fournisseur reel est ecrit dans
 |---|----------|---------|
 | 1 | Anciennes installations Cassandra peuvent avoir `test_results` avec une cle incompatible; migration export/import a planifier avant upgrade | Elevee pour ces bases |
 | 2 | Couverture mesuree precedemment a 47,1 %; controllers API et BigData restent peu/non couverts | Moyenne |
-| 3 | Pas de pages CGU, confidentialite et contact avant ouverture publique | Moyenne |
+| 3 | Pages legales presentes; faire valider le contenu par un conseil avant ouverture publique | Moyenne |
 | 4 | Le health readiness teste la connectivite TCP mais pas une lecture/ecriture applicative Cassandra/Redis/Kafka | Moyenne |
 | 5 | Medias locaux, ports API/Web exposes par Compose et TLS local auto-signe | Elevee en production |
 | 6 | Paiement reel gelee par decision produit | Bloquant uniquement si la monetisation est activee |

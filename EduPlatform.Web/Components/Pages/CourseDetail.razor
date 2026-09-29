@@ -4,6 +4,7 @@
 @inject IHttpClientFactory HttpClientFactory
 @inject NavigationManager Nav
 @inject EduPlatform.Web.Services.AuthStateService AuthState
+@inject IJSRuntime JS
 @using System.Globalization
 
 @if (Course != null)
@@ -215,6 +216,23 @@
             }
         }
 
+        @if (IsEnrolled && Resources.Count > 0)
+        {
+            <div class="course-section course-resources">
+                <div class="section-title-row">
+                    <h2>Ressources à télécharger</h2>
+                    <span class="syllabus-summary">@Resources.Count fichier@(Resources.Count > 1 ? "s" : "")</span>
+                </div>
+                @foreach (var resource in Resources)
+                {
+                    <div class="module-item">
+                        <div><strong>@resource.FileName</strong><p>@FormatBytes(resource.SizeBytes)</p></div>
+                        <button class="btn-secondary" @onclick="() => DownloadResource(resource)">Télécharger</button>
+                    </div>
+                }
+            </div>
+        }
+
         @* --- 5. Avis : deplaces en fin de page. Ils etaient affiches avant meme
                le programme, donc avant que le visiteur sache ce que contient le cours. --- *@
         @if (Reviews is not null)
@@ -337,6 +355,7 @@ else
     private CourseDto? Course;
     private bool IsLoading = true;
     private bool IsEnrolled = false;
+    private List<ResourceDto> Resources = new();
     private bool IsPreview => Nav.ToAbsoluteUri(Nav.Uri).Query
         .Contains("preview=true", StringComparison.OrdinalIgnoreCase);
     private string EnrolledPlan = "";
@@ -442,12 +461,35 @@ else
             var client = HttpClientFactory.CreateAuthorizedClient(AuthState);
             IsEnrolled = await client.GetFromJsonAsync<bool>(
                 $"api/Courses/{CourseId}/enrollment-status");
+            if (IsEnrolled)
+            {
+                Resources = await client.GetFromJsonAsync<List<ResourceDto>>(
+                    $"api/Courses/{CourseId}/resources") ?? new();
+            }
         }
         catch
         {
             IsEnrolled = false;
         }
     }
+
+    private async Task DownloadResource(ResourceDto resource)
+    {
+        var response = await HttpClientFactory.CreateAuthorizedClient(AuthState).GetAsync(
+            $"api/Courses/{CourseId}/resources/{resource.Id}/download");
+        if (!response.IsSuccessStatusCode)
+            return;
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        await JS.InvokeVoidAsync("eduPlatformSession.download", resource.FileName, bytes);
+    }
+
+    private static string FormatBytes(long bytes) => bytes switch
+    {
+        >= 1_000_000 => $"{bytes / 1_000_000d:0.#} Mo",
+        >= 1_000 => $"{bytes / 1_000d:0.#} Ko",
+        _ => $"{bytes} o"
+    };
 
     public void Dispose()
     {
@@ -598,6 +640,13 @@ else
         public decimal Price { get; set; }
         public string ThumbnailUrl { get; set; } = string.Empty;
         public List<ModuleDto> Modules { get; set; } = new();
+    }
+
+    private sealed class ResourceDto
+    {
+        public Guid Id { get; set; }
+        public string FileName { get; set; } = string.Empty;
+        public long SizeBytes { get; set; }
     }
 
     private class ModuleDto

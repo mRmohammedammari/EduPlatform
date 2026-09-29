@@ -791,6 +791,141 @@ namespace EduPlatform.API.Controllers
             return Ok(module);
         }
 
+        [HttpGet("{courseId:guid}/resources")]
+        [Authorize]
+        public async Task<IActionResult> GetResources(Guid courseId)
+        {
+            var course = await _db.Courses.AsNoTracking().FirstOrDefaultAsync(item =>
+                item.Id == courseId && item.IsPublished && !item.IsArchived);
+            if (course is null)
+                return NotFound();
+
+            if (!await CanAccessCourseAsync(courseId))
+                return Forbid();
+
+            return Ok(await _db.CourseResources
+                .AsNoTracking()
+                .Where(resource => resource.CourseId == courseId)
+                .OrderBy(resource => resource.FileName)
+                .Select(resource => new
+                {
+                    resource.Id,
+                    resource.FileName,
+                    resource.ContentType,
+                    resource.SizeBytes,
+                    resource.CreatedAt
+                })
+                .ToListAsync());
+        }
+
+        [HttpPost("{courseId:guid}/resources")]
+        [Authorize(Roles = "Instructor,Admin")]
+        [RequestSizeLimit(25_000_000)]
+        public async Task<IActionResult> UploadResource(Guid courseId, IFormFile resource)
+        {
+            var userId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            var course = await _db.Courses.FindAsync(courseId);
+            if (course is null)
+                return NotFound();
+            if (!User.IsInRole("Admin") && course.InstructorId != userId)
+                return Forbid();
+            if (resource is null || resource.Length == 0)
+                return BadRequest(new { message = "Sélectionnez une ressource." });
+
+            var extension = Path.GetExtension(resource.FileName).ToLowerInvariant();
+            var allowedExtensions = new[]
+            {
+                ".pdf", ".zip", ".txt", ".md", ".doc", ".docx", ".ppt", ".pptx",
+                ".csv", ".py", ".js", ".cs", ".html"
+            };
+            if (!allowedExtensions.Contains(extension))
+                return BadRequest(new { message = "Formats acceptés : PDF, ZIP, documents, présentations, texte ou code." });
+
+            var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+            var directory = Path.Combine(webRoot, "uploads", "courses", courseId.ToString(), "resources");
+            Directory.CreateDirectory(directory);
+            var storedFileName = $"{Guid.NewGuid():N}{extension}";
+            var filePath = Path.Combine(directory, storedFileName);
+            await using (var stream = System.IO.File.Create(filePath))
+            {
+                await resource.CopyToAsync(stream);
+            }
+
+            var entity = new CourseResource
+            {
+                CourseId = courseId,
+                FileName = Path.GetFileName(resource.FileName),
+                StoredFileName = storedFileName,
+                ContentType = string.IsNullOrWhiteSpace(resource.ContentType)
+                    ? "application/octet-stream"
+                    : resource.ContentType,
+                SizeBytes = resource.Length
+            };
+            _db.CourseResources.Add(entity);
+            await _db.SaveChangesAsync();
+            return Ok(new { entity.Id, entity.FileName, entity.ContentType, entity.SizeBytes, entity.CreatedAt });
+        }
+
+        [HttpGet("{courseId:guid}/resources/{resourceId:guid}/download")]
+        [Authorize]
+        public async Task<IActionResult> DownloadResource(Guid courseId, Guid resourceId)
+        {
+            if (!await CanAccessCourseAsync(courseId))
+                return Forbid();
+
+            var resource = await _db.CourseResources.AsNoTracking().FirstOrDefaultAsync(item =>
+                item.Id == resourceId && item.CourseId == courseId);
+            if (resource is null)
+                return NotFound();
+
+            var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+            var filePath = Path.Combine(webRoot, "uploads", "courses", courseId.ToString(), "resources", resource.StoredFileName);
+            if (!System.IO.File.Exists(filePath))
+                return NotFound();
+
+            return PhysicalFile(filePath, resource.ContentType, resource.FileName, enableRangeProcessing: true);
+        }
+
+        [HttpDelete("{courseId:guid}/resources/{resourceId:guid}")]
+        [Authorize(Roles = "Instructor,Admin")]
+        public async Task<IActionResult> DeleteResource(Guid courseId, Guid resourceId)
+        {
+            var userId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            var course = await _db.Courses.FindAsync(courseId);
+            if (course is null)
+                return NotFound();
+            if (!User.IsInRole("Admin") && course.InstructorId != userId)
+                return Forbid();
+
+            var resource = await _db.CourseResources.FirstOrDefaultAsync(item =>
+                item.Id == resourceId && item.CourseId == courseId);
+            if (resource is null)
+                return NotFound();
+
+            var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+            var filePath = Path.Combine(webRoot, "uploads", "courses", courseId.ToString(), "resources", resource.StoredFileName);
+            if (System.IO.File.Exists(filePath))
+                System.IO.File.Delete(filePath);
+            _db.CourseResources.Remove(resource);
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
+
+        private async Task<bool> CanAccessCourseAsync(Guid courseId)
+        {
+            if (User.IsInRole("Admin"))
+                return true;
+            var userId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            if (User.IsInRole("Instructor") && await _db.Courses.AnyAsync(course =>
+                course.Id == courseId && course.InstructorId == userId))
+                return true;
+            return await _db.Enrollments.AnyAsync(enrollment =>
+                enrollment.CourseId == courseId && enrollment.UserId == userId);
+        }
+
         [HttpPost("{id:guid}/thumbnail")]
         [Authorize(Roles = "Instructor,Admin")]
         [RequestSizeLimit(10_000_000)]

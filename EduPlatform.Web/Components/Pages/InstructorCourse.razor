@@ -52,6 +52,7 @@ else
     <div class="instructor-tabs">
         <button class="instructor-tab @(ActiveTab == "info" ? "active" : "")" @onclick='() => ActiveTab = "info"'>Informations</button>
         <button class="instructor-tab @(ActiveTab == "modules" ? "active" : "")" @onclick='() => ActiveTab = "modules"'>Modules (@Course.Modules.Count)</button>
+        <button class="instructor-tab @(ActiveTab == "resources" ? "active" : "")" @onclick='() => ActiveTab = "resources"'>Ressources (@Resources.Count)</button>
         <button class="instructor-tab @(ActiveTab == "quiz" ? "active" : "")" @onclick='() => ActiveTab = "quiz"'>Test QCM (@Questions.Count)</button>
         <button class="instructor-tab @(ActiveTab == "stats" ? "active" : "")" @onclick='() => ActiveTab = "stats"'>Statistiques</button>
         <button class="instructor-tab @(ActiveTab == "students" ? "active" : "")" @onclick='() => ActiveTab = "students"'>Ã‰tudiants (@Students.Count)</button>
@@ -190,6 +191,36 @@ else
                     </div>
                 }
             </div>
+        }
+    </div>
+    }
+
+    @if (ActiveTab == "resources")
+    {
+    <div class="course-section">
+        <h2>Ressources du cours</h2>
+        <p class="section-hint">Ajoutez des PDF, documents, archives ou fichiers de code jusqu'à 25 Mo.</p>
+        <InputFile OnChange="SelectResource" accept=".pdf,.zip,.txt,.md,.doc,.docx,.ppt,.pptx,.csv,.py,.js,.cs,.html" />
+        @if (SelectedResource != null)
+        {
+            <div class="form-row">
+                <span>@SelectedResource.Name</span>
+                <button class="btn-primary" @onclick="UploadResource" disabled="@IsSaving">Téléverser</button>
+            </div>
+        }
+        @if (Resources.Count == 0)
+        {
+            <p>Aucune ressource pour le moment.</p>
+        }
+        else
+        {
+            @foreach (var resource in Resources)
+            {
+                <div class="module-item">
+                    <div><strong>@resource.FileName</strong><p>@FormatBytes(resource.SizeBytes)</p></div>
+                    <button class="btn-secondary" @onclick="() => DeleteResource(resource.Id)">Supprimer</button>
+                </div>
+            }
         }
     </div>
     }
@@ -373,6 +404,8 @@ else
     private CreateModuleDto EditingModule = new();
     private IBrowserFile? SelectedVideo;
     private IBrowserFile? SelectedThumbnail;
+    private IBrowserFile? SelectedResource;
+    private List<ResourceDto> Resources = new();
     private List<QuestionDto> Questions = new();
     private AnalyticsDto? Analytics;
     private QuestionDto NewQuestion = new() { Points = 1 };
@@ -446,6 +479,8 @@ else
                 $"api/tests/{CourseId}/analytics");
             Students = await client.GetFromJsonAsync<List<StudentDto>>(
                 $"api/courses/{CourseId}/students") ?? new();
+            Resources = await client.GetFromJsonAsync<List<ResourceDto>>(
+                $"api/courses/{CourseId}/resources") ?? new();
         }
         catch
         {
@@ -937,6 +972,53 @@ else
         SelectedThumbnail = args.File;
     }
 
+    private void SelectResource(InputFileChangeEventArgs args) => SelectedResource = args.File;
+
+    private async Task UploadResource()
+    {
+        if (SelectedResource is null)
+            return;
+
+        IsSaving = true;
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            await using var stream = SelectedResource.OpenReadStream(25_000_000);
+            using var fileContent = new StreamContent(stream);
+            fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                SelectedResource.ContentType);
+            content.Add(fileContent, "resource", SelectedResource.Name);
+            var response = await CreateAuthorizedClient().PostAsync(
+                $"api/courses/{CourseId}/resources", content);
+            if (response.IsSuccessStatusCode)
+            {
+                var resource = await response.Content.ReadFromJsonAsync<ResourceDto>();
+                if (resource is not null)
+                    Resources.Add(resource);
+                SelectedResource = null;
+            }
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private async Task DeleteResource(Guid resourceId)
+    {
+        var response = await CreateAuthorizedClient().DeleteAsync(
+            $"api/courses/{CourseId}/resources/{resourceId}");
+        if (response.IsSuccessStatusCode)
+            Resources.RemoveAll(resource => resource.Id == resourceId);
+    }
+
+    private static string FormatBytes(long bytes) => bytes switch
+    {
+        >= 1_000_000 => $"{bytes / 1_000_000d:0.#} Mo",
+        >= 1_000 => $"{bytes / 1_000d:0.#} Ko",
+        _ => $"{bytes} o"
+    };
+
     private async Task UploadThumbnail()
     {
         if (Course == null || SelectedThumbnail == null)
@@ -1095,6 +1177,14 @@ else
     private sealed class ModuleDto : CreateModuleDto
     {
         public Guid Id { get; set; }
+    }
+
+    private sealed class ResourceDto
+    {
+        public Guid Id { get; set; }
+        public string FileName { get; set; } = string.Empty;
+        public long SizeBytes { get; set; }
+        public string ContentType { get; set; } = string.Empty;
     }
 
     private sealed class QuestionDto

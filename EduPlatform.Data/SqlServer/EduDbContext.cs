@@ -13,6 +13,7 @@ namespace EduPlatform.Data.SqlServer
         public DbSet<User> Users { get; set; }
         public DbSet<Course> Courses { get; set; }
         public DbSet<Module> Modules { get; set; }
+        public DbSet<CourseResource> CourseResources { get; set; }
         public DbSet<Enrollment> Enrollments { get; set; }
         public DbSet<Question> Questions { get; set; }
         public DbSet<Notification> Notifications { get; set; }
@@ -48,6 +49,19 @@ namespace EduPlatform.Data.SqlServer
             {
                 entity.HasKey(m => m.Id);
                 entity.Property(m => m.Title).IsRequired().HasMaxLength(300);
+            });
+
+            modelBuilder.Entity<CourseResource>(entity =>
+            {
+                entity.HasKey(resource => resource.Id);
+                entity.Property(resource => resource.FileName).IsRequired().HasMaxLength(255);
+                entity.Property(resource => resource.StoredFileName).IsRequired().HasMaxLength(255);
+                entity.Property(resource => resource.ContentType).IsRequired().HasMaxLength(150);
+                entity.HasIndex(resource => resource.CourseId);
+                entity.HasOne(resource => resource.Course)
+                    .WithMany(course => course.Resources)
+                    .HasForeignKey(resource => resource.CourseId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<Enrollment>(entity =>
