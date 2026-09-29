@@ -51,6 +51,13 @@
                 <option value="Avance">Avanc√©</option>
             </select>
 
+            <select class="explore-select" aria-label="Filtrer par note minimale"
+                    @bind="SelectedMinRating" @bind:after="ApplyFilters">
+                <option value="">Toutes les notes</option>
+                <option value="4">4 Ètoiles et plus</option>
+                <option value="3">3 Ètoiles et plus</option>
+            </select>
+
             <select class="explore-select" aria-label="Trier les r√©sultats"
                     @bind="SelectedSort" @bind:after="ApplyFilters">
                 <option value="recent">Les plus r√©cents</option>
@@ -166,6 +173,9 @@
     [SupplyParameterFromQuery(Name = "sort")]
     public string? SortQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = "minRating")]
+    public double? MinRatingQuery { get; set; }
+
     [SupplyParameterFromQuery(Name = "page")]
     public int? PageQuery { get; set; }
 
@@ -173,12 +183,14 @@
     private string SelectedCategory = string.Empty;
     private string SelectedLevel = string.Empty;
     private string SelectedSort = "recent";
+    private string SelectedMinRating = string.Empty;
     private int CurrentPage = 1;
 
     private string? LoadedCategory;
     private string? LoadedLevel;
     private string? LoadedSearch;
     private string? LoadedSort;
+    private string? LoadedMinRating;
     private int? LoadedPage;
 
     private Dictionary<string, string> ActiveFilters
@@ -192,6 +204,8 @@
                 filters["category"] = SelectedCategory;
             if (!string.IsNullOrWhiteSpace(SelectedLevel))
                 filters["level"] = LevelLabel(SelectedLevel);
+            if (!string.IsNullOrWhiteSpace(SelectedMinRating))
+                filters["minRating"] = $"{SelectedMinRating} Ètoiles et plus";
             return filters;
         }
     }
@@ -202,6 +216,7 @@
         SelectedCategory = CategoryQuery ?? string.Empty;
         SelectedLevel = LevelQuery ?? string.Empty;
         SelectedSort = string.IsNullOrWhiteSpace(SortQuery) ? "recent" : SortQuery;
+        SelectedMinRating = MinRatingQuery?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
         CurrentPage = Math.Max(1, PageQuery ?? 1);
 
         if (!HasLoaded
@@ -209,6 +224,7 @@
             || LoadedLevel != SelectedLevel
             || LoadedSearch != SearchTerm
             || LoadedSort != SelectedSort
+            || (LoadedMinRating ?? string.Empty) != SelectedMinRating
             || LoadedPage != CurrentPage)
         {
             await LoadCourseList();
@@ -244,6 +260,7 @@
                 + $"?category={Uri.EscapeDataString(SelectedCategory)}"
                 + $"&level={Uri.EscapeDataString(SelectedLevel)}"
                 + $"&search={Uri.EscapeDataString(SearchTerm)}"
+                + $"&minRating={Uri.EscapeDataString(SelectedMinRating)}"
                 + $"&sort={Uri.EscapeDataString(SelectedSort)}"
                 + $"&page={CurrentPage}"
                 + $"&pageSize={PageSize}";
@@ -255,6 +272,7 @@
             LoadedLevel = SelectedLevel;
             LoadedSearch = SearchTerm;
             LoadedSort = SelectedSort;
+            LoadedMinRating = SelectedMinRating;
             LoadedPage = CurrentPage;
             HasLoaded = true;
 
@@ -315,6 +333,7 @@
             case "search": SearchTerm = string.Empty; break;
             case "category": SelectedCategory = string.Empty; break;
             case "level": SelectedLevel = string.Empty; break;
+            case "minRating": SelectedMinRating = string.Empty; break;
         }
         Navigate(page: 1);
     }
@@ -324,6 +343,7 @@
         SearchTerm = string.Empty;
         SelectedCategory = string.Empty;
         SelectedLevel = string.Empty;
+        SelectedMinRating = string.Empty;
         SelectedSort = "recent";
         Navigate(page: 1);
     }
@@ -339,6 +359,8 @@
             parameters.Add($"level={Uri.EscapeDataString(SelectedLevel)}");
         if (SelectedSort != "recent")
             parameters.Add($"sort={Uri.EscapeDataString(SelectedSort)}");
+        if (!string.IsNullOrWhiteSpace(SelectedMinRating))
+            parameters.Add($"minRating={Uri.EscapeDataString(SelectedMinRating)}");
         if (page > 1)
             parameters.Add($"page={page}");
 

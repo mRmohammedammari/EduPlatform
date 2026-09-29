@@ -97,6 +97,7 @@ namespace EduPlatform.API.Controllers
             [FromQuery] string? category,
             [FromQuery] string? level,
             [FromQuery] string? search,
+            [FromQuery] double? minRating,
             [FromQuery] string? sort = "recent",
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 12)
@@ -138,6 +139,8 @@ namespace EduPlatform.API.Controllers
                     || course.Description.Contains(term)
                     || course.Category.Contains(term));
             }
+            if (minRating is > 0)
+                query = query.Where(course => course.AverageRating >= minRating.Value);
 
             var totalItems = await query.CountAsync();
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
