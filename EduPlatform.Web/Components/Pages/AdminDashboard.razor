@@ -47,6 +47,27 @@ else
             <div class="stat-card"><span class="stat-value">@Overview.Questions</span><span class="stat-label">Questions</span></div>
         </div>
 
+        @if (Analytics != null)
+        {
+            <div class="course-section">
+                <h2>Analytics globales</h2>
+                <div class="stats-grid">
+                    <div class="stat-card"><span class="stat-value">@Analytics.Reviews</span><span class="stat-label">Avis</span></div>
+                    <div class="stat-card"><span class="stat-value">@Analytics.AverageRating.ToString("0.0") / 5</span><span class="stat-label">Note moyenne</span></div>
+                    <div class="stat-card"><span class="stat-value">@Analytics.RecentEnrollments</span><span class="stat-label">Inscriptions 30 jours</span></div>
+                    <div class="stat-card"><span class="stat-value">@Analytics.CompletedModules</span><span class="stat-label">Modules terminés</span></div>
+                </div>
+                <h3>Cours les plus suivis</h3>
+                @foreach (var course in Analytics.TopCourses)
+                {
+                    <div class="activity-row">
+                        <strong>@course.Title</strong>
+                        <span>@course.Enrollments inscrits · @course.AverageRating.ToString("0.0") / 5</span>
+                    </div>
+                }
+            </div>
+        }
+
         @if (Overview.PendingCourses > 0 || Overview.SuspendedUsers > 0)
         {
             <div class="admin-alerts">
@@ -105,6 +126,7 @@ else
     private bool IsLoading = true;
     private string ErrorMessage = string.Empty;
     private OverviewDto? Overview;
+    private AnalyticsDto? Analytics;
     private bool DataLoaded;
     private bool CategoriesLoading = true;
     private string NewCategoryName = string.Empty;
@@ -151,6 +173,7 @@ else
             client.DefaultRequestHeaders.Authorization =
                 new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", AuthState.Token);
             Overview = await client.GetFromJsonAsync<OverviewDto>("api/admin/overview");
+            Analytics = await client.GetFromJsonAsync<AnalyticsDto>("api/admin/analytics");
             Categories = await client.GetFromJsonAsync<List<CategoryDto>>("api/admin/categories") ?? new();
         }
         catch
@@ -223,6 +246,22 @@ else
         public int Enrollments { get; set; }
         public int RecentEnrollments { get; set; }
         public int Questions { get; set; }
+    }
+
+    private sealed class AnalyticsDto
+    {
+        public int Reviews { get; set; }
+        public double AverageRating { get; set; }
+        public int RecentEnrollments { get; set; }
+        public int CompletedModules { get; set; }
+        public List<TopCourseDto> TopCourses { get; set; } = new();
+    }
+
+    private sealed class TopCourseDto
+    {
+        public string Title { get; set; } = string.Empty;
+        public int Enrollments { get; set; }
+        public double AverageRating { get; set; }
     }
 
     private sealed class CategoryDto
