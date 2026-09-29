@@ -78,6 +78,15 @@ jobs:
       - name: Validate Docker Compose
         run: docker compose config --quiet
 
+      - name: Validate optional monitoring and storage profiles
+        env:
+          GRAFANA_ADMIN_PASSWORD: EduPlatformCi!GrafanaStrong
+          MINIO_ROOT_PASSWORD: EduPlatformCi!MinioStrong
+        run: docker compose --profile monitoring --profile storage config --quiet
+
+      - name: Validate Prometheus rules
+        run: docker run --rm --entrypoint promtool -v "${{ github.workspace }}/monitoring:/etc/prometheus:ro" prom/prometheus:v2.54.1 check config /etc/prometheus/prometheus.yml
+
       - name: Build API image
         run: docker build -f Dockerfile.api -t eduplatform-api:ci .
 
