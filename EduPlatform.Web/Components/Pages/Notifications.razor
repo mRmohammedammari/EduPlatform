@@ -19,6 +19,10 @@ else
     <div class="page-header">
         <h1>Notifications</h1>
         <p>Retrouvez les événements importants de votre parcours.</p>
+        <label class="notification-preference">
+            <input type="checkbox" @bind="NotificationsEnabled" @bind:after="SaveNotificationPreference" />
+            Recevoir les notifications en temps r�el
+        </label>
     </div>
 
     @if (IsLoading)
@@ -57,6 +61,7 @@ else
     private List<NotificationDto> NotificationsList = new();
     private bool DataLoaded;
     private DotNetObjectReference<Notifications>? NotificationsReference;
+    private bool NotificationsEnabled = true;
 
     protected override void OnInitialized()
     {
@@ -96,6 +101,9 @@ else
         {
             NotificationsList = await CreateAuthorizedClient()
                 .GetFromJsonAsync<List<NotificationDto>>("api/notifications") ?? new();
+            var preferences = await CreateAuthorizedClient()
+                .GetFromJsonAsync<NotificationPreferencesDto>("api/notifications/preferences");
+            NotificationsEnabled = preferences?.NotificationsEnabled ?? true;
             await ConnectToNotificationsAsync();
         }
         finally
@@ -146,6 +154,13 @@ else
             notification.IsRead = true;
     }
 
+    private async Task SaveNotificationPreference()
+    {
+        await CreateAuthorizedClient().PutAsJsonAsync(
+            "api/notifications/preferences",
+            new { notificationsEnabled = NotificationsEnabled });
+    }
+
     private HttpClient CreateAuthorizedClient() => HttpClientFactory.CreateAuthorizedClient(AuthState);
 
     private void GoToLogin() => Nav.NavigateTo("/login");
@@ -157,5 +172,10 @@ else
         public string Message { get; set; } = string.Empty;
         public bool IsRead { get; set; }
         public DateTime CreatedAt { get; set; }
+    }
+
+    private sealed class NotificationPreferencesDto
+    {
+        public bool NotificationsEnabled { get; set; }
     }
 }
