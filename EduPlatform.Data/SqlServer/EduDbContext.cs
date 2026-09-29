@@ -14,6 +14,7 @@ namespace EduPlatform.Data.SqlServer
         public DbSet<Course> Courses { get; set; }
         public DbSet<Module> Modules { get; set; }
         public DbSet<CourseResource> CourseResources { get; set; }
+        public DbSet<CoursePrerequisite> CoursePrerequisites { get; set; }
         public DbSet<Enrollment> Enrollments { get; set; }
         public DbSet<Question> Questions { get; set; }
         public DbSet<Notification> Notifications { get; set; }
@@ -62,6 +63,19 @@ namespace EduPlatform.Data.SqlServer
                     .WithMany(course => course.Resources)
                     .HasForeignKey(resource => resource.CourseId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<CoursePrerequisite>(entity =>
+            {
+                entity.HasKey(prerequisite => new { prerequisite.CourseId, prerequisite.PrerequisiteCourseId });
+                entity.HasOne(prerequisite => prerequisite.Course)
+                    .WithMany()
+                    .HasForeignKey(prerequisite => prerequisite.CourseId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(prerequisite => prerequisite.PrerequisiteCourse)
+                    .WithMany()
+                    .HasForeignKey(prerequisite => prerequisite.PrerequisiteCourseId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<Enrollment>(entity =>

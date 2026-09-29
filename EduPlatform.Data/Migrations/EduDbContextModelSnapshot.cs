@@ -105,6 +105,21 @@ namespace EduPlatform.Data.Migrations
                     b.ToTable("CourseCategories");
                 });
 
+            modelBuilder.Entity("EduPlatform.Core.Models.CoursePrerequisite", b =>
+                {
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PrerequisiteCourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("CourseId", "PrerequisiteCourseId");
+
+                    b.HasIndex("PrerequisiteCourseId");
+
+                    b.ToTable("CoursePrerequisites");
+                });
+
             modelBuilder.Entity("EduPlatform.Core.Models.CourseResource", b =>
                 {
                     b.Property<Guid>("Id")
@@ -449,6 +464,25 @@ namespace EduPlatform.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("EduPlatform.Core.Models.CoursePrerequisite", b =>
+                {
+                    b.HasOne("EduPlatform.Core.Models.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EduPlatform.Core.Models.Course", "PrerequisiteCourse")
+                        .WithMany()
+                        .HasForeignKey("PrerequisiteCourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("PrerequisiteCourse");
                 });
 
             modelBuilder.Entity("EduPlatform.Core.Models.CourseResource", b =>

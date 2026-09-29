@@ -1003,6 +1003,70 @@ namespace EduPlatform.API.Controllers
                 && dto.Order > 0;
         }
 
+        [HttpGet("{id:guid}/prerequisites")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetPrerequisites(Guid id)
+        {
+            return Ok(await _db.CoursePrerequisites
+                .AsNoTracking()
+                .Where(item => item.CourseId == id)
+                .Select(item => new { item.PrerequisiteCourseId, title = item.PrerequisiteCourse.Title })
+                .ToListAsync());
+        }
+
+        [HttpPost("{id:guid}/prerequisites/{prerequisiteId:guid}")]
+        [Authorize(Roles = "Instructor,Admin")]
+        public async Task<IActionResult> AddPrerequisite(Guid id, Guid prerequisiteId)
+        {
+            if (id == prerequisiteId)
+                return BadRequest(new { message = "Un cours ne peut pas Ítre son propre prÈrequis." });
+
+            var userId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            var course = await _db.Courses.FindAsync(id);
+            var prerequisite = await _db.Courses.FindAsync(prerequisiteId);
+            if (course is null || prerequisite is null)
+                return NotFound();
+            if (!User.IsInRole("Admin") && course.InstructorId != userId)
+                return Forbid();
+
+            var createsCycle = await HasPrerequisitePathAsync(prerequisiteId, id, new HashSet<Guid>());
+            if (createsCycle)
+                return Conflict(new { message = "Ce prÈrequis crÈerait une dÈpendance circulaire." });
+            if (!await _db.CoursePrerequisites.AnyAsync(item =>
+                item.CourseId == id && item.PrerequisiteCourseId == prerequisiteId))
+            {
+                _db.CoursePrerequisites.Add(new CoursePrerequisite
+                {
+                    CourseId = id,
+                    PrerequisiteCourseId = prerequisiteId
+                });
+                await _db.SaveChangesAsync();
+            }
+
+            return Ok(new { prerequisiteCourseId = prerequisiteId, title = prerequisite.Title });
+        }
+
+        [HttpDelete("{id:guid}/prerequisites/{prerequisiteId:guid}")]
+        [Authorize(Roles = "Instructor,Admin")]
+        public async Task<IActionResult> RemovePrerequisite(Guid id, Guid prerequisiteId)
+        {
+            var userId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            var course = await _db.Courses.FindAsync(id);
+            if (course is null)
+                return NotFound();
+            if (!User.IsInRole("Admin") && course.InstructorId != userId)
+                return Forbid();
+
+            var prerequisite = await _db.CoursePrerequisites.FindAsync(id, prerequisiteId);
+            if (prerequisite is null)
+                return NotFound();
+            _db.CoursePrerequisites.Remove(prerequisite);
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
+
         [HttpPost("{id:guid}/enroll")]
         [Authorize]
         public async Task<IActionResult> Enroll(Guid id)
@@ -1016,6 +1080,26 @@ namespace EduPlatform.API.Controllers
                 return NotFound(new { message = "Cours introuvable ou non publi√©." });
             if (course.Price > 0)
                 return BadRequest(new { message = "Utilisez le parcours d'inscription avec s√©lection de plan." });
+
+            var prerequisiteIds = await _db.CoursePrerequisites
+                .Where(item => item.CourseId == id)
+                .Select(item => item.PrerequisiteCourseId)
+                .ToListAsync();
+            foreach (var prerequisiteId in prerequisiteIds)
+            {
+                var moduleIds = await _db.Modules
+                    .Where(module => module.CourseId == prerequisiteId)
+                    .Select(module => module.Id)
+                    .ToListAsync();
+                var completedModules = await _db.ModuleProgresses.CountAsync(progress =>
+                    progress.UserId == userId && progress.CourseId == prerequisiteId && progress.IsCompleted);
+                if (moduleIds.Count == 0 || completedModules < moduleIds.Count)
+                {
+                    var title = await _db.Courses.Where(item => item.Id == prerequisiteId)
+                        .Select(item => item.Title).FirstAsync();
+                    return Conflict(new { message = $"Terminez d'abord le cours prÈrequis : {title}." });
+                }
+            }
 
             if (_db.Enrollments.Any(e => e.UserId == userId && e.CourseId == id))
                 return BadRequest(new { message = "D√©j√† inscrit √† ce cours" });
@@ -1039,6 +1123,24 @@ namespace EduPlatform.API.Controllers
             });
 
             return Ok(new { message = "Inscription r√©ussie" });
+        }
+
+        private async Task<bool> HasPrerequisitePathAsync(Guid currentId, Guid targetId, HashSet<Guid> visited)
+        {
+            if (!visited.Add(currentId))
+                return false;
+            var nextIds = await _db.CoursePrerequisites
+                .Where(item => item.CourseId == currentId)
+                .Select(item => item.PrerequisiteCourseId)
+                .ToListAsync();
+            if (nextIds.Contains(targetId))
+                return true;
+            foreach (var nextId in nextIds)
+            {
+                if (await HasPrerequisitePathAsync(nextId, targetId, visited))
+                    return true;
+            }
+            return false;
         }
 
         private async Task PublishActivityBestEffortAsync(UserActivityEvent activity)
