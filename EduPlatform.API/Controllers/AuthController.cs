@@ -4,6 +4,7 @@ using EduPlatform.Data.SqlServer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace EduPlatform.API.Controllers
 {
@@ -31,6 +32,43 @@ namespace EduPlatform.API.Controllers
                 return NotFound();
 
             return Ok(new { user.FirstName, user.LastName, user.Email, user.Role, user.CreatedAt });
+        }
+
+        [HttpGet("me/export")]
+        [Authorize]
+        public async Task<IActionResult> ExportMyData()
+        {
+            var userId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(item => item.Id == userId);
+            if (user is null)
+                return NotFound();
+
+            var export = new
+            {
+                exportedAt = DateTime.UtcNow,
+                profile = new { user.Id, user.Email, user.FirstName, user.LastName, user.Role, user.CreatedAt },
+                enrollments = await _db.Enrollments.AsNoTracking()
+                    .Where(item => item.UserId == userId)
+                    .Select(item => new { item.CourseId, courseTitle = item.Course.Title, item.EnrolledAt, item.Plan, item.AmountPaid })
+                    .ToListAsync(),
+                progress = await _db.ModuleProgresses.AsNoTracking()
+                    .Where(item => item.UserId == userId)
+                    .Select(item => new { item.CourseId, item.ModuleId, item.IsCompleted, item.LastPositionSeconds, item.WatchedRatio, item.UpdatedAt })
+                    .ToListAsync(),
+                reviews = await _db.CourseReviews.AsNoTracking()
+                    .Where(item => item.UserId == userId)
+                    .Select(item => new { item.CourseId, item.Rating, item.Comment, item.CreatedAt })
+                    .ToListAsync(),
+                notifications = await _db.Notifications.AsNoTracking()
+                    .Where(item => item.UserId == userId)
+                    .OrderByDescending(item => item.CreatedAt)
+                    .Select(item => new { item.Title, item.Message, item.IsRead, item.CreatedAt })
+                    .ToListAsync()
+            };
+
+            var json = JsonSerializer.Serialize(export, new JsonSerializerOptions { WriteIndented = true });
+            return File(System.Text.Encoding.UTF8.GetBytes(json), "application/json", "eduplatform-my-data.json");
         }
 
         [HttpPost("register")]
