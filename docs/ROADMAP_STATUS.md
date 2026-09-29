@@ -83,7 +83,7 @@ Reste distinct : pages legales et tests accessibilite.
 - [x] QR code SVG integre au certificat et lie a la verification publique
 - [x] Notifications temps reel (SignalR)
 - [x] Ressources telechargeables par cours (PDF, code source)
-- [ ] Distribution des notes (barres 5/4/3/2/1) et analytics de feedback instructeur
+- [x] Distribution des notes (barres 5/4/3/2/1) et analytics de feedback instructeur
 
 ---
 

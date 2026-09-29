@@ -44,6 +44,34 @@ public class ReviewsController : ControllerBase
         });
     }
 
+    [HttpGet("course/{courseId:guid}/analytics")]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<IActionResult> GetCourseAnalytics(Guid courseId)
+    {
+        var userId = GetUserId();
+        var canManage = User.IsInRole("Admin") || await _db.Courses.AnyAsync(course =>
+            course.Id == courseId && course.InstructorId == userId);
+        if (!canManage)
+            return Forbid();
+
+        var distribution = await _db.CourseReviews
+            .Where(review => review.CourseId == courseId)
+            .GroupBy(review => review.Rating)
+            .Select(group => new { Rating = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.Rating, item => item.Count);
+        var totalReviews = distribution.Values.Sum();
+
+        return Ok(new
+        {
+            totalReviews,
+            averageRating = totalReviews == 0
+                ? 0
+                : Math.Round(distribution.Sum(item => item.Key * item.Value) / (double)totalReviews, 1),
+            distribution = Enumerable.Range(1, 5)
+                .ToDictionary(rating => rating, rating => distribution.GetValueOrDefault(rating))
+        });
+    }
+
     [HttpPost("course/{courseId:guid}")]
     public async Task<IActionResult> CreateOrUpdate(Guid courseId, [FromBody] ReviewDto dto)
     {

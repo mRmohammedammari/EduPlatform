@@ -347,6 +347,23 @@ else
                     <span class="stat-label">Taux de r√©ussite</span>
                 </div>
             </div>
+            @if (Feedback is not null)
+            {
+                <h3>Retour des apprenants</h3>
+                <p><strong>@Feedback.AverageRating.ToString("0.0") / 5</strong> sur @Feedback.TotalReviews avis</p>
+                @foreach (var rating in Enumerable.Range(1, 5).Reverse())
+                {
+                    var count = Feedback.Distribution.GetValueOrDefault(rating);
+                    var percent = Feedback.TotalReviews == 0 ? 0 : count * 100 / Feedback.TotalReviews;
+                    <div class="rating-bar-row">
+                        <span class="rating-bar-label">@rating ?</span>
+                        <span class="rating-bar" role="img" aria-label="@($"{rating} Ètoiles : {count} avis")">
+                            <span class="rating-bar-fill" style="width: @percent%"></span>
+                        </span>
+                        <span class="rating-bar-count">@count</span>
+                    </div>
+                }
+            }
         }
     </div>
     }
@@ -416,6 +433,7 @@ else
     private List<ResourceDto> Resources = new();
     private List<QuestionDto> Questions = new();
     private AnalyticsDto? Analytics;
+    private FeedbackDto? Feedback;
     private QuestionDto NewQuestion = new() { Points = 1 };
     private List<string> NewOptions = new() { "", "" };
     private int NewCorrectIndex = -1;
@@ -485,6 +503,8 @@ else
                 $"api/tests/{CourseId}/manage") ?? new();
             Analytics = await client.GetFromJsonAsync<AnalyticsDto>(
                 $"api/tests/{CourseId}/analytics");
+            Feedback = await client.GetFromJsonAsync<FeedbackDto>(
+                $"api/reviews/course/{CourseId}/analytics");
             Students = await client.GetFromJsonAsync<List<StudentDto>>(
                 $"api/courses/{CourseId}/students") ?? new();
             Resources = await client.GetFromJsonAsync<List<ResourceDto>>(
@@ -1243,6 +1263,13 @@ else
         public int TotalAttempts { get; set; }
         public double AverageScore { get; set; }
         public double PassRate { get; set; }
+    }
+
+    private sealed class FeedbackDto
+    {
+        public double AverageRating { get; set; }
+        public int TotalReviews { get; set; }
+        public Dictionary<int, int> Distribution { get; set; } = new();
     }
 
     private sealed class StudentDto
