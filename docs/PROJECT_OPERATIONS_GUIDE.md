@@ -170,6 +170,7 @@ L'inscription assigne toujours le role Student; le role n'est pas librement choi
 | `GET /api/courses/{id}/students` | Proprietaire/Admin | Liste des inscrits/progression |
 
 Les uploads utilisent l'abstraction `IAssetStorage` et sont actuellement ecrits sous `wwwroot/uploads/courses/<courseId>` dans le conteneur API. `Storage:LocalRoot` permet de rediriger ce backend vers un volume monte; le volume Compose `api_uploads` les preserve lors d'un rebuild local. Un backend objet peut remplacer l'implementation locale sans modifier les controleurs.
+- Le backend MinIO local est disponible avec `STORAGE_PROVIDER=Minio docker compose --profile storage up -d minio`. Il utilise le bucket `eduplatform-assets`, cree automatiquement au premier upload; definir `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` et `STORAGE_S3_PUBLIC_BASE_URL` avant un usage partage ou de production.
 
 Le catalogue Blazor utilise `GET /api/courses/paged`; `GET /api/courses` reste disponible pour les integrations et la home qui ont besoin d'une liste complete.
 

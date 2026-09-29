@@ -79,6 +79,25 @@ services:
       timeout: 5s
       retries: 5
 
+  minio:
+    image: minio/minio:RELEASE.2024-09-13T20-26-02Z
+    container_name: minio_edu
+    profiles: [storage]
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: "${MINIO_ROOT_USER:-eduplatform}"
+      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD:-eduplatform-local-secret}"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:9000/minio/health/live >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   api:
     build:
       context: .
@@ -99,6 +118,13 @@ services:
       OpenAI__Model: "${OPENAI_MODEL:-gpt-4o-mini}"
       DataProtection__KeysPath: /var/aspnet-keys
       Storage__LocalRoot: /app/wwwroot
+      Storage__Provider: "${STORAGE_PROVIDER:-Local}"
+      Storage__S3__Endpoint: "${STORAGE_S3_ENDPOINT:-minio:9000}"
+      Storage__S3__AccessKey: "${MINIO_ROOT_USER:-eduplatform}"
+      Storage__S3__SecretKey: "${MINIO_ROOT_PASSWORD:-eduplatform-local-secret}"
+      Storage__S3__Bucket: "${STORAGE_S3_BUCKET:-eduplatform-assets}"
+      Storage__S3__UseSsl: "${STORAGE_S3_USE_SSL:-false}"
+      Storage__S3__PublicBaseUrl: "${STORAGE_S3_PUBLIC_BASE_URL:-http://localhost:9000}"
     volumes:
       - api_keys:/var/aspnet-keys
       # Vignettes et videos televersees par les instructeurs. Sans ce volume, tout
@@ -198,3 +224,4 @@ volumes:
   web_keys:
   prometheus_data:
   grafana_data:
+  minio_data:

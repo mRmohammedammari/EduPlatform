@@ -795,7 +795,7 @@ namespace EduPlatform.API.Controllers
 
             var publicBaseUrl = _configuration["PublicBaseUrl"]
                 ?? $"{Request.Scheme}://{Request.Host}";
-            module.VideoUrl = $"{publicBaseUrl.TrimEnd('/')}/{assetKey}";
+            module.VideoUrl = _assetStorage.GetPublicUrl(assetKey, publicBaseUrl);
             await _db.SaveChangesAsync();
             await _cache.RemoveAsync(CacheService.CourseKey(courseId));
             await _cache.RemoveAsync(CacheService.CourseListKey());
@@ -837,7 +837,7 @@ namespace EduPlatform.API.Controllers
             await using var subtitleStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content));
             await _assetStorage.SaveAsync(assetKey, subtitleStream, HttpContext.RequestAborted);
             var publicBaseUrl = _configuration["PublicBaseUrl"] ?? $"{Request.Scheme}://{Request.Host}";
-            module.SubtitlesUrl = $"{publicBaseUrl.TrimEnd('/')}/{assetKey}?v={DateTime.UtcNow.Ticks}";
+            module.SubtitlesUrl = $"{_assetStorage.GetPublicUrl(assetKey, publicBaseUrl)}?v={DateTime.UtcNow.Ticks}";
             await _db.SaveChangesAsync();
             await _cache.RemoveAsync(CacheService.CourseKey(courseId));
             return Ok(module);
@@ -927,10 +927,11 @@ namespace EduPlatform.API.Controllers
                 return NotFound();
 
             var assetKey = $"uploads/courses/{courseId}/resources/{resource.StoredFileName}";
-            if (!_assetStorage.Exists(assetKey))
+            var stream = await _assetStorage.OpenReadAsync(assetKey, HttpContext.RequestAborted);
+            if (stream is null)
                 return NotFound();
 
-            return PhysicalFile(_assetStorage.GetPath(assetKey), resource.ContentType, resource.FileName, enableRangeProcessing: true);
+            return File(stream, resource.ContentType, resource.FileName, enableRangeProcessing: true);
         }
 
         [HttpDelete("{courseId:guid}/resources/{resourceId:guid}")]
@@ -997,7 +998,7 @@ namespace EduPlatform.API.Controllers
 
             var publicBaseUrl = _configuration["PublicBaseUrl"]
                 ?? $"{Request.Scheme}://{Request.Host}";
-            course.ThumbnailUrl = $"{publicBaseUrl.TrimEnd('/')}/{assetKey}?v={DateTime.UtcNow.Ticks}";
+            course.ThumbnailUrl = $"{_assetStorage.GetPublicUrl(assetKey, publicBaseUrl)}?v={DateTime.UtcNow.Ticks}";
             await _db.SaveChangesAsync();
             await _cache.RemoveAsync(CacheService.CourseKey(id));
             await _cache.RemoveAsync(CacheService.CourseListKey());

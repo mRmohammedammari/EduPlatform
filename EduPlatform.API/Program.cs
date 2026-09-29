@@ -153,7 +153,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
-builder.Services.AddSingleton<IAssetStorage, LocalAssetStorage>();
+builder.Services.AddSingleton<IAssetStorage>(services =>
+{
+    var configuration = services.GetRequiredService<IConfiguration>();
+    return string.Equals(configuration["Storage:Provider"], "Minio", StringComparison.OrdinalIgnoreCase)
+        ? new MinioAssetStorage(configuration)
+        : new LocalAssetStorage(
+            services.GetRequiredService<IWebHostEnvironment>(),
+            configuration);
+});
 builder.Services.AddSignalR();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<ApiMetrics>();
