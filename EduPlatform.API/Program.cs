@@ -157,6 +157,7 @@ builder.Services.AddSingleton<IAssetStorage, LocalAssetStorage>();
 builder.Services.AddSignalR();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<ApiMetrics>();
+builder.Services.AddHostedService<ApiTelemetryListener>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
