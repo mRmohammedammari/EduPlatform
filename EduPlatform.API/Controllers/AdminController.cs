@@ -107,7 +107,22 @@ public class AdminController : ControllerBase
         pageSize = Math.Clamp(pageSize, 1, 100);
         var query = _db.AuditLogs.AsNoTracking().OrderByDescending(log => log.CreatedAt);
         var total = await query.CountAsync();
-        var logs = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var logs = await query.Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(log => new
+            {
+                log.Id,
+                log.ActorUserId,
+                actor = _db.Users
+                    .Where(user => log.ActorUserId != null && user.Id == log.ActorUserId)
+                    .Select(user => new { user.FirstName, user.LastName, user.Email })
+                    .FirstOrDefault(),
+                log.Action,
+                log.EntityType,
+                log.EntityId,
+                log.Details,
+                log.CreatedAt
+            })
+            .ToListAsync();
         return Ok(new { page, pageSize, total, items = logs });
     }
 

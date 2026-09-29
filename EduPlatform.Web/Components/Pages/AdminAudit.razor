@@ -36,6 +36,7 @@ else
                 <div class="activity-row">
                     <div>
                         <strong>@log.Action</strong>
+                        <p>Par @(log.Actor?.FirstName ?? "Système") @(log.Actor?.LastName ?? "")</p>
                         <p>@log.EntityType / @log.EntityId</p>
                         @if (!string.IsNullOrWhiteSpace(log.Details))
                         {
@@ -86,9 +87,16 @@ else
     private sealed class AuditLogDto
     {
         public string Action { get; set; } = string.Empty;
+        public ActorDto? Actor { get; set; }
         public string EntityType { get; set; } = string.Empty;
         public string EntityId { get; set; } = string.Empty;
         public string Details { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
+    }
+
+    private sealed class ActorDto
+    {
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
     }
 }
