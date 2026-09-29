@@ -45,6 +45,23 @@ else
             </div>
         </div>
 
+        @if (Dashboard != null)
+        {
+            <div class="course-section student-dashboard-goals">
+                <div class="section-title-row">
+                    <h2>Objectif de la semaine</h2>
+                    <span class="syllabus-summary">@Dashboard.WeeklyMinutes / @Dashboard.WeeklyGoalMinutes min</span>
+                </div>
+                <div class="progress-bar" aria-label="Progression vers l'objectif hebdomadaire">
+                    <div class="progress-fill" style="width: @(Dashboard.WeeklyGoalPercent)%"></div>
+                </div>
+                <div class="dashboard-goal-meta">
+                    <span>@Dashboard.ActiveDaysThisWeek jour(s) actif(s) cette semaine</span>
+                    <strong>?? @Dashboard.ActiveDayStreak jour(s) consécutif(s)</strong>
+                </div>
+            </div>
+        }
+
         <div class="course-section">
             <h2>Badges</h2>
             <div class="badges-grid">
@@ -106,6 +123,7 @@ else
     private bool IsLoading = true;
     private bool DataLoaded;
     private ProgressSummary? Summary;
+    private DashboardSummary? Dashboard;
     private List<EnrollmentProgressDto> Enrollments = new();
 
     private List<BadgeInfo> Badges => new()
@@ -177,6 +195,8 @@ else
 
             Enrollments = await httpClient.GetFromJsonAsync<List<EnrollmentProgressDto>>(
                 "api/progress/enrollments") ?? new();
+            Dashboard = await httpClient.GetFromJsonAsync<DashboardSummary>(
+                "api/progress/dashboard");
 
             Summary = new ProgressSummary
             {
@@ -214,6 +234,15 @@ else
         public int TotalCourses { get; set; }
         public int CompletedCourses { get; set; }
         public int AverageProgress { get; set; }
+    }
+
+    private class DashboardSummary
+    {
+        public int WeeklyMinutes { get; set; }
+        public int WeeklyGoalMinutes { get; set; }
+        public int WeeklyGoalPercent { get; set; }
+        public int ActiveDayStreak { get; set; }
+        public int ActiveDaysThisWeek { get; set; }
     }
 
     private sealed record BadgeInfo(string Icon, string Label, bool Earned);
