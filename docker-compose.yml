@@ -157,6 +157,17 @@ services:
     volumes:
       - loki_data:/loki
 
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: eduplatform_alertmanager
+    profiles: [monitoring]
+    command: --config.file=/etc/alertmanager/alertmanager.yml
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+
   promtail:
     image: grafana/promtail:3.1.1
     container_name: eduplatform_promtail
@@ -253,3 +264,4 @@ volumes:
   api_logs:
   web_logs:
   loki_data:
+  alertmanager_data:
