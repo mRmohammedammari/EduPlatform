@@ -1185,13 +1185,14 @@ namespace EduPlatform.API.Controllers
 
         [HttpGet("{id:guid}/enrollment-status")]
         [Authorize]
-        public IActionResult GetEnrollmentStatus(Guid id)
+        public async Task<IActionResult> GetEnrollmentStatus(Guid id)
         {
             var userId = Guid.Parse(User.FindFirst(
                 System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
 
-            var isEnrolled = _db.Enrollments
-                .Any(e => e.UserId == userId && e.CourseId == id);
+            var isEnrolled = await _db.Enrollments
+                .AsNoTracking()
+                .AnyAsync(e => e.UserId == userId && e.CourseId == id);
             return Ok(isEnrolled);
         }
 

@@ -23,6 +23,7 @@ public class ReviewsController : ControllerBase
     public async Task<IActionResult> GetCourseReviews(Guid courseId)
     {
         var reviews = await _db.CourseReviews
+            .AsNoTracking()
             .Where(review => review.CourseId == courseId)
             .Include(review => review.User)
             .OrderByDescending(review => review.CreatedAt)
