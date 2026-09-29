@@ -94,6 +94,29 @@ else
             }
         </div>
         <button class="btn-secondary" @onclick="SaveCourse" disabled="@IsSaving">Enregistrer les informations</button>
+
+        <div class="course-subsection">
+            <h3>Prérequis</h3>
+            <p class="section-hint">Les apprenants devront terminer ces cours avant de s'inscrire.</p>
+            <div class="form-row">
+                <select @bind="SelectedPrerequisiteId" aria-label="Choisir un cours prérequis">
+                    <option value="">Choisir un cours</option>
+                    @foreach (var option in AvailablePrerequisiteCourses.Where(option =>
+                        option.Id != CourseId && Prerequisites.All(item => item.PrerequisiteCourseId != option.Id)))
+                    {
+                        <option value="@option.Id">@option.Title</option>
+                    }
+                </select>
+                <button class="btn-secondary" @onclick="AddPrerequisite" disabled="@IsSaving">Ajouter</button>
+            </div>
+            @foreach (var prerequisite in Prerequisites)
+            {
+                <div class="module-item">
+                    <strong>@prerequisite.Title</strong>
+                    <button class="btn-secondary" @onclick="() => RemovePrerequisite(prerequisite.PrerequisiteCourseId)">Retirer</button>
+                </div>
+            }
+        </div>
     </div>
     }
 
@@ -431,6 +454,9 @@ else
     private IBrowserFile? SelectedThumbnail;
     private IBrowserFile? SelectedResource;
     private List<ResourceDto> Resources = new();
+    private List<PrerequisiteDto> Prerequisites = new();
+    private List<CourseOptionDto> AvailablePrerequisiteCourses = new();
+    private string SelectedPrerequisiteId = string.Empty;
     private List<QuestionDto> Questions = new();
     private AnalyticsDto? Analytics;
     private FeedbackDto? Feedback;
@@ -509,6 +535,10 @@ else
                 $"api/courses/{CourseId}/students") ?? new();
             Resources = await client.GetFromJsonAsync<List<ResourceDto>>(
                 $"api/courses/{CourseId}/resources") ?? new();
+            Prerequisites = await client.GetFromJsonAsync<List<PrerequisiteDto>>(
+                $"api/courses/{CourseId}/prerequisites") ?? new();
+            AvailablePrerequisiteCourses = await client.GetFromJsonAsync<List<CourseOptionDto>>(
+                "api/courses") ?? new();
         }
         catch
         {
@@ -1073,6 +1103,29 @@ else
             Resources.RemoveAll(resource => resource.Id == resourceId);
     }
 
+    private async Task AddPrerequisite()
+    {
+        if (!Guid.TryParse(SelectedPrerequisiteId, out var prerequisiteId))
+            return;
+        var response = await CreateAuthorizedClient().PostAsync(
+            $"api/courses/{CourseId}/prerequisites/{prerequisiteId}", null);
+        if (response.IsSuccessStatusCode)
+        {
+            var prerequisite = await response.Content.ReadFromJsonAsync<PrerequisiteDto>();
+            if (prerequisite is not null)
+                Prerequisites.Add(prerequisite);
+            SelectedPrerequisiteId = string.Empty;
+        }
+    }
+
+    private async Task RemovePrerequisite(Guid prerequisiteId)
+    {
+        var response = await CreateAuthorizedClient().DeleteAsync(
+            $"api/courses/{CourseId}/prerequisites/{prerequisiteId}");
+        if (response.IsSuccessStatusCode)
+            Prerequisites.RemoveAll(item => item.PrerequisiteCourseId == prerequisiteId);
+    }
+
     private static string FormatBytes(long bytes) => bytes switch
     {
         >= 1_000_000 => $"{bytes / 1_000_000d:0.#} Mo",
@@ -1247,6 +1300,18 @@ else
         public string FileName { get; set; } = string.Empty;
         public long SizeBytes { get; set; }
         public string ContentType { get; set; } = string.Empty;
+    }
+
+    private sealed class PrerequisiteDto
+    {
+        public Guid PrerequisiteCourseId { get; set; }
+        public string Title { get; set; } = string.Empty;
+    }
+
+    private sealed class CourseOptionDto
+    {
+        public Guid Id { get; set; }
+        public string Title { get; set; } = string.Empty;
     }
 
     private sealed class QuestionDto
