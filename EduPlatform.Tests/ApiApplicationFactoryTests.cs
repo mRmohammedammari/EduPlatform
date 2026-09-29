@@ -22,6 +22,19 @@ public class ApiApplicationFactoryTests : IClassFixture<ApiApplicationFactory>
         var response = await _client.GetAsync("/health");
 
         Assert.True(response.IsSuccessStatusCode);
+        Assert.True(response.Headers.Contains("X-Trace-Id"));
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+    }
+
+    [Fact]
+    public async Task MetricsEndpoint_ReturnsPrometheusPayload()
+    {
+        var response = await _client.GetAsync("/metrics");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.Contains("eduplatform_http_requests_total", body);
+        Assert.Contains("text/plain", response.Content.Headers.ContentType?.MediaType);
     }
 }
 
