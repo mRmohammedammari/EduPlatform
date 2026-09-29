@@ -90,7 +90,13 @@ builder.Services.AddSingleton<TestResultRepository>();
 // Redis
 builder.Services.AddSingleton<CacheService>();
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddSingleton<IPaymentGateway, DemoPaymentGateway>();
+builder.Services.AddSingleton<IPaymentGateway>(services =>
+{
+    var configuration = services.GetRequiredService<IConfiguration>();
+    return string.Equals(configuration["Payments:Provider"], "Stripe", StringComparison.OrdinalIgnoreCase)
+        ? new StripePaymentGateway(configuration)
+        : new DemoPaymentGateway();
+});
 
 // BigData Services
 builder.Services.AddSingleton<EduPlatform.BigData.Kafka.EventProducer>();
