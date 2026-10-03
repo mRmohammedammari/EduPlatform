@@ -24,7 +24,7 @@ Ce document decrit le comportement constate dans le depot. Pour les routes HTTP,
 | Monitoring | Prometheus, Grafana, Loki, Promtail et Alertmanager optionnels | OTLP configurable; collecteur distant a fournir |
 | Paiement | Stripe Checkout optionnel + mode Demo par defaut | Inscription Pending jusqu'a confirmation API/webhook signe |
 | CI | Presente | Build, tests/couverture, profils Compose, Prometheus/Promtail, E2E, Axe et Lighthouse |
-| Tests verifies | 56 tests .NET + WebApplicationFactory + E2E live | Cassandra/RustFS/Stripe reel restent a couvrir plus largement |
+| Tests verifies | 57 tests .NET + WebApplicationFactory + E2E live | Cassandra/RustFS/Stripe reel restent a couvrir plus largement |
 
 Derniere validation live : build Release, 52/52 tests .NET, smoke et publication/moderation, Axe sans violation serious/critical, Lighthouse accueil/catalogue et profils Docker applicatif/monitoring/storage sains.
 
@@ -407,7 +407,7 @@ Commande tests unitaires :
 dotnet test EduPlatform.Tests/EduPlatform.Tests.csproj --configuration Release
 ```
 
-La suite actuelle comporte 56 tests, dont des smoke HTTP `WebApplicationFactory` pour health, metrics, headers, refus webhook non signe et refus d'acces anonyme aux routes admin/personnelles/paiement. Les E2E couvrent catalogue, parcours student/instructor/admin, paiement Demo Pending/confirmation, publication, QCM, moderation, Axe et Lighthouse. Cela ne remplace pas encore une integration SQL/Cassandra/RustFS complete.
+La suite actuelle comporte 57 tests, dont des tests `WebApplicationFactory` pour health, metrics, headers, rejet des webhooks Stripe non signes, confirmation d'un paiement signe idempotent et refus d'acces anonyme aux routes admin/personnelles/paiement. Les E2E couvrent catalogue, parcours student/instructor/admin, paiement Demo Pending/confirmation, publication, QCM, moderation, Axe et Lighthouse. Cela ne remplace pas encore une integration SQL/Cassandra/RustFS complete.
 
 E2E local :
 

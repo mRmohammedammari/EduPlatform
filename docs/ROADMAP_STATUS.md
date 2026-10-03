@@ -93,7 +93,7 @@ Pages legales, audits Axe/Lighthouse, pre-requis, ressources et suivi de feedbac
 
 ### Livre
 
-- 56 tests automatises (xUnit + EF InMemory + WebApplicationFactory) : `AuthServiceTests`, `PaymentGatewayTests`,
+- 57 tests automatises (xUnit + EF InMemory + WebApplicationFactory) : `AuthServiceTests`, `PaymentGatewayTests`,
   `CourseMediaValidatorTests`, `ReviewsControllerTests`, `AdminReviewsControllerTests`
 - Couverture de code mesuree par Coverlet, rapport HTML publie en artefact CI,
   seuil-cliquet applique dans le workflow
