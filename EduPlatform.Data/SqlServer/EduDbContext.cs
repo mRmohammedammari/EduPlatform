@@ -84,6 +84,10 @@ namespace EduPlatform.Data.SqlServer
             {
                 entity.HasKey(e => new { e.UserId, e.CourseId });
                 entity.Property(e => e.AmountPaid).HasPrecision(10, 2);
+                entity.Property(e => e.PaymentId).HasMaxLength(200);
+                entity.HasIndex(e => e.PaymentId)
+                    .IsUnique()
+                    .HasFilter("[PaymentId] IS NOT NULL");
                 entity.HasOne(e => e.User)
                       .WithMany(u => u.Enrollments)
                       .HasForeignKey(e => e.UserId);

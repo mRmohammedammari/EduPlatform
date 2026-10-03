@@ -34,6 +34,8 @@ public sealed class StripeWebhookController : ControllerBase
 
     [HttpPost]
     [IgnoreAntiforgeryToken]
+    [RequestSizeLimit(1_000_000)]
+    [Consumes("application/json")]
     public async Task<IActionResult> Receive(CancellationToken cancellationToken)
     {
         var secret = _configuration["Stripe:WebhookSecret"];

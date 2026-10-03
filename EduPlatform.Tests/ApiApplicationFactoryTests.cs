@@ -40,7 +40,7 @@ public class ApiApplicationFactoryTests : IClassFixture<ApiApplicationFactory>
     [Fact]
     public async Task StripeWebhook_RejectsRequestsWithoutValidSignature()
     {
-        var response = await _client.PostAsync("/api/webhooks/stripe", new StringContent("{}"));
+        var response = await _client.PostAsync("/api/webhooks/stripe", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
 
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -50,7 +50,7 @@ public class ApiApplicationFactoryTests : IClassFixture<ApiApplicationFactory>
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/webhooks/stripe")
         {
-            Content = new StringContent("{}")
+            Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json")
         };
         request.Headers.Add("Stripe-Signature", "t=0,v1=invalid");
 
