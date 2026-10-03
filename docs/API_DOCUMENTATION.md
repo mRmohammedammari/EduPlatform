@@ -2,7 +2,7 @@
 
 ## Base URL
 
-> **Note d'actualisation (2026-09-29) :** plusieurs exemples de ce document sont historiques et ne correspondent plus aux routes, ports, DTO, pagination ou rate limits deployes. Pour la matrice verifiee des endpoints et les procedures d'exploitation, consulter [PROJECT_OPERATIONS_GUIDE.md](PROJECT_OPERATIONS_GUIDE.md) et les attributs des controllers dans `EduPlatform.API/Controllers`.
+> **Mise a jour (2026-10-04) :** les exemples detailles plus bas sont historiques. Les routes actuelles ajoutees ou modifiees sont resumees ci-dessous; pour la matrice exhaustive et les controles d'acces, consulter [PROJECT_OPERATIONS_GUIDE.md](PROJECT_OPERATIONS_GUIDE.md) et les controllers.
 
 - **Development:** `https://localhost:7194/api`
 - **Production:** `https://api.eduplatform.com/api`
@@ -16,6 +16,33 @@ Authorization: Bearer {your_jwt_token}
 ```
 
 ---
+
+## Routes actuelles recentes
+
+Toutes les routes ci-dessous sont sous `/api`, sauf `/health`, `/metrics` et le hub SignalR.
+
+| Methode et route | Acces | Comportement actuel |
+|---|---|---|
+| `GET /courses/paged?search=&category=&level=&minRating=&sort=&page=&pageSize=` | Public | Catalogue SQL pagine, recherche/filtres partageables et tri |
+| `GET /courses/suggest?term=` | Public | Jusqu'a 8 suggestions de titres de cours publies |
+| `GET /courses/{id}/prerequisites` | Public | Liste des prerequis du cours |
+| `POST /courses/{id}/prerequisites/{prerequisiteId}` | Instructeur proprietaire/Admin | Ajoute un prerequis; refuse auto-reference et cycles |
+| `DELETE /courses/{id}/prerequisites/{prerequisiteId}` | Instructeur proprietaire/Admin | Retire un prerequis |
+| `POST /progress/enroll` | Authentifie | Cours gratuit : inscription active; cours payant : Checkout et inscription `Pending` |
+| `POST /progress/confirm-payment` | Authentifie, proprietaire de la session | Verifie paiement, montant/devise puis active l'inscription |
+| `POST /webhooks/stripe` | Public, signature Stripe obligatoire | Traite `checkout.session.completed`; verifie montant/devise et metadata |
+| `GET /courses/{courseId}/resources` | Apprenant inscrit/Instructeur/Admin | Liste les ressources du cours |
+| `POST /courses/{courseId}/resources` | Instructeur proprietaire/Admin | Upload d'une ressource, 25 Mo maximum |
+| `GET /courses/{courseId}/resources/{resourceId}/download` | Apprenant inscrit/Instructeur/Admin | Telechargement protege par l'API |
+| `GET /notifications/preferences`, `PUT /notifications/preferences` | Authentifie | Lit/modifie la preference de diffusion temps reel |
+| `GET /auth/me/export` | Authentifie | Export JSON des donnees du compte courant |
+| `GET /admin/analytics` | Admin | Analytics globales et top cours |
+| `GET /admin/audit-logs?page=&pageSize=` | Admin | Journal d'audit pagine |
+| `GET /certificates/{courseId}/pdf` | Apprenant inscrit, certificat acquis | Telecharge le PDF |
+| `GET /certificates/verify/{certificateId}` | Public | Verifie un certificat |
+| `GET /health`, `GET /metrics`, `/hubs/notifications` | Public / JWT pour le hub | Sante, metriques Prometheus et notifications temps reel |
+
+Stripe est optionnel : `Payments:Provider=Demo` reste le defaut. En mode Stripe, configurer `Stripe:SecretKey`, `Stripe:WebhookSecret`, devise et URLs de retour via des secrets d'environnement.
 
 ## ?? Authentication Endpoints
 
