@@ -72,6 +72,7 @@ public sealed class MinioAssetStorage : IAssetStorage
     private readonly IMinioClient _client;
     private readonly string _bucket;
     private readonly string _publicBaseUrl;
+    private readonly string? _publicMediaPolicy;
 
     public MinioAssetStorage(IConfiguration configuration)
     {
@@ -83,6 +84,9 @@ public sealed class MinioAssetStorage : IAssetStorage
             ?? throw new InvalidOperationException("Storage:S3:SecretKey is required when Storage:Provider is Minio.");
         _bucket = configuration["Storage:S3:Bucket"] ?? "eduplatform-assets";
         _publicBaseUrl = configuration["Storage:S3:PublicBaseUrl"] ?? endpoint.TrimEnd('/');
+        _publicMediaPolicy = configuration.GetValue<bool>("Storage:S3:PublicMediaRead")
+            ? BuildPublicMediaPolicy(_bucket)
+            : null;
 
         var builder = new MinioClient()
             .WithEndpoint(endpoint)
@@ -94,11 +98,16 @@ public sealed class MinioAssetStorage : IAssetStorage
 
     public async Task SaveAsync(string key, Stream content, CancellationToken cancellationToken = default)
     {
-        if (!await _client.BucketExistsAsync(
-                new BucketExistsArgs().WithBucket(_bucket), cancellationToken))
+        if (!await _client.BucketExistsAsync(new BucketExistsArgs().WithBucket(_bucket), cancellationToken))
         {
             await _client.MakeBucketAsync(
                 new MakeBucketArgs().WithBucket(_bucket), cancellationToken);
+        }
+        if (_publicMediaPolicy is not null)
+        {
+            await _client.SetPolicyAsync(
+            new SetPolicyArgs().WithBucket(_bucket).WithPolicy(_publicMediaPolicy),
+            cancellationToken);
         }
 
         await using var buffered = new MemoryStream();
@@ -139,4 +148,27 @@ public sealed class MinioAssetStorage : IAssetStorage
 
     public string GetPublicUrl(string key, string fallbackBaseUrl) =>
         $"{_publicBaseUrl.TrimEnd('/')}/{_bucket}/{key}";
+
+        private static string BuildPublicMediaPolicy(string bucket) => $$"""
+                {
+                    "Version": "2012-10-17",
+                    "Statement": [
+                        {
+                            "Effect": "Allow",
+                            "Principal": { "AWS": ["*"] },
+                            "Action": ["s3:GetObject"],
+                            "Resource": [
+                                "arn:aws:s3:::{{bucket}}/uploads/courses/*/thumbnail.jpg",
+                                "arn:aws:s3:::{{bucket}}/uploads/courses/*/thumbnail.jpeg",
+                                "arn:aws:s3:::{{bucket}}/uploads/courses/*/thumbnail.png",
+                                "arn:aws:s3:::{{bucket}}/uploads/courses/*/thumbnail.webp",
+                                "arn:aws:s3:::{{bucket}}/uploads/courses/*.mp4",
+                                "arn:aws:s3:::{{bucket}}/uploads/courses/*.webm",
+                                "arn:aws:s3:::{{bucket}}/uploads/courses/*.ogg",
+                                "arn:aws:s3:::{{bucket}}/uploads/courses/*/subtitles/*.vtt"
+                            ]
+                        }
+                    ]
+                }
+                """;
 }
