@@ -36,6 +36,28 @@ public class ApiApplicationFactoryTests : IClassFixture<ApiApplicationFactory>
         Assert.Contains("eduplatform_http_requests_total", body);
         Assert.Contains("text/plain", response.Content.Headers.ContentType?.MediaType);
     }
+
+    [Fact]
+    public async Task StripeWebhook_RejectsRequestsWithoutValidSignature()
+    {
+        var response = await _client.PostAsync("/api/webhooks/stripe", new StringContent("{}"));
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StripeWebhook_RejectsInvalidSignature()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/webhooks/stripe")
+        {
+            Content = new StringContent("{}")
+        };
+        request.Headers.Add("Stripe-Signature", "t=0,v1=invalid");
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
 
 public sealed class ApiApplicationFactory : WebApplicationFactory<Program>
@@ -44,6 +66,7 @@ public sealed class ApiApplicationFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Jwt:Key", "EduPlatformIntegrationTestSecretKey2026!");
+        builder.UseSetting("Stripe:WebhookSecret", "whsec_integration_test_secret");
         builder.ConfigureServices(services =>
         {
             var hostedServices = services
