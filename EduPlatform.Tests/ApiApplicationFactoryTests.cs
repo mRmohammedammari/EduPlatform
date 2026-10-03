@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Net.Http.Json;
 using Xunit;
 
 namespace EduPlatform.Tests;
@@ -57,6 +58,29 @@ public class ApiApplicationFactoryTests : IClassFixture<ApiApplicationFactory>
         var response = await _client.SendAsync(request);
 
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/admin/audit-logs")]
+    [InlineData("/api/admin/analytics")]
+    [InlineData("/api/auth/me/export")]
+    public async Task ProtectedAdminAndPersonalDataEndpoints_RejectAnonymousRequests(string path)
+    {
+        var response = await _client.GetAsync(path);
+
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PaymentConfirmation_RejectsAnonymousRequests()
+    {
+        var response = await _client.PostAsJsonAsync("/api/progress/confirm-payment", new
+        {
+            courseId = Guid.NewGuid(),
+            paymentId = "cs_test_anonymous"
+        });
+
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }
 
