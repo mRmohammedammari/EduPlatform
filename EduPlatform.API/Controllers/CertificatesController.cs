@@ -112,7 +112,8 @@ public class CertificatesController : ControllerBase
         Guid courseId)
     {
         var enrolled = await _db.Enrollments.AnyAsync(enrollment =>
-            enrollment.UserId == userId && enrollment.CourseId == courseId);
+            enrollment.UserId == userId && enrollment.CourseId == courseId
+            && enrollment.PaymentStatus == "Completed");
         if (!enrolled)
             return (null, Forbid());
 

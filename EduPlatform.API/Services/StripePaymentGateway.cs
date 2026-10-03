@@ -12,8 +12,14 @@ public sealed class StripePaymentGateway : IPaymentGateway
     {
         StripeConfiguration.ApiKey = configuration["Stripe:SecretKey"]
             ?? throw new InvalidOperationException("Stripe:SecretKey is required when Stripe payments are enabled.");
-        _currency = configuration["Stripe:Currency"]?.ToLowerInvariant() ?? "eur";
+        _currency = configuration["Stripe:Currency"]?.ToLowerInvariant() ?? "dzd";
+        _successUrl = configuration["Stripe:SuccessUrl"]
+            ?? "http://localhost:5297/payment/complete?courseId={courseId}&session_id={CHECKOUT_SESSION_ID}";
+        _cancelUrl = configuration["Stripe:CancelUrl"] ?? "http://localhost:5297/payment/cancelled";
     }
+
+    private readonly string _successUrl;
+    private readonly string _cancelUrl;
 
     public PaymentResult CreateCheckoutSession(PaymentRequest request)
     {
@@ -23,8 +29,8 @@ public sealed class StripePaymentGateway : IPaymentGateway
         var options = new SessionCreateOptions
         {
             Mode = "payment",
-            SuccessUrl = request.RedirectUrl ?? "https://localhost:7286/payment/success?session_id={CHECKOUT_SESSION_ID}",
-            CancelUrl = request.CancelUrl ?? "https://localhost:7286/payment/cancelled",
+            SuccessUrl = request.RedirectUrl ?? _successUrl.Replace("{courseId}", request.CourseId.ToString()),
+            CancelUrl = request.CancelUrl ?? _cancelUrl,
             LineItems = new List<SessionLineItemOptions>
             {
                 new()
@@ -74,7 +80,8 @@ public sealed class StripePaymentGateway : IPaymentGateway
             IsSuccess = paid,
             PaymentId = session.Id,
             Status = paid ? "Paid" : session.PaymentStatus ?? "Pending",
-            Currency = _currency.ToUpperInvariant()
+            Currency = session.Currency?.ToUpperInvariant() ?? _currency.ToUpperInvariant(),
+            Amount = (session.AmountTotal ?? 0) / 100m
         };
     }
 }

@@ -48,7 +48,7 @@ namespace EduPlatform.API.Controllers
 
             var enrollments = await _db.Enrollments
                 .AsNoTracking()
-                .Where(e => e.UserId == userId)
+                .Where(e => e.UserId == userId && e.PaymentStatus == "Completed")
                 .Include(e => e.Course)
                 .ToListAsync();
 
@@ -80,7 +80,7 @@ namespace EduPlatform.API.Controllers
             var userId = Guid.Parse(User.FindFirst(
                 System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
             var courseIds = await _db.Enrollments
-                .Where(enrollment => enrollment.UserId == userId)
+                .Where(enrollment => enrollment.UserId == userId && enrollment.PaymentStatus == "Completed")
                 .Select(enrollment => enrollment.CourseId)
                 .ToListAsync();
             var activities = await _activityRepo.GetUserActivitiesAsync(userId, courseIds, 100);
@@ -175,7 +175,8 @@ namespace EduPlatform.API.Controllers
                 return NotFound(new { message = "Module introuvable." });
 
             var enrolled = await _db.Enrollments.AnyAsync(enrollment =>
-                enrollment.UserId == userId && enrollment.CourseId == module.CourseId);
+                enrollment.UserId == userId && enrollment.CourseId == module.CourseId
+                && enrollment.PaymentStatus == "Completed");
             if (!enrolled)
                 return Forbid();
 
@@ -305,10 +306,31 @@ namespace EduPlatform.API.Controllers
             if (Math.Abs(dto.AmountPaid - expectedAmount) > 0.01m)
                 return BadRequest(new { message = "Le montant du plan ne correspond pas au cours." });
 
-            var exists = await _db.Enrollments
-                .AnyAsync(e => e.UserId == userId && e.CourseId == dto.CourseId);
+            var prerequisiteIds = await _db.CoursePrerequisites
+                .Where(item => item.CourseId == dto.CourseId)
+                .Select(item => item.PrerequisiteCourseId)
+                .ToListAsync();
+            foreach (var prerequisiteId in prerequisiteIds)
+            {
+                var moduleIds = await _db.Modules
+                    .Where(module => module.CourseId == prerequisiteId)
+                    .Select(module => module.Id)
+                    .ToListAsync();
+                var completedModules = await _db.ModuleProgresses.CountAsync(progress =>
+                    progress.UserId == userId && progress.CourseId == prerequisiteId && progress.IsCompleted);
+                if (moduleIds.Count == 0 || completedModules < moduleIds.Count)
+                {
+                    var prerequisiteTitle = await _db.Courses
+                        .Where(item => item.Id == prerequisiteId)
+                        .Select(item => item.Title)
+                        .FirstAsync();
+                    return Conflict(new { message = $"Terminez d'abord le cours prérequis : {prerequisiteTitle}." });
+                }
+            }
 
-            if (exists)
+            var existing = await _db.Enrollments.FirstOrDefaultAsync(e =>
+                e.UserId == userId && e.CourseId == dto.CourseId);
+            if (existing?.PaymentStatus == "Completed")
                 return BadRequest(new { message = "Déjà inscrit à ce cours" });
 
             if (expectedAmount > 0)
@@ -325,16 +347,40 @@ namespace EduPlatform.API.Controllers
 
                 if (!payment.IsSuccess)
                     return BadRequest(new { message = payment.ErrorMessage ?? "Paiement refusé." });
+
+                var pendingEnrollment = existing ?? new Enrollment
+                {
+                    UserId = userId,
+                    CourseId = dto.CourseId
+                };
+                pendingEnrollment.Plan = plan!;
+                pendingEnrollment.AmountPaid = expectedAmount;
+                pendingEnrollment.PaymentStatus = "Pending";
+                pendingEnrollment.PaymentId = payment.PaymentId;
+                if (existing is null)
+                    _db.Enrollments.Add(pendingEnrollment);
+                await _db.SaveChangesAsync();
+
+                return Ok(new
+                {
+                    paymentRequired = true,
+                    paymentId = payment.PaymentId,
+                    checkoutUrl = payment.CheckoutUrl,
+                    status = payment.Status
+                });
             }
 
-            _db.Enrollments.Add(new Enrollment
+            var freeEnrollment = existing ?? new Enrollment
             {
                 UserId = userId,
-                CourseId = dto.CourseId,
-                Plan = plan!,
-                AmountPaid = expectedAmount,
-                PaymentStatus = "Completed"
-            });
+                CourseId = dto.CourseId
+            };
+            freeEnrollment.Plan = plan!;
+            freeEnrollment.AmountPaid = expectedAmount;
+            freeEnrollment.PaymentStatus = "Completed";
+            freeEnrollment.PaymentId = null;
+            if (existing is null)
+                _db.Enrollments.Add(freeEnrollment);
             var notification = new Notification
             {
                 UserId = userId,
@@ -357,6 +403,40 @@ namespace EduPlatform.API.Controllers
             await PublishActivityAsync(activity);
 
             return Ok(new { message = "Inscription réussie" });
+        }
+
+        [HttpPost("confirm-payment")]
+        public async Task<IActionResult> ConfirmPayment([FromBody] ConfirmPaymentDto dto)
+        {
+            var userId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            var enrollment = await _db.Enrollments.FirstOrDefaultAsync(item =>
+                item.UserId == userId && item.CourseId == dto.CourseId && item.PaymentId == dto.PaymentId);
+            if (enrollment is null)
+                return NotFound(new { message = "Session de paiement introuvable." });
+            if (enrollment.PaymentStatus == "Completed")
+                return Ok(new { message = "Paiement déjà confirmé." });
+
+            var payment = _paymentGateway.ValidatePayment(dto.PaymentId);
+            if (!payment.IsSuccess || payment.Status != "Paid")
+                return Conflict(new { message = "Le paiement n'est pas confirmé." });
+
+            enrollment.PaymentStatus = "Completed";
+            enrollment.PaymentId = dto.PaymentId;
+            var courseTitle = await _db.Courses
+                .Where(course => course.Id == enrollment.CourseId)
+                .Select(course => course.Title)
+                .FirstAsync();
+            var notification = new Notification
+            {
+                UserId = userId,
+                Title = "Inscription confirmée",
+                Message = $"Votre paiement est confirmé. Vous êtes inscrit au cours « {courseTitle} »."
+            };
+            _db.Notifications.Add(notification);
+            await _db.SaveChangesAsync();
+            await _notificationDispatcher.SendAsync(notification);
+            return Ok(new { message = "Paiement confirmé." });
         }
 
         [HttpPost("log")]
@@ -468,5 +548,11 @@ namespace EduPlatform.API.Controllers
         public Guid SessionId { get; set; }
         public string? Plan { get; set; }
         public decimal AmountPaid { get; set; }
+    }
+
+    public class ConfirmPaymentDto
+    {
+        public Guid CourseId { get; set; }
+        public string PaymentId { get; set; } = string.Empty;
     }
 }

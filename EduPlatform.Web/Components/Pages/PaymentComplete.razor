@@ -1,0 +1,86 @@
+@page "/payment/complete"
+@rendermode InteractiveServer
+@inject AuthStateService AuthState
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Nav
+
+<PageTitle>Confirmation du paiement - EduPlatform</PageTitle>
+
+<div class="profile-container">
+    @if (IsLoading)
+    {
+        <LoadingState Message="Vérification du paiement..." />
+    }
+    else if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="alert-error">@ErrorMessage</div>
+        <button class="btn-secondary" @onclick="ReturnToCourse">Retour au cours</button>
+    }
+    else
+    {
+        <div class="alert-success">Paiement confirmé. Votre inscription est active.</div>
+        <button class="btn-primary" @onclick="ReturnToCourse">Accéder au cours</button>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "courseId")]
+    public Guid CourseId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "session_id")]
+    public string PaymentId { get; set; } = string.Empty;
+
+    private bool IsLoading = true;
+    private string ErrorMessage = string.Empty;
+    private bool HasProcessed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || HasProcessed)
+            return;
+        HasProcessed = true;
+        await AuthState.InitializeAsync();
+        if (!AuthState.IsAuthenticated)
+        {
+            ErrorMessage = "Connectez-vous avec le compte ayant effectué le paiement pour confirmer l'inscription.";
+            IsLoading = false;
+            StateHasChanged();
+            return;
+        }
+
+        if (CourseId == Guid.Empty || string.IsNullOrWhiteSpace(PaymentId))
+        {
+            ErrorMessage = "Les informations de retour du paiement sont incomplètes.";
+            IsLoading = false;
+            StateHasChanged();
+            return;
+        }
+
+        try
+        {
+            var client = HttpClientFactory.CreateAuthorizedClient(AuthState);
+            var response = await client.PostAsJsonAsync("api/progress/confirm-payment", new
+            {
+                courseId = CourseId,
+                paymentId = PaymentId,
+                sessionId = AuthState.SessionId
+            });
+            if (!response.IsSuccessStatusCode)
+            {
+                var payload = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+                ErrorMessage = payload?.GetValueOrDefault("message") ?? "Le paiement n'a pas pu être confirmé.";
+            }
+        }
+        catch
+        {
+            ErrorMessage = "Impossible de vérifier le paiement. Réessayez depuis votre profil.";
+        }
+        finally
+        {
+            IsLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ReturnToCourse() => Nav.NavigateTo($"/courses/{CourseId}");
+}

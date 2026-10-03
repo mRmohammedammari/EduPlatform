@@ -192,27 +192,7 @@
 
                     @if (SelectedPlan != "Free")
                     {
-                        <div class="payment-form">
-                            <h3>Informations de paiement</h3>
-                            <div class="form-group">
-                                <label>Nom sur la carte</label>
-                                <input type="text" @bind="CardName" placeholder="Nom complet" />
-                            </div>
-                            <div class="form-group">
-                                <label>NumÃ©ro de carte</label>
-                                <input type="text" @bind="CardNumber" placeholder="1234 5678 9012 3456" maxlength="19" />
-                            </div>
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label>Expiration</label>
-                                    <input type="text" @bind="CardExpiry" placeholder="MM/AA" maxlength="5" />
-                                </div>
-                                <div class="form-group">
-                                    <label>CVV</label>
-                                    <input type="text" @bind="CardCvv" placeholder="123" maxlength="3" />
-                                </div>
-                            </div>
-                        </div>
+                        <p>Le règlement s'effectue sur la page sécurisée du fournisseur de paiement.</p>
                     }
 
                     @if (!string.IsNullOrEmpty(PaymentError))
@@ -378,10 +358,6 @@ else
     private bool ShowPayment = false;
     private bool IsProcessing = false;
     private string PaymentError = "";
-    private string CardName = "";
-    private string CardNumber = "";
-    private string CardExpiry = "";
-    private string CardCvv = "";
     private ReviewSummary? Reviews;
     private int ReviewRating;
     private string ReviewComment = string.Empty;
@@ -597,12 +573,6 @@ else
             return;
         }
 
-        if (SelectedPlan != "Free" && (string.IsNullOrWhiteSpace(CardNumber) || CardNumber.Replace(" ", "").Length < 16))
-        {
-            PaymentError = "Veuillez entrer un numÃ©ro de carte valide.";
-            return;
-        }
-
         IsProcessing = true;
         PaymentError = "";
 
@@ -622,6 +592,29 @@ else
 
             if (response.IsSuccessStatusCode)
             {
+                var result = await response.Content.ReadFromJsonAsync<EnrollmentResultDto>();
+                if (result?.PaymentRequired == true && !string.IsNullOrWhiteSpace(result.PaymentId))
+                {
+                    if (result.PaymentId.StartsWith("demo_", StringComparison.Ordinal))
+                    {
+                        var confirmation = await httpClient.PostAsJsonAsync("api/progress/confirm-payment", new
+                        {
+                            courseId = CourseId,
+                            paymentId = result.PaymentId
+                        });
+                        if (!confirmation.IsSuccessStatusCode)
+                        {
+                            PaymentError = "Le paiement de démonstration n'a pas pu être confirmé.";
+                            return;
+                        }
+                    }
+                    else if (!string.IsNullOrWhiteSpace(result.CheckoutUrl))
+                    {
+                        Nav.NavigateTo(result.CheckoutUrl, forceLoad: true);
+                        return;
+                    }
+                }
+
                 IsEnrolled = true;
                 EnrolledPlan = SelectedPlan;
                 ShowPayment = false;
@@ -640,6 +633,13 @@ else
         {
             IsProcessing = false;
         }
+    }
+
+    private sealed class EnrollmentResultDto
+    {
+        public bool PaymentRequired { get; set; }
+        public string? PaymentId { get; set; }
+        public string? CheckoutUrl { get; set; }
     }
 
     private void GoToTest() => Nav.NavigateTo($"/courses/{CourseId}/test");

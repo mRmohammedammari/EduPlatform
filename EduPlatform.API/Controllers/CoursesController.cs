@@ -968,7 +968,8 @@ namespace EduPlatform.API.Controllers
                 course.Id == courseId && course.InstructorId == userId))
                 return true;
             return await _db.Enrollments.AnyAsync(enrollment =>
-                enrollment.CourseId == courseId && enrollment.UserId == userId);
+                enrollment.CourseId == courseId && enrollment.UserId == userId
+                && enrollment.PaymentStatus == "Completed");
         }
 
         [HttpPost("{id:guid}/thumbnail")]
@@ -1193,7 +1194,8 @@ namespace EduPlatform.API.Controllers
 
             var isEnrolled = await _db.Enrollments
                 .AsNoTracking()
-                .AnyAsync(e => e.UserId == userId && e.CourseId == id);
+                .AnyAsync(e => e.UserId == userId && e.CourseId == id
+                    && e.PaymentStatus == "Completed");
             return Ok(isEnrolled);
         }
 
@@ -1210,7 +1212,7 @@ namespace EduPlatform.API.Controllers
                 return Forbid();
 
             var enrollments = await _db.Enrollments
-                .Where(e => e.CourseId == id)
+                .Where(e => e.CourseId == id && e.PaymentStatus == "Completed")
                 .Include(e => e.User)
                 .OrderByDescending(e => e.EnrolledAt)
                 .ToListAsync();

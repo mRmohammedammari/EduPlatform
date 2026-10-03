@@ -56,7 +56,8 @@ public class NotificationsController : ControllerBase
         if (!User.IsInRole("Admin"))
         {
             var isOwnStudent = await _db.Enrollments.AnyAsync(e =>
-                e.UserId == dto.UserId && e.Course.InstructorId == senderId);
+                e.UserId == dto.UserId && e.Course.InstructorId == senderId
+                && e.PaymentStatus == "Completed");
             if (!isOwnStudent)
                 return Forbid();
         }

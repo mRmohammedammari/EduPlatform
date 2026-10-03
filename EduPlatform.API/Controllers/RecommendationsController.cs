@@ -29,7 +29,7 @@ namespace EduPlatform.API.Controllers
                 System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
 
             var enrolledCourseIds = await _db.Enrollments
-                .Where(e => e.UserId == userId)
+                .Where(e => e.UserId == userId && e.PaymentStatus == "Completed")
                 .Select(e => e.CourseId)
                 .ToListAsync();
 

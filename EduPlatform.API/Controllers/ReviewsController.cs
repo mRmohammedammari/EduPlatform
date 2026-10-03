@@ -78,7 +78,8 @@ public class ReviewsController : ControllerBase
     {
         var userId = GetUserId();
         var enrolled = await _db.Enrollments.AnyAsync(enrollment =>
-            enrollment.CourseId == courseId && enrollment.UserId == userId);
+            enrollment.CourseId == courseId && enrollment.UserId == userId
+            && enrollment.PaymentStatus == "Completed");
         if (!enrolled)
             return Forbid();
         if (dto.Rating is < 1 or > 5)
@@ -115,7 +116,8 @@ public class ReviewsController : ControllerBase
             return BadRequest(new { message = "Le motif du signalement est obligatoire et limité à 1000 caractères." });
 
         var enrolled = await _db.Enrollments.AnyAsync(enrollment =>
-            enrollment.CourseId == review.CourseId && enrollment.UserId == userId);
+            enrollment.CourseId == review.CourseId && enrollment.UserId == userId
+            && enrollment.PaymentStatus == "Completed");
         if (!enrolled)
             return Forbid();
 

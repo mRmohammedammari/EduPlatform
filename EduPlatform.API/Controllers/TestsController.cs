@@ -156,7 +156,8 @@ namespace EduPlatform.API.Controllers
             var userId = Guid.Parse(User.FindFirst(
                 System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
             return await _db.Enrollments.AnyAsync(e =>
-                e.UserId == userId && e.CourseId == courseId);
+                e.UserId == userId && e.CourseId == courseId
+                && e.PaymentStatus == "Completed");
         }
 
         /// <summary>Bounds best-effort side calls (Cassandra/Kafka) so an unreachable broker can't hang the request.</summary>

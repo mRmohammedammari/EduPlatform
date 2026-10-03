@@ -209,6 +209,66 @@ try {
     assertOk(response, 'L apprenant doit pouvoir s inscrire au cours publie.');
   });
 
+  await step('Inscription payante reste en attente avant confirmation', async () => {
+    const details = await api.get(`${apiUrl}/api/courses/${courseId}`, {
+      headers: authHeader(instructor)
+    });
+    assertOk(details, 'Le cours payant de test doit être lisible.');
+    const course = await details.json();
+    const updated = await api.put(`${apiUrl}/api/courses/${courseId}`, {
+      headers: authHeader(instructor),
+      data: {
+        title: course.title,
+        description: course.description,
+        category: course.category,
+        level: course.level,
+        durationMinutes: course.durationMinutes,
+        thumbnailUrl: course.thumbnailUrl,
+        price: 100
+      }
+    });
+    assertOk(updated, 'Le cours de test doit pouvoir être rendu payant.');
+
+    const checkout = await api.post(`${apiUrl}/api/progress/enroll`, {
+      headers: authHeader(admin),
+      data: { courseId, sessionId: randomUUID(), plan: 'Standard', amountPaid: 100 }
+    });
+    assertOk(checkout, 'La création de session de paiement Demo doit réussir.');
+    const checkoutData = await checkout.json();
+    assert(checkoutData.paymentRequired === true, 'Le cours payant doit exiger une confirmation de paiement.');
+
+    const accessBeforeConfirmation = await api.get(`${apiUrl}/api/courses/${courseId}/enrollment-status`, {
+      headers: authHeader(admin)
+    });
+    assertOk(accessBeforeConfirmation, 'La vérification d’accès doit répondre avant confirmation.');
+    assert((await accessBeforeConfirmation.json()) === false, 'Une inscription Pending ne doit pas ouvrir l’accès.');
+
+    const confirmation = await api.post(`${apiUrl}/api/progress/confirm-payment`, {
+      headers: authHeader(admin),
+      data: { courseId, paymentId: checkoutData.paymentId }
+    });
+    assertOk(confirmation, 'La confirmation serveur du paiement Demo doit réussir.');
+
+    const accessAfterConfirmation = await api.get(`${apiUrl}/api/courses/${courseId}/enrollment-status`, {
+      headers: authHeader(admin)
+    });
+    assert((await accessAfterConfirmation.json()) === true, 'L’accès doit s’ouvrir après confirmation du paiement.');
+
+    const resetCourse = await api.put(`${apiUrl}/api/courses/${courseId}`, {
+      headers: authHeader(instructor),
+      data: {
+        title: course.title,
+        description: course.description,
+        category: course.category,
+        level: course.level,
+        durationMinutes: course.durationMinutes,
+        thumbnailUrl: course.thumbnailUrl,
+        price: 0
+      }
+    });
+    assertOk(resetCourse, 'Le prix doit être réinitialisé pour la suite du parcours gratuit.');
+  });
+
   await step('Historique apprenant lu par partition Cassandra sans scan global', async () => {
     const response = await api.get(`${apiUrl}/api/progress/history`, {
       headers: authHeader(student)
@@ -283,12 +343,12 @@ try {
 
   await step('Signalement de l avis par un autre utilisateur inscrit', async () => {
     const enroll = await api.post(`${apiUrl}/api/courses/${courseId}/enroll`, {
-      headers: authHeader(admin)
+      headers: authHeader(instructor)
     });
     assertOk(enroll, 'Le second utilisateur doit pouvoir s inscrire pour signaler.');
 
     const history = await api.get(`${apiUrl}/api/progress/history`, {
-      headers: authHeader(admin)
+      headers: authHeader(instructor)
     });
     assertOk(history, 'L historique du second utilisateur doit etre accessible.');
     assert(
@@ -297,7 +357,7 @@ try {
     );
 
     const response = await api.post(`${apiUrl}/api/reviews/${reviewId}/report`, {
-      headers: authHeader(admin),
+      headers: authHeader(instructor),
       data: { reason: `Motif de signalement E2E ${runId}` }
     });
     assert(response.status() === 204, `Attendu 204 pour un signalement, recu ${response.status()}.`);
@@ -305,7 +365,7 @@ try {
 
   await step('Le signalement en double est refuse', async () => {
     const response = await api.post(`${apiUrl}/api/reviews/${reviewId}/report`, {
-      headers: authHeader(admin),
+      headers: authHeader(instructor),
       data: { reason: 'Doublon.' }
     });
     assert(response.status() === 409, `Attendu 409 pour un doublon, recu ${response.status()}.`);
