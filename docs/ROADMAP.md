@@ -4,6 +4,8 @@
 
 Cette roadmap définit les étapes de développement pour transformer EduPlatform en une plateforme d'apprentissage complète et production-ready.
 
+> **Etat courant :** cette roadmap historique contient des cases non recalees. Pour l'avancement reel et les priorites actives, consulter [ROADMAP_STATUS.md](ROADMAP_STATUS.md) et [REMAINING_TASKS.md](REMAINING_TASKS.md).
+
 ---
 
 ## ?? Phase 1: Fondations et Sécurité (Priorité CRITIQUE)

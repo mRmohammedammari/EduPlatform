@@ -1,6 +1,6 @@
 # EduPlatform - Etat du projet et guide d'exploitation
 
-**Etat verifie le : 2026-09-29**  
+**Etat verifie le : 2026-10-04**
 **Branche de reference :** `main`
 **Public :** developpeurs, administrateurs de la stack et responsables du deploiement.
 
@@ -20,17 +20,20 @@ Ce document decrit le comportement constate dans le depot. Pour les routes HTTP,
 | Kafka | Operationnel | Producteur et consumer d'activites; consumer actuellement surtout observabilite/log |
 | Nginx | Operationnel localement | Reverse proxy HTTP/HTTPS, certificat local auto-signe |
 | Kubernetes | Non configure | Aucun manifest, Helm chart, ingress ou StatefulSet dans le depot |
-| CI | Presente | Build, tests/couverture, Docker Compose, E2E et Axe public |
-| Tests verifies | 44 tests .NET + 2 E2E + audit Axe | Les tests unitaires n'exercent pas toutes les integrations Cassandra/API |
+| Stockage media | RustFS S3-compatible en profil optionnel | Medias publics limites par policy; ressources privees via API |
+| Monitoring | Prometheus, Grafana, Loki, Promtail et Alertmanager optionnels | OTLP configurable; collecteur distant a fournir |
+| Paiement | Stripe Checkout optionnel + mode Demo par defaut | Inscription Pending jusqu'a confirmation API/webhook signe |
+| CI | Presente | Build, tests/couverture, profils Compose, Prometheus/Promtail, E2E, Axe et Lighthouse |
+| Tests verifies | 52 tests .NET + WebApplicationFactory + E2E live | Cassandra/RustFS/Stripe reel restent a couvrir plus largement |
 
-Derniere validation locale documentee : build Release, 44/44 tests .NET, smoke E2E et workflow E2E publication/moderation passes; conteneurs Docker sains. Reexecuter les commandes de la section 6 apres toute modification.
+Derniere validation live : build Release, 52/52 tests .NET, smoke et publication/moderation, Axe sans violation serious/critical, Lighthouse accueil/catalogue et profils Docker applicatif/monitoring/storage sains.
 
 ### Points de vigilance prioritaires
 
 1. Les bases Cassandra deja initialisees avec l'ancien `test_results` (`submitted_at`, `test_id`) ne sont pas converties par `CREATE TABLE IF NOT EXISTS`; elles necessitent une migration de donnees planifiee.
 2. L'historique interroge Cassandra une fois par cours inscrit (paquets paralleles de 16, au plus 100 lignes par partition), puis fusionne les evenements recents; le cout augmente avec le nombre d'inscriptions.
 3. Le healthcheck Compose utilise `/health/details`, qui controle SQL Server et la connectivite TCP Cassandra/Redis/Kafka. Ces tests ne verifient pas les operations applicatives de lecture/ecriture.
-4. Paiement simule, TLS local auto-signe, ports API/Web publies directement par Compose. Ce n'est pas une configuration de production publique.
+4. Stripe requiert des cles et un secret webhook d'environnement; TLS local auto-signe et ports API/Web publies par Compose ne sont pas une configuration de production publique.
 5. Les fichiers `docs/ROADMAP_STATUS.md` et `docs/REMAINING_TASKS.md` ont des statuts qui ne refletent pas tous le code recent. Les pourcentages sont des estimations, pas une mesure automatique.
 
 ---
@@ -382,9 +385,9 @@ Push-Location scripts/e2e; npm ci; npx playwright install chromium; npm test; Po
 - Un exporter OTLP OpenTelemetry est disponible si `OpenTelemetry:OtlpEndpoint` est configure, par exemple `http://tempo:4317`; il reste desactive par defaut.
 - Le `TraceId` est aussi retourne dans `X-Trace-Id`, ce qui permet de relier une reponse utilisateur aux logs API.
 - `RequestCorrelationMiddleware` ajoute le contexte de correlation; `SecurityAuditMiddleware` trace notamment acces refuses/5xx/latence.
-- Prometheus et Grafana sont disponibles via le profil Compose optionnel : `docker compose --profile monitoring up -d prometheus grafana`. Le dashboard API est provisionne automatiquement sur `http://localhost:3000`.
-- Prometheus charge aussi `monitoring/alerts.yml` avec des alertes sur les erreurs 5xx, la latence moyenne et les requetes actives; relier un Alertmanager reste necessaire pour les notifications externes.
-- OpenTelemetry et l'agregation centralisee des logs ne sont pas installes au 2026-09-29.
+- Prometheus, Grafana, Loki, Promtail et Alertmanager sont disponibles via `docker compose --profile monitoring up -d`. Le dashboard API et les datasources Prometheus/Loki sont provisionnes.
+- Prometheus charge `monitoring/alerts.yml` (5xx, latence, requetes actives) et transmet les alertes a Alertmanager; remplacer le webhook local dans `monitoring/alertmanager.yml` par celui de l'environnement cible.
+- L'API exporte ses traces en OTLP si `OpenTelemetry:OtlpEndpoint` est configure; aucun collecteur Tempo/Jaeger n'est fourni par defaut.
 
 ### Nginx / TLS
 
@@ -404,7 +407,7 @@ Commande tests unitaires :
 dotnet test EduPlatform.Tests/EduPlatform.Tests.csproj --configuration Release
 ```
 
-Les 44 tests actuels couvrent AuthService, paiement demo, validateur medias, controller avis, controller admin avis et sanitiseur HTML. Les controllers sont instancies directement avec EF InMemory; ce n'est pas equivalent a une integration HTTP contre SQL Server/Cassandra.
+La suite actuelle comporte 52 tests, dont un smoke HTTP `WebApplicationFactory` pour health, metrics, headers et refus webhook non signe. Les E2E couvrent catalogue, parcours student/instructor/admin, paiement Demo Pending/confirmation, publication, QCM, moderation, Axe et Lighthouse. Cela ne remplace pas encore une integration SQL/Cassandra/RustFS complete.
 
 E2E local :
 
@@ -416,9 +419,9 @@ npm test
 Pop-Location
 ```
 
-`npm test` execute `smoke-tests.mjs`, `publication-moderation.mjs` et `accessibility.mjs`. La suite de publication cree des donnees SQL temporaires, ecrit/lit un resultat QCM dans Cassandra via analytics et certificat, puis nettoie le cours et les partitions Cassandra en `finally`; verifier les logs `Nettoyage` apres un echec. Axe controle les pages publiques et fait echouer sur les violations serious/critical.
+`npm test` execute `smoke-tests.mjs`, `publication-moderation.mjs` et `accessibility.mjs`; `npm run test:lighthouse` audite l'accueil et le catalogue. La suite de publication cree des donnees SQL temporaires, valide le paiement Demo Pending puis confirmation, ecrit/lit un resultat QCM dans Cassandra via analytics et certificat, puis nettoie le cours et les partitions Cassandra en `finally`; verifier les logs `Nettoyage` apres un echec. Axe bloque les violations serious/critical.
 
-CI `.github/workflows/ci.yml` : build Release, tests avec Coverlet, rapport d'artefact, seuil de couverture `45 %`, validation Compose, build images, stack ephemere et E2E. Le rapport mesure precedemment environ 47.1 % global, avec couverture API faible et BigData non couvert; le seuil 45 % est un garde-fou, pas l'objectif de qualite.
+CI `.github/workflows/ci.yml` : build Release, tests avec Coverlet, rapport d'artefact, seuil de couverture `45 %`, validation des profils Compose monitoring/storage, promtool, promtail config, build images, stack ephemere, E2E, Axe et Lighthouse. Le rapport de couverture historique du 2026-09-29 etait d'environ 47.1 % global; le seuil 45 % reste un garde-fou, pas l'objectif de qualite.
 
 ---
 
@@ -428,15 +431,14 @@ CI `.github/workflows/ci.yml` : build Release, tests avec Coverlet, rapport d'ar
 
 - Tester l'initialisation CQL sur une base vide et definir un chemin de migration pour les installations qui ont l'ancienne cle primaire de `test_results`.
 - Remplacer le fan-out de l'historique par un index/table de lecture utilisateur si le volume de cours par compte augmente.
-- Ajouter des probes separees liveness/readiness et des checks applicatifs CQL/Kafka/Redis au-dela d'une simple connexion TCP.
+- Renforcer les checks applicatifs CQL/Kafka/Redis au-dela d'une simple connexion TCP.
 
 ### P1 - Qualite et securite
 
-- Couverture API/BigData > 80 % (mesure documentee 47.1 %).
-- Tests `WebApplicationFactory`, Cassandra et Redis.
-- Tests accessibilite axe/Lighthouse en CI.
-- Rate limiting; verification duree de vie/rotation et secrets JWT en environnement deploye.
-- Pages legales/confidentialite avant ouverture publique.
+- Couverture API/BigData > 80 % (derniere mesure disponible : 47.1 % au 2026-09-29; rapport a recalculer).
+- Etendre `WebApplicationFactory`; tests Cassandra, Redis et uploads RustFS.
+- Verifier la rotation et l'externalisation des secrets JWT/Data Protection en deploiement.
+- Faire valider les pages legales/confidentialite par un conseil.
 
 ### P1 - Production/operations
 
@@ -444,21 +446,21 @@ CI `.github/workflows/ci.yml` : build Release, tests avec Coverlet, rapport d'ar
 - Fermer ports 5053/5297 au public derriere Nginx/load balancer.
 - Registre d'images, deploiement automatise, rollback et alertes.
 - Backup/restore SQL Docker documente/teste; plan snapshot/restore Cassandra; RPO/RTO.
-- Logs centralises, Serilog, metriques et tracing.
+- Brancher un webhook Alertmanager reel et un collecteur OTLP Tempo/Jaeger.
 
 ### P2 - Produit/echelle
 
-- Stockage objet/CDN et transcodage HLS/DASH.
-- Ressources telechargeables, certificat PDF/QR, analytics de distribution des notes.
-- Paiement reel : actuellement simule et gele par decision produit.
+- CDN, URLs temporaires/signees et sauvegarde/restauration RustFS.
+- Worker de transcodage HLS/DASH (FFmpeg est installe dans l'image API, pipeline de job a implementer).
+- Paiement Stripe reel : secrets et compte de test/production non fournis dans le depot.
+- Stripe Checkout optionnel et webhook signe implementes; cles de test/production et compte Stripe reel non valides dans ce depot.
 - Kubernetes : futur chantier, pas une tache d'exploitation deja disponible.
 
 ### Documents a remettre en coherence
 
 - `docs/API_DOCUMENTATION.md` contient des exemples historiques (ports, routes/tests/results, rate limits et pagination generiques) qui ne correspondent pas tous au code.
-- `docs/REMAINING_TASKS.md` marque des fonctionnalites deja realisees comme restantes.
+- `docs/REMAINING_TASKS.md` et `docs/ROADMAP_STATUS.md` sont les suivis courants; recalculer la couverture a la prochaine mesure CI.
 - `docs/IMPROVEMENTS.md` contient egalement des constats UI anterieurs aux derniers changements.
-- `docs/ROADMAP_STATUS.md` est plus recent mais certains chiffres (24 tests dans les anciennes sections) sont a recaler sur 44 tests actuels et la couverture CI courante.
 
 ---
 

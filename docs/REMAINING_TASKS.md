@@ -39,7 +39,7 @@
 - [x] Tests E2E de publication et moderation avec donnees persistantes
       (`scripts/e2e/publication-moderation.mjs`, executes en CI)
 - [x] Mesure de la couverture de code (Coverlet + rapport CI + seuil-cliquet)
-- [ ] Porter la couverture de 47 % a 80 % (manque surtout les controllers `EduPlatform.API`
+- [ ] Actualiser la couverture puis la porter vers 80 % (manque surtout les controllers `EduPlatform.API`
       et `EduPlatform.BigData`)
 - [x] Healthchecks SQL Server, Cassandra, Redis et Kafka
 - [x] Logs structures et correlation par SessionId
@@ -57,12 +57,15 @@
 - [x] Configurer sauvegardes et restauration
 - [x] Pipeline CI/CD build, tests et images Docker
 - [x] Monitoring health et alertes webhook optionnelles
-- [ ] Remplacer le paiement simule par un fournisseur reel *(gele, decision produit)*
+- [x] Ajouter le gateway Stripe optionnel, Checkout, confirmation serveur et webhook signe
+- [ ] Configurer/valider Stripe avec des cles de test, puis brancher le webhook reel
+- [ ] Ajouter factures et gestion des remboursements si le produit active ces fonctions
 - [x] Certificat de r�ussite consultable
 - [ ] Certificat TLS emis par une autorite reconnue (les certificats nginx actuels sont
       auto-signes, dev uniquement) - **necessite un nom de domaine public**
 - [ ] Retirer l'exposition directe des ports 5053 et 5297 en production
-- [ ] Stockage objet / CDN pour les medias (prealable au scale horizontal)
+- [x] Backend objet S3-compatible RustFS et acces media public limite
+- [ ] CDN, URLs temporaires/signees et sauvegardes du stockage objet
 
 ## Priorite 6 - Qualite d'affichage
 

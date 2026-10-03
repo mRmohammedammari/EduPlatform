@@ -1,12 +1,14 @@
 # Pistes d'amélioration UI/UX - EduPlatform
 
-Date : 2026-09-29. Analyse du code existant (`EduPlatform.Web`), hors périmètre paiement.
+Date de l'audit initial : 2026-09-29. Analyse historique du code `EduPlatform.Web`, hors paiement.
+
+> Plusieurs constats ci-dessous ont ete resolus depuis l'audit. Utiliser [ROADMAP_STATUS.md](ROADMAP_STATUS.md) comme source de verite pour les taches encore ouvertes.
 
 Chaque item porte une priorité et un coût estimé :
 P1 = incohérence ou régression visible, P2 = gain fort, P3 = confort.
 Coût : S (< 2 h), M (0,5 - 1 j), L (> 1 j).
 
-## Mise a jour d'etat (2026-09-29)
+## Mise a jour d'etat (2026-10-04)
 
 Les constats ci-dessous proviennent de l'audit initial et plusieurs sont maintenant resolus.
 Livres depuis : vignettes et notes sur les cartes/home, categories dynamiques, recherche/filtres/tri
@@ -15,9 +17,7 @@ locale, balises SEO/Open Graph, programme visible aux visiteurs, avis reposition
 des notes, HTML assaini contre le XSS, YouTube nocookie, reprise/progression video a 90 %, poster,
 vitesse, sauts, progression des modules et navigation vers le module suivant.
 
-Les ecarts encore ouverts a prioriser sont : pages legales, extension des tests Axe aux pages authentifiees et Lighthouse, sous-titres video, objectifs/prerequis de cours,
-stockage objet/CDN/transcodage, decoupage de `app.css`, optimisation SQL et choix editorial pour
-les avis/t�moignages. La roadmap d'exploitation reste la reference pour production, Cassandra et CI.
+Les pages legales, Axe authentifie, Lighthouse, sous-titres, prerequis, ressources, stockage S3-compatible, audit admin et analytics sont livres. Les ecarts encore ouverts sont le CDN/URLs signees, le worker HLS/DASH, la couverture API/BigData, certaines optimisations CSS/EF et la validation juridique. La roadmap d'exploitation reste la reference pour production, Cassandra et CI.
 
 > La pagination SQL serveur du catalogue est livree via `/api/courses/paged` (pageSize borne a 50);
 > la recherche, les filtres, le tri et la page restent partageables dans l'URL.

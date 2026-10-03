@@ -1,6 +1,6 @@
 # Statut de la Roadmap - EduPlatform
 
-**Derniere mise a jour : 2026-09-29**
+**Derniere mise a jour : 2026-10-04**
 **Methode :** relecture du code, des tests et de la CI (et non des cases cochees precedentes).
 Le document precedent, date du 2026-09-18, sous-estimait fortement l'avancement reel.
 
@@ -13,16 +13,16 @@ Le document precedent, date du 2026-09-18, sous-estimait fortement l'avancement 
 | 1. Fondations et securite | 100 % | Terminee |
 | 2. Authentification client Blazor | 100 % | Terminee |
 | 3. Completion interface web | 100 % | Terminee |
-| 4. Fonctionnalites avancees | 70 % | En cours |
-| 5. Tests et qualite | 80 % | En cours |
-| 6. DevOps et deploiement | 85 % | En cours |
-| 7. Monitoring et observabilite | 45 % | En cours |
-| 8. Monetisation | 10 % | Gelee (decision produit) |
+| 4. Fonctionnalites avancees | 85 % | En cours |
+| 5. Tests et qualite | 85 % | En cours |
+| 6. DevOps et deploiement | 90 % | En cours |
+| 7. Monitoring et observabilite | 90 % | En cours |
+| 8. Monetisation | 55 % | Stripe optionnel, validation compte reel restante |
 | 9. Pedagogie avancee | 0 % | Optionnelle |
 | 10. Optimisations et performance | 25 % | A venir |
 | 11. Mobile | 0 % | Futur |
 
-**Progression globale (phases 1 a 7, perimetre MVP) : environ 85 %.**
+**Progression globale (phases 1 a 7, perimetre MVP) : environ 90 % (estimation).**
 
 ---
 
@@ -57,7 +57,7 @@ Lot UI 1-4 livre depuis le premier audit : vignettes et notes sur les cartes, ca
 recherche/tri et filtres partageables par URL, pagination SQL serveur, footer global, SEO/Open Graph, accueil
 personnalise, programme public, sanitisation HTML, lecteur avec reprise/progression a 90 %,
 controles de vitesse/saut, YouTube nocookie et responsive de l'espace d'apprentissage.
-Reste distinct : pages legales et tests accessibilite.
+Pages legales, audits Axe/Lighthouse, pre-requis, ressources et suivi de feedback sont livres.
 
 ---
 
@@ -72,11 +72,13 @@ Reste distinct : pages legales et tests accessibilite.
 - Avis apprenants : note, commentaire, moyenne, affichage sur le detail du cours
 - Moderation : liste admin paginee, suppression avec confirmation, signalement motive, historique
 - Progression persistante par module : reprise de lecture et completion automatique a 90 %
-- Inscription Free sans passer par la passerelle de paiement; plans payants encore simules
+- Inscription Free
+- Checkout Stripe optionnel, statut Pending jusqu'a confirmation serveur ou webhook signe
 
 ### Reste a faire
 
-- [ ] Stockage objet / CDN (actuellement disque local, bloque le scale horizontal)
+- [x] Stockage objet S3-compatible RustFS, bucket dedie; lecture publique limitee aux medias publies
+- [ ] CDN, URLs temporaires/signees et strategie de sauvegarde du stockage objet
 - [ ] Transcodage video et streaming adaptatif (HLS/DASH)
 - [x] Sous-titres VTT par module avec upload instructeur et piste de lecture
 - [x] Certificat au format PDF telechargeable + URL de verification publique
@@ -91,7 +93,7 @@ Reste distinct : pages legales et tests accessibilite.
 
 ### Livre
 
-- 44 tests automatises (xUnit + EF InMemory) : `AuthServiceTests`, `PaymentGatewayTests`,
+- 52 tests automatises (xUnit + EF InMemory + WebApplicationFactory) : `AuthServiceTests`, `PaymentGatewayTests`,
   `CourseMediaValidatorTests`, `ReviewsControllerTests`, `AdminReviewsControllerTests`
 - Couverture de code mesuree par Coverlet, rapport HTML publie en artefact CI,
   seuil-cliquet applique dans le workflow
@@ -101,7 +103,10 @@ Reste distinct : pages legales et tests accessibilite.
       -> publication -> inscription Free -> QCM/resultat Cassandra -> analytics/certificat
       -> avis/signalement/moderation -> depublication, avec nettoyage SQL et Cassandra
 - Les deux suites E2E tournent en CI contre une stack Docker ephemere
+- Le smoke E2E couvre maintenant analytics/audit admin, export personnel et preferences de notifications
 - Audit Axe WCAG 2.1 A/AA automatise en CI sur accueil, catalogue, detail, progression, espace instructeur, dashboard admin, gestion utilisateurs et moderation admin; bloque les violations serious/critical
+- Lighthouse CI sur accueil/catalogue avec rapports archives comme artefacts
+- Test HTTP `WebApplicationFactory` sur health, metrics, headers securite, trace ID et rejet webhook Stripe non signe
 
 ### Etat de la couverture (2026-09-29)
 
@@ -111,17 +116,16 @@ Reste distinct : pages legales et tests accessibilite.
 | EduPlatform.Data | 66,0 % |
 | EduPlatform.API | 7,5 % |
 | EduPlatform.BigData | 0 % |
-| **Global** | **47,1 %** (branches 25,0 %) |
+| **Global** | **47,1 %** (branches 25,0 %, mesure historique du 2026-09-29) |
 
 ### Reste a faire
 
 - [ ] Atteindre l'objectif de 80 % : l'essentiel de l'ecart porte sur les controllers
       `EduPlatform.API` (Courses, Admin, Progress, Tests, Certificates, Chatbot) et sur
       `EduPlatform.BigData` (producers/consumers Kafka, analytics)
-- [ ] Tests d'integration avec `WebApplicationFactory` (aujourd'hui les tests controllers
-      instancient les controllers directement)
 - [ ] Tests des repositories Cassandra et du `CacheService`
-- [ ] Completer l'audit par Lighthouse
+- [ ] Etendre les tests `WebApplicationFactory` aux flux authentifies et aux paiements
+- [ ] Actualiser la mesure de couverture apres les tests recents; viser 80 %
 
 ---
 
@@ -137,6 +141,8 @@ Reste distinct : pages legales et tests accessibilite.
 - Kafka : listeners distincts hote/interne Docker, volume persistant nomme et consumer API
 - Readiness API Compose sur `/health/details`; liveness ASP.NET sur `/health`
 - Reverse proxy nginx avec TLS, redirection HTTP -> HTTPS, `X-Forwarded-*`, HSTS hors Development
+- Profil de stockage objet RustFS, profil monitoring Grafana/Prometheus/Loki/Promtail/Alertmanager
+- FFmpeg present dans l'image API (worker HLS/DASH non implemente)
 - Migrations appliquees au deploiement, scripts de sauvegarde et restauration
 
 ### Reste a faire
@@ -150,7 +156,7 @@ Procedure detaillee : [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
 
 ---
 
-## Phase 7 - Monitoring et observabilite : 70 %
+## Phase 7 - Monitoring et observabilite : 90 %
 
 ### Livre
 
@@ -160,19 +166,25 @@ Procedure detaillee : [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
 - `scripts/monitor-health.ps1` avec alertes webhook optionnelles
 - Endpoint `/metrics` compatible Prometheus avec compteurs HTTP de base
 - Profil Compose Prometheus/Grafana avec datasource et dashboard API provisionnes
+- Regles Prometheus et routage Alertmanager webhook
+- Agregation des fichiers API/Web avec Loki/Promtail
+- Tracing `ActivitySource` et exporter OTLP optionnel configure par endpoint
+- CI valide les profils Compose, Prometheus et Promtail
 
 ### Reste a faire
 
-- [ ] Tracing distribue (OpenTelemetry)
-- [ ] Agregation centralisee des logs
+- [ ] Configurer un webhook Alertmanager reel
+- [ ] Deployer un collecteur OTLP (Tempo/Jaeger) et verifier une trace end-to-end
+- [ ] Ajouter des alertes metier et dashboards operationnels supplementaires
 
 ---
 
-## Phase 8 - Monetisation : 10 % (gelee)
+## Phase 8 - Monetisation : 55 %
 
-Le paiement est **simule** et ne doit pas etre utilise en production. Chantier volontairement
-mis de cote. Le plan d'integration d'un fournisseur reel est ecrit dans
-[PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
+Gateway Stripe optionnel, checkout heberge, inscriptions Pending, confirmation serveur,
+webhook signe avec controles montant/devise/idempotence. Le mode Demo reste le defaut.
+Reste a valider avec des cles Stripe de test, configurer le webhook reel, persister les paiements
+independamment des inscriptions et traiter remboursements/factures avant production.
 
 ---
 
@@ -186,7 +198,7 @@ mis de cote. Le plan d'integration d'un fournisseur reel est ecrit dans
 
 ### Reste a faire
 
-- [ ] Optimisation des requetes EF (`AsNoTracking`, projections)
+- [ ] Finir l'optimisation des requetes EF restantes et mesurer les requetes lentes
 - [ ] Decoupage de `app.css` (2188 lignes), lazy loading des images, mode sombre
 
 ---
@@ -196,11 +208,11 @@ mis de cote. Le plan d'integration d'un fournisseur reel est ecrit dans
 | # | Probleme restant | Gravite |
 |---|----------|---------|
 | 1 | Anciennes installations Cassandra peuvent avoir `test_results` avec une cle incompatible; migration export/import a planifier avant upgrade | Elevee pour ces bases |
-| 2 | Couverture mesuree precedemment a 47,1 %; controllers API et BigData restent peu/non couverts | Moyenne |
+| 2 | Couverture historique mesuree a 47,1 % le 2026-09-29; les nouveaux tests ne sont pas encore inclus dans un rapport actualise | Moyenne |
 | 3 | Pages legales presentes; faire valider le contenu par un conseil avant ouverture publique | Moyenne |
 | 4 | Le health readiness teste la connectivite TCP mais pas une lecture/ecriture applicative Cassandra/Redis/Kafka | Moyenne |
-| 5 | Medias locaux, ports API/Web exposes par Compose et TLS local auto-signe | Elevee en production |
-| 6 | Paiement reel gelee par decision produit | Bloquant uniquement si la monetisation est activee |
+| 5 | TLS de developpement auto-signe et ports API/Web exposes par Compose; configuration de production requise | Elevee en production |
+| 6 | Stripe n'a pas ete valide avec un compte/cles reelles; webhook reel a configurer | Bloquant uniquement si la monetisation est activee |
 
 Analyse complete et plan de correction : [IMPROVEMENTS.md](IMPROVEMENTS.md).
 
@@ -208,9 +220,8 @@ Analyse complete et plan de correction : [IMPROVEMENTS.md](IMPROVEMENTS.md).
 
 ## Prochaines actions recommandees
 
-1. **Donnees** : preparer une migration des anciennes tables Cassandra `test_results` si elles existent.
-2. **Qualite** : augmenter couverture des controllers API/BigData; integration WebApplicationFactory,
-      tests CQL/Redis et accesibilite axe/Lighthouse.
-3. **Production** : TLS d'autorite reconnue, fermer ports 5053/5297, publier images et deployer.
-4. **Observabilite** : Serilog, Prometheus/Grafana, OpenTelemetry et logs centralises.
-5. **Echelle/produit** : stockage objet/CDN, transcodage, pagination serveur, pages legales.
+1. **Paiement** : tester Stripe en mode test, configurer le webhook Stripe reel et factures/remboursements.
+2. **Medias** : CDN/URLs temporaires, sauvegardes RustFS et pipeline worker HLS/DASH.
+3. **Qualite** : recalculer la couverture, viser 80 %, et completer tests Cassandra/Redis/RustFS.
+4. **Production** : TLS d'autorite reconnue, fermer ports 5053/5297, publier images et deployer.
+5. **Observabilite** : relier Alertmanager a un webhook et OTLP a Tempo/Jaeger.
