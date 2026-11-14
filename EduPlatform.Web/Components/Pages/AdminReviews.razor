@@ -10,15 +10,15 @@
 @if (!IsAdmin)
 {
     <div class="profile-container">
-        <div class="alert-error">Cette page est r�serv�e aux administrateurs.</div>
-        <button class="btn-primary" @onclick="GoToHome">Retour � l'accueil</button>
+        <div class="alert-error">Cette page est réservée aux administrateurs.</div>
+        <button class="btn-primary" @onclick="GoToHome">Retour à l'accueil</button>
     </div>
 }
 else
 {
     <div class="page-header">
-        <h1>Mod�ration des avis</h1>
-        <p>Consultez les avis publi�s et supprimez ceux qui ne respectent pas les r�gles.</p>
+        <h1>Modération des avis</h1>
+        <p>Consultez les avis publiés et supprimez ceux qui ne respectent pas les règles.</p>
     </div>
 
     @if (IsLoading)
@@ -31,7 +31,7 @@ else
     }
     else if (FilteredReviews.Count == 0)
     {
-        <div class="course-section"><p>Aucun avis � mod�rer.</p></div>
+        <div class="course-section"><p>Aucun avis à modérer.</p></div>
     }
     else
     {
@@ -42,7 +42,7 @@ else
                     <div class="review-moderation-header">
                         <div>
                             <strong>@review.CourseTitle</strong>
-                            <p>@review.UserName � @review.UserEmail</p>
+                            <p>@review.UserName — @review.UserEmail</p>
                         </div>
                         <StarRating Rating="@review.Rating" />
                     </div>
@@ -53,7 +53,7 @@ else
                             <strong>@review.Reports.Count signalement(s)</strong>
                             @foreach (var report in review.Reports)
                             {
-                                <p>@report.ReporterName � @report.Reason � @report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+                                <p>@report.ReporterName — @report.Reason — @report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
                             }
                         </div>
                     }
@@ -79,7 +79,7 @@ else
        OnConfirm="ConfirmDelete">
     @if (PendingReview is not null)
     {
-        <p>Supprimer d�finitivement l'avis de <strong>@PendingReview.UserName</strong> pour � @PendingReview.CourseTitle � ?</p>
+        <p>Supprimer définitivement l'avis de <strong>@PendingReview.UserName</strong> pour « @PendingReview.CourseTitle » ?</p>
     }
 </Modal>
 
@@ -184,12 +184,12 @@ else
             if (response.IsSuccessStatusCode)
             {
                 Reviews.Remove(PendingReview);
-                ShowToast("Avis supprim�.");
+                ShowToast("Avis supprimé.");
                 CloseDeleteModal();
             }
             else
             {
-                ShowToast("La suppression a �chou�.", Toast.ToastTone.Error);
+                ShowToast("La suppression a échoué.", Toast.ToastTone.Error);
             }
         }
         catch

@@ -9,8 +9,8 @@
 @if (!IsAdmin)
 {
     <div class="profile-container">
-        <div class="alert-error">Cette page est réservée aux administrateurs.</div>
-        <button class="btn-primary" @onclick='() => Nav.NavigateTo("/admin")'>Retour à l'administration</button>
+        <div class="alert-error">Cette page est rÃ©servÃ©e aux administrateurs.</div>
+        <button class="btn-primary" @onclick='() => Nav.NavigateTo("/admin")'>Retour Ã  l'administration</button>
     </div>
 }
 else
@@ -26,7 +26,7 @@ else
     }
     else if (Logs.Count == 0)
     {
-        <div class="course-section"><p>Aucune action enregistrée.</p></div>
+        <div class="course-section"><p>Aucune action enregistrÃ©e.</p></div>
     }
     else
     {
@@ -36,7 +36,7 @@ else
                 <div class="activity-row">
                     <div>
                         <strong>@log.Action</strong>
-                        <p>Par @(log.Actor?.FirstName ?? "Système") @(log.Actor?.LastName ?? "")</p>
+                        <p>Par @(log.Actor?.FirstName ?? "SystÃ¨me") @(log.Actor?.LastName ?? "")</p>
                         <p>@log.EntityType / @log.EntityId</p>
                         @if (!string.IsNullOrWhiteSpace(log.Details))
                         {

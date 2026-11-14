@@ -39,8 +39,9 @@
 - [x] Tests E2E de publication et moderation avec donnees persistantes
       (`scripts/e2e/publication-moderation.mjs`, executes en CI)
 - [x] Mesure de la couverture de code (Coverlet + rapport CI + seuil-cliquet)
-- [ ] Actualiser la couverture puis la porter vers 80 % (manque surtout les controllers `EduPlatform.API`
-      et `EduPlatform.BigData`)
+- [ ] Porter la couverture de 51,1 % (mesuree le 2026-11-14) vers 80 % (manque surtout les controllers
+      `EduPlatform.API`, a 30,8 %, et `EduPlatform.BigData`, a 0 %)
+- [ ] Relever `COVERAGE_THRESHOLD` de 45 a 50 dans la CI
 - [x] Healthchecks SQL Server, Cassandra, Redis et Kafka
 - [x] Logs structures et correlation par SessionId
 - [x] Retirer les secrets de `appsettings.json`
@@ -83,6 +84,19 @@ Analyse detaillee et priorisation : [IMPROVEMENTS.md](IMPROVEMENTS.md).
 - [x] Deplacer le footer dans `MainLayout`
 - [x] Pages CGU, confidentialite et contact
 - [x] Reprise de lecture video et completion automatique a 90 %
+
+## Priorite 7 - Contenu pedagogique
+
+- [x] 13 cours gratuits : Francais, Anglais, Allemand, HTML, CSS, JavaScript, TypeScript, Python,
+      C, C++, C#, VB.NET, Java (52 modules, 52 questions de QCM)
+      Sources et mode d'emploi : `scripts/sqlserver/course-catalog/README.md`
+- [ ] Charger le catalogue dans `scripts/init-platform.ps1` et la CI (aujourd'hui : execution manuelle)
+- [ ] Differencier visuellement les cartes d'une meme categorie (meme degrade pour les 10 cours de programmation)
+- [ ] Relecture pedagogique des contenus de langues par un locuteur natif (allemand en particulier)
+
+## Reprise
+
+Etat detaille et pieges connus : [HANDOFF.md](HANDOFF.md).
 
 ## Deja realise
 

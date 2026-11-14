@@ -1,7 +1,7 @@
 @if (TotalPages > 1)
 {
     <nav class="pagination" aria-label="Pagination">
-        <button type="button" class="pagination-button" disabled="@(CurrentPage <= 1)" @onclick="PreviousPage">Précédent</button>
+        <button type="button" class="pagination-button" disabled="@(CurrentPage <= 1)" @onclick="PreviousPage">PrÃ©cÃ©dent</button>
         <span aria-live="polite">Page @CurrentPage sur @TotalPages</span>
         <button type="button" class="pagination-button" disabled="@(CurrentPage >= TotalPages)" @onclick="NextPage">Suivant</button>
     </nav>

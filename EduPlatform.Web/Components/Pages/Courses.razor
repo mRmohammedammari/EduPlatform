@@ -54,8 +54,8 @@
             <select class="explore-select" aria-label="Filtrer par note minimale"
                     @bind="SelectedMinRating" @bind:after="ApplyFilters">
                 <option value="">Toutes les notes</option>
-                <option value="4">4 étoiles et plus</option>
-                <option value="3">3 étoiles et plus</option>
+                <option value="4">4 Ã©toiles et plus</option>
+                <option value="3">3 Ã©toiles et plus</option>
             </select>
 
             <select class="explore-select" aria-label="Trier les rÃ©sultats"
@@ -207,7 +207,7 @@
             if (!string.IsNullOrWhiteSpace(SelectedLevel))
                 filters["level"] = LevelLabel(SelectedLevel);
             if (!string.IsNullOrWhiteSpace(SelectedMinRating))
-                filters["minRating"] = $"{SelectedMinRating} étoiles et plus";
+                filters["minRating"] = $"{SelectedMinRating} Ã©toiles et plus";
             return filters;
         }
     }

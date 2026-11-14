@@ -96,10 +96,10 @@ else
         <button class="btn-secondary" @onclick="SaveCourse" disabled="@IsSaving">Enregistrer les informations</button>
 
         <div class="course-subsection">
-            <h3>Prérequis</h3>
+            <h3>PrÃ©requis</h3>
             <p class="section-hint">Les apprenants devront terminer ces cours avant de s'inscrire.</p>
             <div class="form-row">
-                <select @bind="SelectedPrerequisiteId" aria-label="Choisir un cours prérequis">
+                <select @bind="SelectedPrerequisiteId" aria-label="Choisir un cours prÃ©requis">
                     <option value="">Choisir un cours</option>
                     @foreach (var option in AvailablePrerequisiteCourses.Where(option =>
                         option.Id != CourseId && Prerequisites.All(item => item.PrerequisiteCourseId != option.Id)))
@@ -229,13 +229,13 @@ else
     {
     <div class="course-section">
         <h2>Ressources du cours</h2>
-        <p class="section-hint">Ajoutez des PDF, documents, archives ou fichiers de code jusqu'à 25 Mo.</p>
+        <p class="section-hint">Ajoutez des PDF, documents, archives ou fichiers de code jusqu'Ã  25 Mo.</p>
         <InputFile OnChange="SelectResource" accept=".pdf,.zip,.txt,.md,.doc,.docx,.ppt,.pptx,.csv,.py,.js,.cs,.html" />
         @if (SelectedResource != null)
         {
             <div class="form-row">
                 <span>@SelectedResource.Name</span>
-                <button class="btn-primary" @onclick="UploadResource" disabled="@IsSaving">Téléverser</button>
+                <button class="btn-primary" @onclick="UploadResource" disabled="@IsSaving">TÃ©lÃ©verser</button>
             </div>
         }
         @if (Resources.Count == 0)
@@ -380,7 +380,7 @@ else
                     var percent = Feedback.TotalReviews == 0 ? 0 : count * 100 / Feedback.TotalReviews;
                     <div class="rating-bar-row">
                         <span class="rating-bar-label">@rating ?</span>
-                        <span class="rating-bar" role="img" aria-label="@($"{rating} étoiles : {count} avis")">
+                        <span class="rating-bar" role="img" aria-label="@($"{rating} Ã©toiles : {count} avis")">
                             <span class="rating-bar-fill" style="width: @percent%"></span>
                         </span>
                         <span class="rating-bar-count">@count</span>

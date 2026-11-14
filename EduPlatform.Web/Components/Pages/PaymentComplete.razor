@@ -9,7 +9,7 @@
 <div class="profile-container">
     @if (IsLoading)
     {
-        <LoadingState Message="Vérification du paiement..." />
+        <LoadingState Message="VÃ©rification du paiement..." />
     }
     else if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
@@ -18,8 +18,8 @@
     }
     else
     {
-        <div class="alert-success">Paiement confirmé. Votre inscription est active.</div>
-        <button class="btn-primary" @onclick="ReturnToCourse">Accéder au cours</button>
+        <div class="alert-success">Paiement confirmÃ©. Votre inscription est active.</div>
+        <button class="btn-primary" @onclick="ReturnToCourse">AccÃ©der au cours</button>
     }
 </div>
 
@@ -42,7 +42,7 @@
         await AuthState.InitializeAsync();
         if (!AuthState.IsAuthenticated)
         {
-            ErrorMessage = "Connectez-vous avec le compte ayant effectué le paiement pour confirmer l'inscription.";
+            ErrorMessage = "Connectez-vous avec le compte ayant effectuÃ© le paiement pour confirmer l'inscription.";
             IsLoading = false;
             StateHasChanged();
             return;
@@ -50,7 +50,7 @@
 
         if (CourseId == Guid.Empty || string.IsNullOrWhiteSpace(PaymentId))
         {
-            ErrorMessage = "Les informations de retour du paiement sont incomplètes.";
+            ErrorMessage = "Les informations de retour du paiement sont incomplÃ¨tes.";
             IsLoading = false;
             StateHasChanged();
             return;
@@ -68,12 +68,12 @@
             if (!response.IsSuccessStatusCode)
             {
                 var payload = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
-                ErrorMessage = payload?.GetValueOrDefault("message") ?? "Le paiement n'a pas pu être confirmé.";
+                ErrorMessage = payload?.GetValueOrDefault("message") ?? "Le paiement n'a pas pu Ãªtre confirmÃ©.";
             }
         }
         catch
         {
-            ErrorMessage = "Impossible de vérifier le paiement. Réessayez depuis votre profil.";
+            ErrorMessage = "Impossible de vÃ©rifier le paiement. RÃ©essayez depuis votre profil.";
         }
         finally
         {

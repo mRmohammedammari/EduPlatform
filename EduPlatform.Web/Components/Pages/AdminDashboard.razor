@@ -55,14 +55,14 @@ else
                     <div class="stat-card"><span class="stat-value">@Analytics.Reviews</span><span class="stat-label">Avis</span></div>
                     <div class="stat-card"><span class="stat-value">@Analytics.AverageRating.ToString("0.0") / 5</span><span class="stat-label">Note moyenne</span></div>
                     <div class="stat-card"><span class="stat-value">@Analytics.RecentEnrollments</span><span class="stat-label">Inscriptions 30 jours</span></div>
-                    <div class="stat-card"><span class="stat-value">@Analytics.CompletedModules</span><span class="stat-label">Modules terminés</span></div>
+                    <div class="stat-card"><span class="stat-value">@Analytics.CompletedModules</span><span class="stat-label">Modules terminÃ©s</span></div>
                 </div>
                 <h3>Cours les plus suivis</h3>
                 @foreach (var course in Analytics.TopCourses)
                 {
                     <div class="activity-row">
                         <strong>@course.Title</strong>
-                        <span>@course.Enrollments inscrits · @course.AverageRating.ToString("0.0") / 5</span>
+                        <span>@course.Enrollments inscrits Â· @course.AverageRating.ToString("0.0") / 5</span>
                     </div>
                 }
             </div>

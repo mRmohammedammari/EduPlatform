@@ -97,12 +97,12 @@ else if (CertificateData != null)
             {
                 var body = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
                 ErrorMessage = body?.GetValueOrDefault("message") ??
-                    "Vous n'êtes pas encore éligible au certificat.";
+                    "Vous n'Ãªtes pas encore Ã©ligible au certificat.";
             }
         }
         catch
         {
-            ErrorMessage = "Impossible de vérifier le certificat.";
+            ErrorMessage = "Impossible de vÃ©rifier le certificat.";
         }
         finally
         {

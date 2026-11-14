@@ -46,7 +46,7 @@ try {
   await page.locator('.course-card').first().waitFor();
 
   assert(await page.locator('.course-card').count() === 1, 'La recherche Blazor doit retourner un seul cours.');
-  assert((await page.locator('.course-card h3').first().textContent()).includes('Blazor'), 'Le résultat doit être le cours Blazor.');
+  assert((await page.locator('.course-card h3').first().textContent()).includes('Blazor'), 'Le rÃ©sultat doit Ãªtre le cours Blazor.');
 
   await page.goto(`${baseUrl}/explore`);
   await page.locator('.course-card').first().waitFor();
@@ -58,13 +58,13 @@ try {
   await page.getByText('1 cours disponibles').waitFor();
   await page.locator('.course-card').first().waitFor();
 
-  assert(await page.locator('.course-card').count() === 1, 'Le filtre WebDev/Intermédiaire doit retourner un seul cours.');
+  assert(await page.locator('.course-card').count() === 1, 'Le filtre WebDev/IntermÃ©diaire doit retourner un seul cours.');
   const courseId = await page.locator('.course-card').first().getAttribute('data-course-id');
-  assert(courseId, 'Le cours filtré doit exposer son identifiant.');
+  assert(courseId, 'Le cours filtrÃ© doit exposer son identifiant.');
   await page.goto(`${baseUrl}/courses/${courseId}`);
   await page.locator('h1').first().waitFor();
-  assert(await page.locator('h1').first().textContent() === 'ASP.NET Core et Blazor', 'Le détail du cours doit être ouvert.');
-  assert(await page.locator('.course-reviews').count() === 1, 'Le détail doit afficher la section des avis.');
+  assert(await page.locator('h1').first().textContent() === 'ASP.NET Core et Blazor', 'Le dÃ©tail du cours doit Ãªtre ouvert.');
+  assert(await page.locator('.course-reviews').count() === 1, 'Le dÃ©tail doit afficher la section des avis.');
 
   await page.goto(`${baseUrl}/login`);
   await page.waitForTimeout(2500);
@@ -74,7 +74,7 @@ try {
   await page.waitForURL('**/courses');
   await page.goto(`${baseUrl}/progress`);
   await page.getByRole('heading', { name: 'Ma progression' }).waitFor();
-  assert(await page.getByRole('heading', { name: 'Badges' }).count() === 1, 'La progression authentifiée doit afficher les badges.');
+  assert(await page.getByRole('heading', { name: 'Badges' }).count() === 1, 'La progression authentifiÃ©e doit afficher les badges.');
 
   await loginAs('admin@eduplatform.com', 'Admin123!');
   await page.goto(`${baseUrl}/admin`);
@@ -83,7 +83,7 @@ try {
   await page.goto(`${baseUrl}/admin/audit`);
   await page.getByRole('heading', { name: "Journal d'audit" }).waitFor();
   await page.goto(`${baseUrl}/admin/reviews`);
-  await page.getByRole('heading', { name: 'Modération des avis' }).waitFor();
+  await page.getByRole('heading', { name: 'ModÃ©ration des avis' }).waitFor();
 
   await loginAs('instructor@eduplatform.com', 'Instructor123!');
   await page.goto(`${baseUrl}/instructor`);
@@ -93,50 +93,50 @@ try {
   assert(instructorHeadings.some((heading) => heading.toLowerCase().includes('cours')), `Le parcours instructeur doit afficher le formulaire de cours. Titres: ${instructorHeadings.join(' | ')}`);
   await page.locator('button.btn-primary').first().click();
   await page.getByRole('alert').waitFor();
-  assert((await page.getByRole('alert').textContent()).includes('titre'), 'La création vide doit afficher la validation métier.');
+  assert((await page.getByRole('alert').textContent()).includes('titre'), 'La crÃ©ation vide doit afficher la validation mÃ©tier.');
 
   const testCourseTitle = `E2E course ${Date.now()}`;
   await page.locator('input[placeholder="Titre du cours"]').fill(testCourseTitle);
   await page.locator('input[placeholder="Informatique"]').fill('E2E');
-  await page.locator('textarea').first().fill('Cours créé par le smoke test.');
+  await page.locator('textarea').first().fill('Cours crÃ©Ã© par le smoke test.');
   await page.locator('input[type="number"]').first().fill('30');
   await page.locator('button.btn-primary').first().click();
   await page.locator('h3').filter({ hasText: testCourseTitle }).waitFor();
 
   const createdCourseId = await cleanupInstructorCourse(testCourseTitle);
-  assert(createdCourseId, 'Le cours E2E créé doit être nettoyé.');
+  assert(createdCourseId, 'Le cours E2E crÃ©Ã© doit Ãªtre nettoyÃ©.');
 
   await loginAs('admin@eduplatform.com', 'Admin123!');
   await page.goto(`${baseUrl}/admin/users`);
   await page.getByRole('heading', { name: 'Gestion des utilisateurs' }).waitFor();
   await page.goto(`${baseUrl}/admin/reviews`);
-  await page.getByRole('heading', { name: 'Modération des avis' }).waitFor();
+  await page.getByRole('heading', { name: 'ModÃ©ration des avis' }).waitFor();
 
   const studentApi = await apiLogin('student@eduplatform.com', 'Student123!');
   const preferences = await studentApi.get(`${apiUrl}/api/notifications/preferences`, {
     headers: { Authorization: `Bearer ${studentApi.token}` }
   });
-  assert(preferences.ok(), 'Les préférences de notifications doivent être accessibles.');
+  assert(preferences.ok(), 'Les prÃ©fÃ©rences de notifications doivent Ãªtre accessibles.');
   const preferenceUpdate = await studentApi.put(`${apiUrl}/api/notifications/preferences`, {
     headers: { Authorization: `Bearer ${studentApi.token}` },
     data: { notificationsEnabled: true }
   });
-  assert(preferenceUpdate.ok(), 'Les préférences de notifications doivent être modifiables.');
+  assert(preferenceUpdate.ok(), 'Les prÃ©fÃ©rences de notifications doivent Ãªtre modifiables.');
   const exportResponse = await studentApi.get(`${apiUrl}/api/auth/me/export`, {
     headers: { Authorization: `Bearer ${studentApi.token}` }
   });
-  assert(exportResponse.ok(), 'L export personnel doit être disponible pour l utilisateur connecté.');
-  assert((exportResponse.headers()['content-type'] ?? '').includes('application/json'), 'L export personnel doit être en JSON.');
+  assert(exportResponse.ok(), 'L export personnel doit Ãªtre disponible pour l utilisateur connectÃ©.');
+  assert((exportResponse.headers()['content-type'] ?? '').includes('application/json'), 'L export personnel doit Ãªtre en JSON.');
 
   const adminApi = await apiLogin('admin@eduplatform.com', 'Admin123!');
   const analytics = await adminApi.get(`${apiUrl}/api/admin/analytics`, {
     headers: { Authorization: `Bearer ${adminApi.token}` }
   });
-  assert(analytics.ok(), 'Les analytics globales admin doivent être accessibles.');
+  assert(analytics.ok(), 'Les analytics globales admin doivent Ãªtre accessibles.');
   const auditLogs = await adminApi.get(`${apiUrl}/api/admin/audit-logs`, {
     headers: { Authorization: `Bearer ${adminApi.token}` }
   });
-  assert(auditLogs.ok(), 'Le journal d audit admin doit être accessible.');
+  assert(auditLogs.ok(), 'Le journal d audit admin doit Ãªtre accessible.');
   await studentApi.context.dispose();
   await adminApi.context.dispose();
 
@@ -173,13 +173,13 @@ async function cleanupInstructorCourse(title) {
   const courses = await api.get(`${apiUrl}/api/courses/mine`, {
     headers: { Authorization: `Bearer ${auth.token}` }
   });
-  assert(courses.ok(), 'Les cours instructeur doivent être accessibles pour le nettoyage E2E.');
+  assert(courses.ok(), 'Les cours instructeur doivent Ãªtre accessibles pour le nettoyage E2E.');
   const course = (await courses.json()).find((item) => item.title === title);
-  assert(course, 'Le cours E2E créé doit être retrouvé dans les cours instructeur.');
+  assert(course, 'Le cours E2E crÃ©Ã© doit Ãªtre retrouvÃ© dans les cours instructeur.');
   const archive = await api.post(`${apiUrl}/api/courses/${course.id}/archive`, {
     headers: { Authorization: `Bearer ${auth.token}` }
   });
-  assert(archive.ok(), 'Le cours E2E doit être archivable.');
+  assert(archive.ok(), 'Le cours E2E doit Ãªtre archivable.');
   const adminLogin = await api.post(`${apiUrl}/api/auth/login`, {
     data: { email: 'admin@eduplatform.com', password: 'Admin123!' }
   });
@@ -188,7 +188,7 @@ async function cleanupInstructorCourse(title) {
   const deletion = await api.delete(`${apiUrl}/api/courses/${course.id}?confirm=DELETE`, {
     headers: { Authorization: `Bearer ${adminAuth.token}` }
   });
-  assert(deletion.ok(), 'Le cours E2E archivé doit être supprimable.');
+  assert(deletion.ok(), 'Le cours E2E archivÃ© doit Ãªtre supprimable.');
   await api.dispose();
   return course.id;
 }

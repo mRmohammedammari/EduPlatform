@@ -15,14 +15,14 @@ public static class CourseMediaValidator
     public static string? ValidateVideo(string fileName, string contentType, long length)
     {
         if (length <= 0)
-            return "Sélectionnez une vidéo.";
+            return "SÃ©lectionnez une vidÃ©o.";
         if (length > MaxVideoSize)
-            return "La vidéo ne doit pas dépasser 100 Mo.";
+            return "La vidÃ©o ne doit pas dÃ©passer 100 Mo.";
 
         var extension = Path.GetExtension(fileName);
         if (!VideoContentTypes.TryGetValue(extension, out var expectedContentType)
             || !string.Equals(expectedContentType, contentType, StringComparison.OrdinalIgnoreCase))
-            return "Formats acceptés : mp4, webm, ogg.";
+            return "Formats acceptÃ©s : mp4, webm, ogg.";
 
         return null;
     }

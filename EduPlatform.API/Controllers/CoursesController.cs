@@ -823,14 +823,14 @@ namespace EduPlatform.API.Controllers
             if (!User.IsInRole("Admin") && course.InstructorId != userId)
                 return Forbid();
             if (subtitles is null || subtitles.Length == 0)
-                return BadRequest(new { message = "Sélectionnez un fichier VTT." });
+                return BadRequest(new { message = "SÃ©lectionnez un fichier VTT." });
             if (!string.Equals(Path.GetExtension(subtitles.FileName), ".vtt", StringComparison.OrdinalIgnoreCase))
-                return BadRequest(new { message = "Le fichier de sous-titres doit être au format VTT." });
+                return BadRequest(new { message = "Le fichier de sous-titres doit Ãªtre au format VTT." });
 
             using var reader = new StreamReader(subtitles.OpenReadStream());
             var content = await reader.ReadToEndAsync();
             if (!content.TrimStart().StartsWith("WEBVTT", StringComparison.OrdinalIgnoreCase))
-                return BadRequest(new { message = "Le fichier ne contient pas un en-tête WEBVTT valide." });
+                return BadRequest(new { message = "Le fichier ne contient pas un en-tÃªte WEBVTT valide." });
 
             var fileName = $"{moduleId:N}.vtt";
             var assetKey = $"uploads/courses/{courseId}/subtitles/{fileName}";
@@ -883,7 +883,7 @@ namespace EduPlatform.API.Controllers
             if (!User.IsInRole("Admin") && course.InstructorId != userId)
                 return Forbid();
             if (resource is null || resource.Length == 0)
-                return BadRequest(new { message = "Sélectionnez une ressource." });
+                return BadRequest(new { message = "SÃ©lectionnez une ressource." });
 
             var extension = Path.GetExtension(resource.FileName).ToLowerInvariant();
             var allowedExtensions = new[]
@@ -892,7 +892,7 @@ namespace EduPlatform.API.Controllers
                 ".csv", ".py", ".js", ".cs", ".html"
             };
             if (!allowedExtensions.Contains(extension))
-                return BadRequest(new { message = "Formats acceptés : PDF, ZIP, documents, présentations, texte ou code." });
+                return BadRequest(new { message = "Formats acceptÃ©s : PDF, ZIP, documents, prÃ©sentations, texte ou code." });
 
             var storedFileName = $"{Guid.NewGuid():N}{extension}";
             var assetKey = $"uploads/courses/{courseId}/resources/{storedFileName}";
@@ -1042,7 +1042,7 @@ namespace EduPlatform.API.Controllers
         public async Task<IActionResult> AddPrerequisite(Guid id, Guid prerequisiteId)
         {
             if (id == prerequisiteId)
-                return BadRequest(new { message = "Un cours ne peut pas être son propre prérequis." });
+                return BadRequest(new { message = "Un cours ne peut pas Ãªtre son propre prÃ©requis." });
 
             var userId = Guid.Parse(User.FindFirst(
                 System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
@@ -1055,7 +1055,7 @@ namespace EduPlatform.API.Controllers
 
             var createsCycle = await HasPrerequisitePathAsync(prerequisiteId, id, new HashSet<Guid>());
             if (createsCycle)
-                return Conflict(new { message = "Ce prérequis créerait une dépendance circulaire." });
+                return Conflict(new { message = "Ce prÃ©requis crÃ©erait une dÃ©pendance circulaire." });
             if (!await _db.CoursePrerequisites.AnyAsync(item =>
                 item.CourseId == id && item.PrerequisiteCourseId == prerequisiteId))
             {
@@ -1120,7 +1120,7 @@ namespace EduPlatform.API.Controllers
                 {
                     var title = await _db.Courses.Where(item => item.Id == prerequisiteId)
                         .Select(item => item.Title).FirstAsync();
-                    return Conflict(new { message = $"Terminez d'abord le cours prérequis : {title}." });
+                    return Conflict(new { message = $"Terminez d'abord le cours prÃ©requis : {title}." });
                 }
             }
 

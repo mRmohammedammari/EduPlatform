@@ -96,8 +96,8 @@ public sealed class StripeWebhookController : ControllerBase
         var notification = new Notification
         {
             UserId = userId,
-            Title = "Inscription confirmée",
-            Message = $"Votre paiement est confirmé. Vous êtes inscrit au cours « {courseTitle} »."
+            Title = "Inscription confirmÃ©e",
+            Message = $"Votre paiement est confirmÃ©. Vous Ãªtes inscrit au cours Â« {courseTitle} Â»."
         };
         _db.Notifications.Add(notification);
         await _db.SaveChangesAsync(cancellationToken);

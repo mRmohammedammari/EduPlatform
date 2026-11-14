@@ -194,7 +194,7 @@ independamment des inscriptions et traiter remboursements/factures avant product
 
 - Cache Redis (cours, listes, statistiques) avec invalidation ciblee
 - Pagination SQL serveur du catalogue avec recherche, filtres, tri et nombre total de resultats
-- Rate limiting global par adresse IP avec réponse 429 et en-tête `Retry-After`
+- Rate limiting global par adresse IP avec rÃ©ponse 429 et en-tÃªte `Retry-After`
 
 ### Reste a faire
 
@@ -208,7 +208,7 @@ independamment des inscriptions et traiter remboursements/factures avant product
 | # | Probleme restant | Gravite |
 |---|----------|---------|
 | 1 | Anciennes installations Cassandra peuvent avoir `test_results` avec une cle incompatible; migration export/import a planifier avant upgrade | Elevee pour ces bases |
-| 2 | Couverture historique mesuree a 47,1 % le 2026-09-29; les nouveaux tests ne sont pas encore inclus dans un rapport actualise | Moyenne |
+| 2 | Couverture mesuree a 51,1 % le 2026-11-14 (API 30,8 %, BigData 0 %), objectif 80 % | Moyenne |
 | 3 | Pages legales presentes; faire valider le contenu par un conseil avant ouverture publique | Moyenne |
 | 4 | Le health readiness teste la connectivite TCP mais pas une lecture/ecriture applicative Cassandra/Redis/Kafka | Moyenne |
 | 5 | TLS de developpement auto-signe et ports API/Web exposes par Compose; configuration de production requise | Elevee en production |

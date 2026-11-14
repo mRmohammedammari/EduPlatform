@@ -83,7 +83,7 @@ public class ReviewsController : ControllerBase
         if (!enrolled)
             return Forbid();
         if (dto.Rating is < 1 or > 5)
-            return BadRequest(new { message = "La note doit Ítre comprise entre 1 et 5." });
+            return BadRequest(new { message = "La note doit √™tre comprise entre 1 et 5." });
         if (dto.Comment?.Length > 2000)
             return BadRequest(new { message = "Le commentaire est trop long." });
 
@@ -113,7 +113,7 @@ public class ReviewsController : ControllerBase
         if (review.UserId == userId)
             return BadRequest(new { message = "Vous ne pouvez pas signaler votre propre avis." });
         if (string.IsNullOrWhiteSpace(dto.Reason) || dto.Reason.Trim().Length > 1000)
-            return BadRequest(new { message = "Le motif du signalement est obligatoire et limitÈ ‡ 1000 caractËres." });
+            return BadRequest(new { message = "Le motif du signalement est obligatoire et limit√© √† 1000 caract√®res." });
 
         var enrolled = await _db.Enrollments.AnyAsync(enrollment =>
             enrollment.CourseId == review.CourseId && enrollment.UserId == userId
@@ -123,7 +123,7 @@ public class ReviewsController : ControllerBase
 
         if (await _db.CourseReviewReports.AnyAsync(report =>
                 report.ReviewId == reviewId && report.ReporterId == userId))
-            return Conflict(new { message = "Cet avis a dÈj‡ ÈtÈ signalÈ." });
+            return Conflict(new { message = "Cet avis a d√©j√† √©t√© signal√©." });
 
         _db.CourseReviewReports.Add(new CourseReviewReport
         {

@@ -81,14 +81,14 @@ else
 }
 
 <Modal IsOpen="@IsSuspensionModalOpen"
-       Title="@(PendingSuspension ? "Suspendre l'utilisateur" : "R�activer l'utilisateur")"
-       ConfirmText="@(PendingSuspension ? "Suspendre" : "R�activer")"
+       Title="@(PendingSuspension ? "Suspendre l'utilisateur" : "Réactiver l'utilisateur")"
+       ConfirmText="@(PendingSuspension ? "Suspendre" : "Réactiver")"
        IsBusy="@IsSuspensionInProgress"
        OnClose="CloseSuspensionModal"
        OnConfirm="ConfirmSuspensionChange">
     @if (PendingUser is not null)
     {
-        <p>Confirmer l'op�ration pour <strong>@PendingUser.FirstName @PendingUser.LastName</strong> (@PendingUser.Email) ?</p>
+        <p>Confirmer l'opération pour <strong>@PendingUser.FirstName @PendingUser.LastName</strong> (@PendingUser.Email) ?</p>
     }
 </Modal>
 
