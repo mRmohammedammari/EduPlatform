@@ -19,13 +19,13 @@ docker compose up -d postgres
 
 The script loads secrets into process memory, applies the PostgreSQL EF migration, verifies the destination tables are empty, checks for case-insensitive duplicate user emails, and copies tables in dependency order. It verifies source, copied, and target row counts inside one PostgreSQL transaction and aborts rather than overwriting a non-empty target.
 
-After the copy, run the read-only row-count reconciliation:
+After the copy, run the read-only reconciliation:
 
 ```powershell
 .\scripts\postgres-migration\migrate.ps1 -VerifyOnly
 ```
 
-This compares every copied table without changing either database.
+This compares row counts and primary-key sets for all 14 tables, checks normalized user emails, validates the 13 modeled foreign keys, and compares legacy references that do not have a database FK. It never changes either database. Existing orphan `Questions.CourseId` values are reported and preserved for review rather than silently deleted.
 
 4. Rebuild and start the API after the copy completes:
 
@@ -41,5 +41,5 @@ The API remains on `http://localhost:5053` for local development. The mobile And
 - SQL Server and its named volume are intentionally retained. The API switches providers through `DATABASE_PROVIDER`.
 - After PostgreSQL begins receiving new writes, switching the API back to SQL Server alone would lose those later writes. Reconcile them before rollback.
 - The Compose PostgreSQL port is bound to `127.0.0.1:5434`; do not expose the database publicly.
-- The one-time migration normalizes email casing and treats SQL Server `DateTime` values as UTC, matching the application’s `DateTime.UtcNow` usage. Resolve any duplicate emails before rerunning.
+- The one-time migration normalizes email casing and treats SQL Server `DateTime` values as UTC, matching the application's `DateTime.UtcNow` usage. Resolve any duplicate emails before rerunning.
 - The local Compose stack is not production-ready by itself. Use managed PostgreSQL, valid HTTPS, private database networking, backups, and a production payment provider before deployment.

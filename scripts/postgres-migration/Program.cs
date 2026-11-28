@@ -31,6 +31,12 @@ string[] tables =
     "CourseReviewReports"
 ];
 
+var primaryKeys = new Dictionary<string, string[]>(StringComparer.Ordinal)
+{
+    ["CoursePrerequisites"] = ["CourseId", "PrerequisiteCourseId"],
+    ["Enrollments"] = ["UserId", "CourseId"]
+};
+
 await using var source = new SqlConnection(sourceConnectionString);
 await using var target = new NpgsqlConnection(targetConnectionString);
 await source.OpenAsync();
@@ -58,9 +64,35 @@ if (verifyOnly)
         Console.WriteLine($"{table}: SQL Server={sourceRows}, PostgreSQL={targetRows}");
         if (sourceRows != targetRows)
             throw new InvalidOperationException($"Row-count mismatch for {table}.");
+
+        var keyColumns = primaryKeys.GetValueOrDefault(table, ["Id"]);
+        var sourceKeys = await ReadSqlKeysAsync(source, table, keyColumns);
+        var targetKeys = await ReadPostgresKeysAsync(target, table, keyColumns);
+        if (!sourceKeys.SetEquals(targetKeys))
+            throw new InvalidOperationException($"Primary-key mismatch for {table}.");
+        Console.WriteLine($"{table}: primary keys match");
     }
 
-    Console.WriteLine("Read-only verification passed. No database rows were changed.");
+    var sourceEmails = await ReadSqlStringsAsync(
+        source,
+        "SELECT Email FROM dbo.Users;");
+    var targetEmails = await ReadPostgresStringsAsync(
+        target,
+        "SELECT \"Email\" FROM \"Users\";");
+    var normalizedSourceEmails = sourceEmails
+        .Select(email => email.Trim().ToLowerInvariant())
+        .OrderBy(email => email, StringComparer.Ordinal)
+        .ToArray();
+    var normalizedTargetEmails = targetEmails
+        .OrderBy(email => email, StringComparer.Ordinal)
+        .ToArray();
+    if (!normalizedSourceEmails.SequenceEqual(normalizedTargetEmails, StringComparer.Ordinal))
+        throw new InvalidOperationException("Normalized user email values differ between databases.");
+    Console.WriteLine($"Users.Email: {normalizedTargetEmails.Length} normalized email values match");
+
+    await VerifyForeignKeysAsync(target);
+    await VerifyUnconstrainedReferencesAsync(source, target);
+    Console.WriteLine("Read-only row-count, primary-key, and foreign-key verification passed. No database rows were changed.");
     return 0;
 }
 
@@ -150,6 +182,26 @@ static async Task<long> SqlScalarLongAsync(SqlConnection connection, string sql)
     return Convert.ToInt64(result);
 }
 
+static async Task<List<string>> ReadSqlStringsAsync(SqlConnection connection, string sql)
+{
+    await using var command = new SqlCommand(sql, connection);
+    await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
+    var values = new List<string>();
+    while (await reader.ReadAsync())
+        values.Add(reader.GetString(0));
+    return values;
+}
+
+static async Task<List<string>> ReadPostgresStringsAsync(NpgsqlConnection connection, string sql)
+{
+    await using var command = new NpgsqlCommand(sql, connection);
+    await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
+    var values = new List<string>();
+    while (await reader.ReadAsync())
+        values.Add(reader.GetString(0));
+    return values;
+}
+
 static string QuoteIdentifier(string value) => $"\"{value.Replace("\"", "\"\"")}\"";
 
 static NpgsqlDbType GetNpgsqlType(Type type)
@@ -186,4 +238,107 @@ static object NormalizeValue(string column, object value)
     }
 
     return value;
+}
+
+static async Task<HashSet<string>> ReadSqlKeysAsync(SqlConnection connection, string table, string[] keyColumns)
+{
+    var columns = string.Join(", ", keyColumns.Select(column => $"[{column}]").ToArray());
+    await using var command = new SqlCommand($"SELECT {columns} FROM [dbo].[{table}];", connection);
+    await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
+    var values = new HashSet<string>(StringComparer.Ordinal);
+    while (await reader.ReadAsync())
+        values.Add(FormatKey(reader, keyColumns.Length));
+    return values;
+}
+
+static async Task<HashSet<string>> ReadPostgresKeysAsync(
+    NpgsqlConnection connection,
+    string table,
+    string[] keyColumns)
+{
+    var columns = string.Join(", ", keyColumns.Select(QuoteIdentifier));
+    await using var command = new NpgsqlCommand($"SELECT {columns} FROM {QuoteIdentifier(table)};", connection);
+    await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
+    var values = new HashSet<string>(StringComparer.Ordinal);
+    while (await reader.ReadAsync())
+        values.Add(FormatKey(reader, keyColumns.Length));
+    return values;
+}
+
+static string FormatKey(System.Data.Common.DbDataReader reader, int columnCount)
+{
+    var components = new string[columnCount];
+    for (var index = 0; index < columnCount; index++)
+    {
+        var value = reader.GetValue(index);
+        components[index] = value is Guid guid
+            ? guid.ToString("D")
+            : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+    }
+
+    return string.Join("|", components);
+}
+
+static async Task VerifyForeignKeysAsync(NpgsqlConnection connection)
+{
+    var checks = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Modules.CourseId -> Courses.Id"] = "SELECT COUNT(*) FROM \"Modules\" m LEFT JOIN \"Courses\" c ON c.\"Id\" = m.\"CourseId\" WHERE c.\"Id\" IS NULL;",
+        ["CourseResources.CourseId -> Courses.Id"] = "SELECT COUNT(*) FROM \"CourseResources\" r LEFT JOIN \"Courses\" c ON c.\"Id\" = r.\"CourseId\" WHERE c.\"Id\" IS NULL;",
+        ["RefreshTokens.UserId -> Users.Id"] = "SELECT COUNT(*) FROM \"RefreshTokens\" t LEFT JOIN \"Users\" u ON u.\"Id\" = t.\"UserId\" WHERE u.\"Id\" IS NULL;",
+        ["CoursePrerequisites.CourseId -> Courses.Id"] = "SELECT COUNT(*) FROM \"CoursePrerequisites\" p LEFT JOIN \"Courses\" c ON c.\"Id\" = p.\"CourseId\" WHERE c.\"Id\" IS NULL;",
+        ["CoursePrerequisites.PrerequisiteCourseId -> Courses.Id"] = "SELECT COUNT(*) FROM \"CoursePrerequisites\" p LEFT JOIN \"Courses\" c ON c.\"Id\" = p.\"PrerequisiteCourseId\" WHERE c.\"Id\" IS NULL;",
+        ["Enrollments.UserId -> Users.Id"] = "SELECT COUNT(*) FROM \"Enrollments\" e LEFT JOIN \"Users\" u ON u.\"Id\" = e.\"UserId\" WHERE u.\"Id\" IS NULL;",
+        ["Enrollments.CourseId -> Courses.Id"] = "SELECT COUNT(*) FROM \"Enrollments\" e LEFT JOIN \"Courses\" c ON c.\"Id\" = e.\"CourseId\" WHERE c.\"Id\" IS NULL;",
+        ["CourseReviews.CourseId -> Courses.Id"] = "SELECT COUNT(*) FROM \"CourseReviews\" r LEFT JOIN \"Courses\" c ON c.\"Id\" = r.\"CourseId\" WHERE c.\"Id\" IS NULL;",
+        ["CourseReviews.UserId -> Users.Id"] = "SELECT COUNT(*) FROM \"CourseReviews\" r LEFT JOIN \"Users\" u ON u.\"Id\" = r.\"UserId\" WHERE u.\"Id\" IS NULL;",
+        ["ModuleProgresses.ModuleId -> Modules.Id"] = "SELECT COUNT(*) FROM \"ModuleProgresses\" p LEFT JOIN \"Modules\" m ON m.\"Id\" = p.\"ModuleId\" WHERE m.\"Id\" IS NULL;",
+        ["ModuleProgresses.UserId -> Users.Id"] = "SELECT COUNT(*) FROM \"ModuleProgresses\" p LEFT JOIN \"Users\" u ON u.\"Id\" = p.\"UserId\" WHERE u.\"Id\" IS NULL;",
+        ["CourseReviewReports.ReviewId -> CourseReviews.Id"] = "SELECT COUNT(*) FROM \"CourseReviewReports\" rr LEFT JOIN \"CourseReviews\" r ON r.\"Id\" = rr.\"ReviewId\" WHERE r.\"Id\" IS NULL;",
+        ["CourseReviewReports.ReporterId -> Users.Id"] = "SELECT COUNT(*) FROM \"CourseReviewReports\" rr LEFT JOIN \"Users\" u ON u.\"Id\" = rr.\"ReporterId\" WHERE u.\"Id\" IS NULL;"
+    };
+
+    foreach (var check in checks)
+    {
+        var orphanCount = await ScalarLongAsync(connection, check.Value);
+        Console.WriteLine($"FK {check.Key}: {orphanCount} orphan rows");
+        if (orphanCount != 0)
+            throw new InvalidOperationException($"Foreign-key verification failed for {check.Key}.");
+    }
+}
+
+static async Task VerifyUnconstrainedReferencesAsync(SqlConnection source, NpgsqlConnection target)
+{
+    var checks = new (string Name, string Sql, string Postgres)[]
+    {
+        (
+            "Questions.CourseId -> Courses.Id (legacy, no FK constraint)",
+            "SELECT COUNT_BIG(*) FROM dbo.Questions q LEFT JOIN dbo.Courses c ON c.Id = q.CourseId WHERE c.Id IS NULL;",
+            "SELECT COUNT(*) FROM \"Questions\" q LEFT JOIN \"Courses\" c ON c.\"Id\" = q.\"CourseId\" WHERE c.\"Id\" IS NULL;"),
+        (
+            "Courses.InstructorId -> Users.Id (no FK constraint)",
+            "SELECT COUNT_BIG(*) FROM dbo.Courses c LEFT JOIN dbo.Users u ON u.Id = c.InstructorId WHERE u.Id IS NULL;",
+            "SELECT COUNT(*) FROM \"Courses\" c LEFT JOIN \"Users\" u ON u.\"Id\" = c.\"InstructorId\" WHERE u.\"Id\" IS NULL;"),
+        (
+            "Notifications.UserId -> Users.Id (no FK constraint)",
+            "SELECT COUNT_BIG(*) FROM dbo.Notifications n LEFT JOIN dbo.Users u ON u.Id = n.UserId WHERE u.Id IS NULL;",
+            "SELECT COUNT(*) FROM \"Notifications\" n LEFT JOIN \"Users\" u ON u.\"Id\" = n.\"UserId\" WHERE u.\"Id\" IS NULL;"),
+        (
+            "ModuleProgresses.CourseId -> Courses.Id (no FK constraint)",
+            "SELECT COUNT_BIG(*) FROM dbo.ModuleProgresses p LEFT JOIN dbo.Courses c ON c.Id = p.CourseId WHERE c.Id IS NULL;",
+            "SELECT COUNT(*) FROM \"ModuleProgresses\" p LEFT JOIN \"Courses\" c ON c.\"Id\" = p.\"CourseId\" WHERE c.\"Id\" IS NULL;"),
+        (
+            "AuditLogs.ActorUserId -> Users.Id (nullable, no FK constraint)",
+            "SELECT COUNT_BIG(*) FROM dbo.AuditLogs a LEFT JOIN dbo.Users u ON u.Id = a.ActorUserId WHERE a.ActorUserId IS NOT NULL AND u.Id IS NULL;",
+            "SELECT COUNT(*) FROM \"AuditLogs\" a LEFT JOIN \"Users\" u ON u.\"Id\" = a.\"ActorUserId\" WHERE a.\"ActorUserId\" IS NOT NULL AND u.\"Id\" IS NULL;")
+    };
+
+    foreach (var check in checks)
+    {
+        var sourceCount = await SqlScalarLongAsync(source, check.Sql);
+        var targetCount = await ScalarLongAsync(target, check.Postgres);
+        Console.WriteLine($"Unconstrained reference {check.Name}: SQL Server={sourceCount}, PostgreSQL={targetCount}");
+        if (sourceCount != targetCount)
+            throw new InvalidOperationException($"Unconstrained reference count mismatch for {check.Name}.");
+    }
 }

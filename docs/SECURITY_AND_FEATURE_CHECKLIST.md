@@ -14,9 +14,9 @@ Rule: `[x]` means verified in this repository or local validation environment. `
 - [x] Keep the SQL Server source and data volume intact for rollback.
 - [x] Validate PostgreSQL API health, catalogue, search/suggestions, course detail, registration, case-insensitive login, free enrollment, and module progress.
 - [x] Run the .NET test suite after the provider changes: 57/57 passing.
-- [x] Run `scripts/postgres-migration/migrate.ps1 -VerifyOnly`: all 14 source and target table row counts match.
-- [ ] Sample-check important foreign-key relationships and values, including normalized emails and timestamps.
-- [ ] Review UTC conversion and normalized email values against representative production records.
+- [x] Run `scripts/postgres-migration/migrate.ps1 -VerifyOnly`: all 14 row counts and primary-key sets match, all 13 modeled foreign keys have zero orphans, and normalized email values match.
+- [ ] Review the 29 `Questions.CourseId` references with no matching course. All 29 existed in SQL Server and were preserved in PostgreSQL; decide whether to archive/remove them.
+- [ ] Sample-check representative SQL Server and PostgreSQL timestamps to confirm the documented UTC interpretation.
 - [ ] Migrate or explicitly archive media files in the API upload volume; these files are not part of the relational database copy.
 - [ ] Decide whether Cassandra activity history and test results must be retained, and plan a separate migration if required.
 - [ ] Take a verified SQL Server backup and a PostgreSQL backup; perform a restore test before retiring the source.
