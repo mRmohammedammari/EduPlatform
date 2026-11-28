@@ -1,3 +1,7 @@
+param(
+    [switch]$VerifyOnly
+)
+
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -55,11 +59,19 @@ $env:POSTGRES_MIGRATION_CONNECTION = $postgresConnection.ConnectionString
 
 Push-Location $repositoryRoot
 try {
-    dotnet ef database update --project EduPlatform.API --startup-project EduPlatform.API --context EduDbContext --no-build
-    if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL schema migration failed.' }
+    if (-not $VerifyOnly) {
+        dotnet ef database update --project EduPlatform.API --startup-project EduPlatform.API --context EduDbContext --no-build
+        if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL schema migration failed.' }
+    }
 
-    dotnet run --project scripts\postgres-migration\EduPlatform.PostgresMigration.csproj --no-restore
-    if ($LASTEXITCODE -ne 0) { throw 'SQL Server data copy failed; check the error above. SQL Server remains unchanged.' }
+    if ($VerifyOnly) {
+        dotnet run --project scripts\postgres-migration\EduPlatform.PostgresMigration.csproj --no-restore -- --verify-only
+        if ($LASTEXITCODE -ne 0) { throw 'Read-only data verification failed.' }
+    }
+    else {
+        dotnet run --project scripts\postgres-migration\EduPlatform.PostgresMigration.csproj --no-restore
+        if ($LASTEXITCODE -ne 0) { throw 'SQL Server data copy failed; check the error above. SQL Server remains unchanged.' }
+    }
 }
 finally {
     Pop-Location
@@ -67,4 +79,6 @@ finally {
     Remove-Item Env:POSTGRES_MIGRATION_CONNECTION -ErrorAction SilentlyContinue
     Remove-Item Env:ConnectionStrings__PostgreSql -ErrorAction SilentlyContinue
     Remove-Item Env:Jwt__Key -ErrorAction SilentlyContinue
+    Remove-Item Env:Database__Provider -ErrorAction SilentlyContinue
+    Remove-Item Env:Database__ApplyMigrations -ErrorAction SilentlyContinue
 }

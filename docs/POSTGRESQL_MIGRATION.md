@@ -17,7 +17,15 @@ docker compose up -d postgres
 .\scripts\postgres-migration\migrate.ps1
 ```
 
-The script loads secrets into process memory, applies the PostgreSQL EF migration, verifies the destination tables are empty, checks for case-insensitive duplicate user emails, and copies the tables. It aborts rather than overwriting a non-empty PostgreSQL database.
+The script loads secrets into process memory, applies the PostgreSQL EF migration, verifies the destination tables are empty, checks for case-insensitive duplicate user emails, and copies tables in dependency order. It verifies source, copied, and target row counts inside one PostgreSQL transaction and aborts rather than overwriting a non-empty target.
+
+After the copy, run the read-only row-count reconciliation:
+
+```powershell
+.\scripts\postgres-migration\migrate.ps1 -VerifyOnly
+```
+
+This compares every copied table without changing either database.
 
 4. Rebuild and start the API after the copy completes:
 
