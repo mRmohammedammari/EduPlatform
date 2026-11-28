@@ -76,6 +76,16 @@ $RECYCLE.BIN/
 *.swp
 *~
 
+# Flutter
+**/.dart_tool/
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/android/local.properties
+**/ios/Flutter/.last_build_id
+!mobile/eduplatform_mobile/android/app/src/debug/
+!mobile/eduplatform_mobile/android/app/src/debug/AndroidManifest.xml
+
 # NuGet
 *.nupkg
 *.snupkg

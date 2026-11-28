@@ -74,12 +74,13 @@ namespace EduPlatform.API.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterDto dto)
         {
-            if (_db.Users.Any(u => u.Email == dto.Email))
+            var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+            if (_db.Users.Any(user => user.Email.ToLower() == normalizedEmail))
                 return BadRequest(new { message = "Email déjà utilisé" });
 
             var user = new User
             {
-                Email = dto.Email,
+                Email = normalizedEmail,
                 PasswordHash = _auth.HashPassword(dto.Password),
                 FirstName = dto.FirstName,
                 LastName = dto.LastName,
@@ -97,7 +98,8 @@ namespace EduPlatform.API.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
-            var user = _db.Users.FirstOrDefault(u => u.Email == dto.Email);
+            var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+            var user = _db.Users.FirstOrDefault(item => item.Email.ToLower() == normalizedEmail);
 
             if (user == null || !_auth.VerifyPassword(dto.Password, user.PasswordHash))
                 return Unauthorized(new { message = "Email ou mot de passe incorrect" });

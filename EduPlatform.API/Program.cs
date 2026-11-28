@@ -32,12 +32,24 @@ if (!string.IsNullOrWhiteSpace(dataProtectionPath))
         .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionPath));
 }
 
+var databaseProvider = builder.Configuration["Database:Provider"]?.Trim() ?? "SqlServer";
+var usePostgreSql = string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase)
+    || string.Equals(databaseProvider, "Postgres", StringComparison.OrdinalIgnoreCase);
+var useSqlServer = string.Equals(databaseProvider, "SqlServer", StringComparison.OrdinalIgnoreCase);
+if (!usePostgreSql && !useSqlServer)
+    throw new InvalidOperationException(
+        $"Unsupported database provider '{databaseProvider}'. Use 'SqlServer' or 'PostgreSQL'.");
+
 var sqlConnection = builder.Configuration.GetConnectionString("SqlServer");
-if (string.IsNullOrWhiteSpace(sqlConnection))
+if (useSqlServer && string.IsNullOrWhiteSpace(sqlConnection))
 {
     builder.Configuration["ConnectionStrings:SqlServer"] =
         "Server=(localdb)\\MSSQLLocalDB;Database=EduPlatformDB;Trusted_Connection=True;TrustServerCertificate=True";
 }
+var postgreSqlConnection = builder.Configuration.GetConnectionString("PostgreSql");
+if (usePostgreSql && string.IsNullOrWhiteSpace(postgreSqlConnection))
+    throw new InvalidOperationException(
+        "ConnectionStrings:PostgreSql must be configured when Database:Provider is PostgreSQL.");
 
 if (string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Key"]) && builder.Environment.IsDevelopment())
 {
@@ -78,9 +90,19 @@ builder.Services.AddCors(options =>
     });
 });
 
-// SQL Server
+// Select provider-specific migrations while keeping SQL Server available for rollback.
 builder.Services.AddDbContext<EduDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("SqlServer")));
+{
+    if (usePostgreSql)
+    {
+        options.UseNpgsql(postgreSqlConnection!, postgres =>
+            postgres.MigrationsAssembly(typeof(Program).Assembly.GetName().Name));
+    }
+    else
+    {
+        options.UseSqlServer(builder.Configuration.GetConnectionString("SqlServer"));
+    }
+});
 
 // Cassandra
 builder.Services.AddSingleton<CassandraContext>();

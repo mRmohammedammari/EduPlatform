@@ -57,9 +57,15 @@ namespace EduPlatform.API.Controllers
                 var query = _db.Courses.Where(c => c.IsPublished && !c.IsArchived);
 
                 if (!string.IsNullOrEmpty(category))
-                    query = query.Where(c => c.Category == category);
+                {
+                    var normalizedCategory = category.Trim().ToLowerInvariant();
+                    query = query.Where(course => course.Category.ToLower() == normalizedCategory);
+                }
                 if (!string.IsNullOrEmpty(level))
-                    query = query.Where(c => c.Level == level);
+                {
+                    var normalizedLevel = level.Trim().ToLowerInvariant();
+                    query = query.Where(course => course.Level.ToLower() == normalizedLevel);
+                }
 
                 courses = await query
                     .OrderByDescending(c => c.CreatedAt)
@@ -128,16 +134,22 @@ namespace EduPlatform.API.Controllers
                 });
 
             if (!string.IsNullOrWhiteSpace(category))
-                query = query.Where(course => course.Category == category.Trim());
+            {
+                var normalizedCategory = category.Trim().ToLowerInvariant();
+                query = query.Where(course => course.Category.ToLower() == normalizedCategory);
+            }
             if (!string.IsNullOrWhiteSpace(level))
-                query = query.Where(course => course.Level == level.Trim());
+            {
+                var normalizedLevel = level.Trim().ToLowerInvariant();
+                query = query.Where(course => course.Level.ToLower() == normalizedLevel);
+            }
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var term = search.Trim();
+                var term = search.Trim().ToLowerInvariant();
                 query = query.Where(course =>
-                    course.Title.Contains(term)
-                    || course.Description.Contains(term)
-                    || course.Category.Contains(term));
+                    course.Title.ToLower().Contains(term)
+                    || course.Description.ToLower().Contains(term)
+                    || course.Category.ToLower().Contains(term));
             }
             if (minRating is > 0)
                 query = query.Where(course => course.AverageRating >= minRating.Value);
@@ -219,12 +231,12 @@ namespace EduPlatform.API.Controllers
         [HttpGet("suggest")]
         public async Task<IActionResult> Suggest([FromQuery] string? term)
         {
-            var normalizedTerm = term?.Trim() ?? string.Empty;
+            var normalizedTerm = term?.Trim().ToLowerInvariant() ?? string.Empty;
             var query = _db.Courses
                 .AsNoTracking()
                 .Where(course => course.IsPublished && !course.IsArchived);
             if (!string.IsNullOrWhiteSpace(normalizedTerm))
-                query = query.Where(course => course.Title.Contains(normalizedTerm));
+                query = query.Where(course => course.Title.ToLower().Contains(normalizedTerm));
 
             return Ok(await query
                 .OrderByDescending(course => course.Enrollments.Count)
