@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SQLSERVER_SA_PASSWORD: EduPlatformCi!Sql2026Strong
+      POSTGRES_PASSWORD: EduPlatformCi!Postgres2026Strong
       JWT_SECRET_KEY: EduPlatformCi!JwtSecretKey2026LongEnough
 
     steps:
@@ -100,6 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SQLSERVER_SA_PASSWORD: EduPlatformCi!Sql2026Strong
+      POSTGRES_PASSWORD: EduPlatformCi!Postgres2026Strong
       JWT_SECRET_KEY: EduPlatformCi!JwtSecretKey2026LongEnough
       SEED_DEMO_DATA: "true"
       EDUPLATFORM_BASE_URL: http://localhost:5297
