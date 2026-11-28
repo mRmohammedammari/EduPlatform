@@ -90,6 +90,7 @@ if (verifyOnly)
         throw new InvalidOperationException("Normalized user email values differ between databases.");
     Console.WriteLine($"Users.Email: {normalizedTargetEmails.Length} normalized email values match");
 
+    await VerifyTimestampRangesAsync(source, target);
     await VerifyForeignKeysAsync(target);
     await VerifyUnconstrainedReferencesAsync(source, target);
     Console.WriteLine("Read-only row-count, primary-key, and foreign-key verification passed. No database rows were changed.");
@@ -341,4 +342,75 @@ static async Task VerifyUnconstrainedReferencesAsync(SqlConnection source, Npgsq
         if (sourceCount != targetCount)
             throw new InvalidOperationException($"Unconstrained reference count mismatch for {check.Name}.");
     }
+}
+
+static async Task VerifyTimestampRangesAsync(SqlConnection source, NpgsqlConnection target)
+{
+    var columnsByTable = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["Users"] = ["CreatedAt"],
+        ["Courses"] = ["CreatedAt"],
+        ["CourseCategories"] = ["CreatedAt"],
+        ["AuditLogs"] = ["CreatedAt"],
+        ["CourseResources"] = ["CreatedAt"],
+        ["CourseReviews"] = ["CreatedAt"],
+        ["CourseReviewReports"] = ["CreatedAt"],
+        ["Enrollments"] = ["EnrolledAt"],
+        ["Notifications"] = ["CreatedAt"],
+        ["RefreshTokens"] = ["CreatedAt", "ExpiresAt", "RevokedAt"],
+        ["ModuleProgresses"] = ["CompletedAt", "UpdatedAt"]
+    };
+
+    foreach (var table in columnsByTable)
+    foreach (var column in table.Value)
+    {
+        var sourceRange = await ReadSqlTimestampRangeAsync(source, table.Key, column);
+        var targetRange = await ReadPostgresTimestampRangeAsync(target, table.Key, column);
+        if (sourceRange.Count != targetRange.Count
+            || !TimestampValuesMatch(sourceRange.Minimum, targetRange.Minimum)
+            || !TimestampValuesMatch(sourceRange.Maximum, targetRange.Maximum))
+        {
+            throw new InvalidOperationException($"Timestamp range mismatch for {table.Key}.{column}.");
+        }
+
+        Console.WriteLine($"{table.Key}.{column}: {sourceRange.Count} timestamps and ranges match");
+    }
+}
+
+static async Task<(long Count, DateTime? Minimum, DateTime? Maximum)> ReadSqlTimestampRangeAsync(
+    SqlConnection connection,
+    string table,
+    string column)
+{
+    await using var command = new SqlCommand(
+        $"SELECT COUNT_BIG([{column}]), MIN([{column}]), MAX([{column}]) FROM [dbo].[{table}];",
+        connection);
+    await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SingleRow);
+    await reader.ReadAsync();
+    DateTime? minimum = reader.IsDBNull(1) ? null : (DateTime)NormalizeValue(column, reader.GetDateTime(1));
+    DateTime? maximum = reader.IsDBNull(2) ? null : (DateTime)NormalizeValue(column, reader.GetDateTime(2));
+    return (reader.GetInt64(0), minimum, maximum);
+}
+
+static async Task<(long Count, DateTime? Minimum, DateTime? Maximum)> ReadPostgresTimestampRangeAsync(
+    NpgsqlConnection connection,
+    string table,
+    string column)
+{
+    await using var command = new NpgsqlCommand(
+        $"SELECT COUNT({QuoteIdentifier(column)}), MIN({QuoteIdentifier(column)}), MAX({QuoteIdentifier(column)}) FROM {QuoteIdentifier(table)};",
+        connection);
+    await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SingleRow);
+    await reader.ReadAsync();
+    DateTime? minimum = reader.IsDBNull(1) ? null : reader.GetDateTime(1);
+    DateTime? maximum = reader.IsDBNull(2) ? null : reader.GetDateTime(2);
+    return (reader.GetInt64(0), minimum, maximum);
+}
+
+static bool TimestampValuesMatch(DateTime? source, DateTime? target)
+{
+    if (source is null || target is null)
+        return source is null && target is null;
+
+    return Math.Abs((source.Value - target.Value).Ticks) <= 10;
 }

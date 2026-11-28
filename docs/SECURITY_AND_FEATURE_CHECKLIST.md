@@ -15,8 +15,9 @@ Rule: `[x]` means verified in this repository or local validation environment. `
 - [x] Validate PostgreSQL API health, catalogue, search/suggestions, course detail, registration, case-insensitive login, free enrollment, and module progress.
 - [x] Run the .NET test suite after the provider changes: 57/57 passing.
 - [x] Run `scripts/postgres-migration/migrate.ps1 -VerifyOnly`: all 14 row counts and primary-key sets match, all 13 modeled foreign keys have zero orphans, and normalized email values match.
-- [ ] Review the 29 `Questions.CourseId` references with no matching course. All 29 existed in SQL Server and were preserved in PostgreSQL; decide whether to archive/remove them.
-- [ ] Sample-check representative SQL Server and PostgreSQL timestamps to confirm the documented UTC interpretation.
+- [x] Investigate the 29 orphan `Questions.CourseId` values: 29 rows across 25 missing course IDs exist identically in both databases; no rows were deleted.
+- [ ] Decide whether to retain, archive, or delete those orphan questions; deletion requires an explicit data-owner decision.
+- [x] Compare row counts, MIN/MAX, and non-null counts for all 11 relational DateTime columns; values match within one microsecond under the UTC conversion.
 - [ ] Migrate or explicitly archive media files in the API upload volume; these files are not part of the relational database copy.
 - [ ] Decide whether Cassandra activity history and test results must be retained, and plan a separate migration if required.
 - [ ] Take a verified SQL Server backup and a PostgreSQL backup; perform a restore test before retiring the source.
