@@ -29,6 +29,7 @@ class ApiService {
   final http.Client _client;
   final FlutterSecureStorage _storage;
   late final String _sessionId = _newSessionId();
+  Future<bool>? _refreshInProgress;
 
   String get _baseUrl => _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
 
@@ -232,7 +233,18 @@ class ApiService {
     );
   }
 
-  Future<bool> _refresh() async {
+  Future<bool> _refresh() {
+    final inProgress = _refreshInProgress;
+    if (inProgress != null) return inProgress;
+
+    final pending = _refreshOnce();
+    _refreshInProgress = pending;
+    return pending.whenComplete(() {
+      if (identical(_refreshInProgress, pending)) _refreshInProgress = null;
+    });
+  }
+
+  Future<bool> _refreshOnce() async {
     final refreshToken = await _storage.read(key: _refreshTokenKey);
     if (refreshToken == null) return false;
     try {

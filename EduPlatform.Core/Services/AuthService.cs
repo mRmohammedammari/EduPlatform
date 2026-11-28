@@ -44,8 +44,7 @@ namespace EduPlatform.Core.Services
                 issuer: _config["Jwt:Issuer"],
                 audience: _config["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(
-                    double.Parse(_config["Jwt:ExpirationHours"]!)),
+                expires: DateTime.UtcNow.AddMinutes(GetAccessTokenExpirationMinutes()),
                 signingCredentials: new SigningCredentials(
                     key, SecurityAlgorithms.HmacSha256)
             );
@@ -62,6 +61,13 @@ namespace EduPlatform.Core.Services
         public int GetRefreshTokenExpirationDays()
         {
             return int.TryParse(_config["Jwt:RefreshTokenExpirationDays"], out var days) ? days : 30;
+        }
+
+        public int GetAccessTokenExpirationMinutes()
+        {
+            return int.TryParse(_config["Jwt:ExpirationMinutes"], out var minutes) && minutes > 0
+                ? minutes
+                : 15;
         }
     }
 }

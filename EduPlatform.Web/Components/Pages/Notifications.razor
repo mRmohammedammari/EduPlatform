@@ -81,6 +81,12 @@ else
     {
         await InvokeAsync(async () =>
         {
+            if (NotificationsReference is not null && !string.IsNullOrWhiteSpace(AuthState.Token))
+            {
+                await JS.InvokeVoidAsync(
+                    "eduPlatformSession.notifications.updateToken", AuthState.Token);
+            }
+
             await EvaluateAuthStateAsync();
             StateHasChanged();
         });
@@ -90,6 +96,10 @@ else
     {
         if (!AuthState.IsAuthenticated)
         {
+            DataLoaded = false;
+            NotificationsList.Clear();
+            if (NotificationsReference is not null)
+                await JS.InvokeVoidAsync("eduPlatformSession.notifications.disconnect");
             IsLoading = false;
             return;
         }

@@ -1,9 +1,14 @@
-﻿using EduPlatform.Core.Models;
+﻿using EduPlatform.API.Services;
+using EduPlatform.Core.Models;
 using EduPlatform.Core.Services;
 using EduPlatform.Data.SqlServer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace EduPlatform.API.Controllers
@@ -14,11 +19,13 @@ namespace EduPlatform.API.Controllers
     {
         private readonly EduDbContext _db;
         private readonly AuthService _auth;
+        private readonly ILoginAttemptProtector _loginAttempts;
 
-        public AuthController(EduDbContext db, AuthService auth)
+        public AuthController(EduDbContext db, AuthService auth, ILoginAttemptProtector loginAttempts)
         {
             _db = db;
             _auth = auth;
+            _loginAttempts = loginAttempts;
         }
 
         [HttpGet("me")]
@@ -72,6 +79,8 @@ namespace EduPlatform.API.Controllers
         }
 
         [HttpPost("register")]
+        [EnableRateLimiting("authentication")]
+        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Register([FromBody] RegisterDto dto)
         {
             var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
@@ -96,13 +105,58 @@ namespace EduPlatform.API.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting("authentication")]
+        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
             var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
-            var user = _db.Users.FirstOrDefault(item => item.Email.ToLower() == normalizedEmail);
+            TimeSpan? lockoutRemaining;
+            try
+            {
+                lockoutRemaining = await _loginAttempts.GetLockoutRemainingAsync(normalizedEmail);
+            }
+            catch (Exception exception) when (exception is StackExchange.Redis.RedisException
+                or TimeoutException)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { message = "Connexion temporairement indisponible. Réessayez plus tard." });
+            }
+
+            if (lockoutRemaining.HasValue)
+                return LoginRateLimited(lockoutRemaining.Value);
+
+            var user = await _db.Users.FirstOrDefaultAsync(item => item.Email.ToLower() == normalizedEmail);
 
             if (user == null || !_auth.VerifyPassword(dto.Password, user.PasswordHash))
+            {
+                try
+                {
+                    lockoutRemaining = await _loginAttempts.RegisterFailureAsync(normalizedEmail);
+                }
+                catch (Exception exception) when (exception is StackExchange.Redis.RedisException
+                    or TimeoutException)
+                {
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                        new { message = "Connexion temporairement indisponible. Réessayez plus tard." });
+                }
+
+                if (lockoutRemaining.HasValue)
+                    return LoginRateLimited(lockoutRemaining.Value);
+
                 return Unauthorized(new { message = "Email ou mot de passe incorrect" });
+            }
+
+            try
+            {
+                await _loginAttempts.ResetAsync(normalizedEmail);
+            }
+            catch (Exception exception) when (exception is StackExchange.Redis.RedisException
+                or TimeoutException)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { message = "Connexion temporairement indisponible. Réessayez plus tard." });
+            }
+
             if (user.IsSuspended)
                 return Unauthorized(new { message = "Ce compte a été suspendu. Contactez un administrateur." });
 
@@ -118,11 +172,20 @@ namespace EduPlatform.API.Controllers
             });
         }
 
+        private IActionResult LoginRateLimited(TimeSpan remaining)
+        {
+            var retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(remaining.TotalSeconds));
+            Response.Headers.RetryAfter = retryAfterSeconds.ToString();
+            return StatusCode(StatusCodes.Status429TooManyRequests,
+                new { message = "Trop de tentatives de connexion. Réessayez plus tard." });
+        }
+
         [HttpPost("refresh")]
         public async Task<IActionResult> Refresh([FromBody] RefreshDto dto)
         {
+            var tokenHash = HashRefreshToken(dto.RefreshToken);
             var existing = await _db.RefreshTokens
-                .FirstOrDefaultAsync(r => r.Token == dto.RefreshToken);
+                .FirstOrDefaultAsync(r => r.Token == tokenHash || r.Token == dto.RefreshToken);
 
             if (existing is null || !existing.IsActive)
                 return Unauthorized(new { message = "Session expirée, veuillez vous reconnecter." });
@@ -131,11 +194,24 @@ namespace EduPlatform.API.Controllers
             if (user is null)
                 return Unauthorized(new { message = "Session expirée, veuillez vous reconnecter." });
 
-            existing.RevokedAt = DateTime.UtcNow;
-
             var token = _auth.GenerateToken(user);
-            var refreshToken = await IssueRefreshTokenAsync(user.Id);
-            await _db.SaveChangesAsync();
+            string refreshToken;
+            try
+            {
+                await using var transaction = _db.Database.IsRelational()
+                    ? await _db.Database.BeginTransactionAsync()
+                    : null;
+                existing.RevokedAt = DateTime.UtcNow;
+                existing.Token = tokenHash;
+                await _db.SaveChangesAsync();
+                refreshToken = await IssueRefreshTokenAsync(user.Id);
+                if (transaction is not null)
+                    await transaction.CommitAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return Unauthorized(new { message = "Session expirée, veuillez vous reconnecter." });
+            }
 
             return Ok(new
             {
@@ -150,13 +226,22 @@ namespace EduPlatform.API.Controllers
         [HttpPost("logout")]
         public async Task<IActionResult> Logout([FromBody] RefreshDto dto)
         {
+            var tokenHash = HashRefreshToken(dto.RefreshToken);
             var existing = await _db.RefreshTokens
-                .FirstOrDefaultAsync(r => r.Token == dto.RefreshToken);
+                .FirstOrDefaultAsync(r => r.Token == tokenHash || r.Token == dto.RefreshToken);
 
             if (existing is not null && existing.RevokedAt is null)
             {
                 existing.RevokedAt = DateTime.UtcNow;
-                await _db.SaveChangesAsync();
+                existing.Token = tokenHash;
+                try
+                {
+                    await _db.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // Logout remains idempotent if refresh consumed the token concurrently.
+                }
             }
 
             return Ok();
@@ -205,30 +290,42 @@ namespace EduPlatform.API.Controllers
 
         private async Task<string> IssueRefreshTokenAsync(Guid userId)
         {
+            var token = _auth.GenerateRefreshToken();
             var refreshToken = new RefreshToken
             {
                 UserId = userId,
-                Token = _auth.GenerateRefreshToken(),
+                Token = HashRefreshToken(token),
                 ExpiresAt = DateTime.UtcNow.AddDays(_auth.GetRefreshTokenExpirationDays())
             };
 
             _db.RefreshTokens.Add(refreshToken);
             await _db.SaveChangesAsync();
-            return refreshToken.Token;
+            return token;
+        }
+
+        private static string HashRefreshToken(string token)
+        {
+            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
         }
     }
 
     public class RegisterDto
     {
+        [Required, EmailAddress]
         public string Email { get; set; } = string.Empty;
+        [Required, MinLength(6)]
         public string Password { get; set; } = string.Empty;
+        [Required]
         public string FirstName { get; set; } = string.Empty;
+        [Required]
         public string LastName { get; set; } = string.Empty;
     }
 
     public class LoginDto
     {
+        [Required, EmailAddress]
         public string Email { get; set; } = string.Empty;
+        [Required]
         public string Password { get; set; } = string.Empty;
     }
 

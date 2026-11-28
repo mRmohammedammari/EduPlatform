@@ -35,6 +35,9 @@ public class AuthServiceTests
 
         Assert.False(string.IsNullOrWhiteSpace(token));
         Assert.Equal(3, token.Split('.').Length);
+        var expiresAt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler()
+            .ReadJwtToken(token).ValidTo;
+        Assert.InRange((expiresAt - DateTime.UtcNow.AddMinutes(15)).TotalSeconds, -2, 2);
     }
 
     [Fact]
@@ -75,6 +78,21 @@ public class AuthServiceTests
         Assert.Equal(30, defaulted.GetRefreshTokenExpirationDays());
     }
 
+    [Fact]
+    public void AccessTokenExpiration_UsesConfiguredMinutesAndSecureDefault()
+    {
+        var configured = new AuthService(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Jwt:ExpirationMinutes"] = "20"
+            })
+            .Build());
+        var defaulted = new AuthService(new ConfigurationBuilder().Build());
+
+        Assert.Equal(20, configured.GetAccessTokenExpirationMinutes());
+        Assert.Equal(15, defaulted.GetAccessTokenExpirationMinutes());
+    }
+
     private static IConfiguration BuildConfiguration()
     {
         return new ConfigurationBuilder()
@@ -83,7 +101,7 @@ public class AuthServiceTests
                 ["Jwt:Key"] = "EduPlatformTestsSecretKey2026LongEnough!",
                 ["Jwt:Issuer"] = "EduPlatform.Tests",
                 ["Jwt:Audience"] = "EduPlatform.TestUsers",
-                ["Jwt:ExpirationHours"] = "1"
+                ["Jwt:ExpirationMinutes"] = "15"
             })
             .Build();
     }

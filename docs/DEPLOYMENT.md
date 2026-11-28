@@ -287,75 +287,26 @@ docker stop eduplatform-api eduplatform-web
 docker rm eduplatform-api eduplatform-web
 ```
 
-### docker-compose pour production
+### Publication des ports Docker
 
-Créer `docker-compose.prod.yml`:
+Le fichier Compose du dépôt lie les services de données, l'API, le Web et les outils de monitoring à `127.0.0.1`. En production, ne publiez que Nginx; laissez les autres services accessibles uniquement sur le réseau Docker interne. Pour rendre l'entrée Nginx publique, configurez `NGINX_BIND_ADDRESS=0.0.0.0`, `NGINX_HTTP_PORT=80` et `NGINX_HTTPS_PORT=443` dans l'environnement de déploiement. Gardez `CORS_ALLOWED_ORIGIN` sur l'unique origine web de production.
+
+L'API et le Web n'acceptent les en-têtes `X-Forwarded-*` que du pair configuré dans `ForwardedHeaders__KnownProxies__0`. Compose assigne Nginx à `172.30.20.2`; si le reverse proxy ou le réseau change, mettez à jour cette IP dans les deux services. Les en-têtes forwarding d'un pair non configuré sont supprimés.
+
+Ne recopiez pas les anciennes déclarations `ports:` qui exposent directement l'API, le Web, Cassandra, Kafka, ZooKeeper ou Redis.
+
+Exemple de publication du seul proxy dans un fichier Compose de production:
 
 ```yaml
-version: '3.8'
-
 services:
-  api:
-    image: eduplatform-api:latest
+  nginx:
+    image: nginx:1.27-alpine
     ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ASPNETCORE_URLS=https://+:443;http://+:80
+      - "${NGINX_BIND_ADDRESS:-0.0.0.0}:${NGINX_HTTPS_PORT:-443}:443"
+      - "${NGINX_BIND_ADDRESS:-0.0.0.0}:${NGINX_HTTP_PORT:-80}:80"
     volumes:
-      - ./certs:/https:ro
-    depends_on:
-      - cassandra
-      - kafka
-      - redis
-
-  web:
-    image: eduplatform-web:latest
-    ports:
-      - "8080:80"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-    depends_on:
-      - api
-
-  cassandra:
-    image: cassandra:4.1
-    ports:
-      - "9042:9042"
-    volumes:
-      - cassandra_data:/var/lib/cassandra
-    environment:
-      - CASSANDRA_CLUSTER_NAME=EduCluster
-
-  kafka:
-    image: confluentinc/cp-kafka:7.5.0
-    ports:
-      - "9092:9092"
-    environment:
-      - KAFKA_BROKER_ID=1
-      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
-      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
-    depends_on:
-      - zookeeper
-
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.5.0
-    ports:
-      - "2181:2181"
-    environment:
-      - ZOOKEEPER_CLIENT_PORT=2181
-
-  redis:
-    image: redis:7.2
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-
-volumes:
-  cassandra_data:
-  redis_data:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
 ```
 
 ---

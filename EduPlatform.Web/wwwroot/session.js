@@ -25,24 +25,30 @@ window.eduPlatformSession = {
     },
     notifications: {
         connection: null,
+        accessToken: "",
         connect: async function (hubUrl, token, dotNetReference) {
             if (!window.signalR || this.connection) {
                 return;
             }
 
+            this.accessToken = token;
             this.connection = new signalR.HubConnectionBuilder()
-                .withUrl(hubUrl, { accessTokenFactory: () => token })
+                .withUrl(hubUrl, { accessTokenFactory: () => this.accessToken })
                 .withAutomaticReconnect()
                 .build();
             this.connection.on("ReceiveNotification", notification =>
                 dotNetReference.invokeMethodAsync("ReceiveNotification", notification));
             await this.connection.start();
         },
+        updateToken: function (token) {
+            this.accessToken = token;
+        },
         disconnect: async function () {
             if (this.connection) {
                 await this.connection.stop();
                 this.connection = null;
             }
+            this.accessToken = "";
         }
     }
 };

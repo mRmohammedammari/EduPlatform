@@ -2,21 +2,22 @@
 
 ## HTTPS public
 
-Statut : mis en place localement via un reverse proxy Nginx (voir `docker-compose.yml`, service `nginx`, et `nginx/nginx.conf`).
+Statut : Nginx est configure pour le TLS local, mais le certificat fourni est auto-signe et ne convient pas a un deploiement public.
 
-1. Placer un reverse proxy (Nginx, Traefik, Azure Application Gateway ou équivalent) devant `web` et `api`.
-2. Installer un certificat TLS valide pour les domaines publics.
-3. Rediriger HTTP vers HTTPS.
-4. Transmettre `X-Forwarded-Proto` et `X-Forwarded-For`.
-5. Définir `PublicBaseUrl` avec l'URL HTTPS publique.
-6. Vérifier que le cookie de session est `Secure` et `SameSite=Lax`.
-7. Ne pas exposer directement les ports internes en production.
+1. Remplacer `nginx/certs/eduplatform.crt` et `eduplatform.key` par un certificat d'une autorite reconnue couvrant le domaine public; ne pas committer la cle privee.
+2. Publier uniquement Nginx sur les ports 80/443 en configurant `NGINX_BIND_ADDRESS=0.0.0.0`, `NGINX_HTTP_PORT=80` et `NGINX_HTTPS_PORT=443`.
+3. Definir `CORS_ALLOWED_ORIGIN` sur l'unique origine web HTTPS et `PUBLIC_BASE_URL` sur l'URL HTTPS publique de l'API.
+4. Si MinIO est utilise, definir `STORAGE_S3_PUBLIC_BASE_URL` et `STORAGE_S3_USE_SSL=true` selon l'URL media publique.
+5. Nginx redirige HTTP vers HTTPS. L'API et le Web activent HSTS hors Development; verifier les reponses via le proxy avec le certificat de production.
+6. Le cookie de session defini dans `session.js` ajoute `Secure` en HTTPS et conserve `SameSite=Lax`.
+7. Configurer `ForwardedHeaders__KnownProxies__0` avec l'IP exacte du reverse proxy. Compose utilise `172.30.20.2`; les en-tetes forwarded d'autres pairs sont ignores.
+8. Ne pas exposer directement les ports internes; Compose lie les services a loopback et seul Nginx doit etre joignable depuis l'exterieur.
 
 ### Passage en production réelle
 
-- Remplacer `nginx/certs/eduplatform.crt` et `eduplatform.key` (générés par `scripts/nginx/generate-dev-cert.ps1`, auto-signés, dev uniquement) par un certificat émis par une autorité reconnue (Let's Encrypt via certbot, ou certificat fourni par le cloud provider).
-- Retirer l'exposition directe des ports `5053` (api) et `5297` (web) dans `docker-compose.yml` en production ; seul `nginx` (443/80) doit être exposé publiquement.
-- `EduPlatform.API/Program.cs` et `EduPlatform.Web/Program.cs` appliquent déjà `UseForwardedHeaders` (avec `KnownNetworks`/`KnownProxies` vidés car le proxy est sur le réseau Docker interne) et `UseHsts` hors environnement Development.
+- Le certificat et sa cle privee sont des prerequis d'exploitation; le certificat actuel provient de `scripts/nginx/generate-dev-cert.ps1` et reste reserve au developpement.
+- `PublicBaseUrl` et `STORAGE_S3_PUBLIC_BASE_URL` doivent etre des URL publiques joignables par les navigateurs, pas des noms de services Docker ni `localhost`.
+- `EduPlatform.API/Program.cs` et `EduPlatform.Web/Program.cs` appliquent `UseForwardedHeaders` uniquement aux proxies configures et `UseHsts` hors environnement Development.
 
 ## Paiement réel
 

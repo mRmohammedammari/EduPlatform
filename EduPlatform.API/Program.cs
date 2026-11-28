@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using System.Net;
 using System.Text;
 using System.Threading.RateLimiting;
 using EduPlatform.API.Logging;
@@ -66,25 +67,37 @@ if (string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Audience"]))
     builder.Configuration["Jwt:Audience"] = "EduPlatformUsers";
 }
 
-if (string.IsNullOrWhiteSpace(builder.Configuration["Jwt:ExpirationHours"]))
+if (string.IsNullOrWhiteSpace(builder.Configuration["Jwt:ExpirationMinutes"]))
 {
-    builder.Configuration["Jwt:ExpirationHours"] = "24";
+    builder.Configuration["Jwt:ExpirationMinutes"] = "15";
 }
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
     throw new InvalidOperationException("Jwt:Key must be configured with at least 32 characters.");
 
-// CORS - autoriser le frontend Blazor
+var corsAllowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if (builder.Environment.IsDevelopment() && corsAllowedOrigins.Length == 0)
+{
+    corsAllowedOrigins =
+    [
+        "https://localhost:7286",
+        "http://localhost:5297",
+        "https://localhost:7194",
+        "http://localhost:5053"
+    ];
+}
+
+if (corsAllowedOrigins.Length == 0)
+    throw new InvalidOperationException("Cors:AllowedOrigins must contain the trusted web origin outside Development.");
+if (!builder.Environment.IsDevelopment() && corsAllowedOrigins.Length != 1)
+    throw new InvalidOperationException("Production CORS must allow exactly one trusted web origin.");
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowBlazor", policy =>
     {
-        policy.WithOrigins(
-            "https://localhost:7286",
-            "http://localhost:5297",
-            "https://localhost:7194",
-            "http://localhost:5053")
+        policy.WithOrigins(corsAllowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
@@ -111,6 +124,7 @@ builder.Services.AddSingleton<TestResultRepository>();
 
 // Redis
 builder.Services.AddSingleton<CacheService>();
+builder.Services.AddSingleton<ILoginAttemptProtector, RedisLoginAttemptProtector>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddSingleton<IPaymentGateway>(services =>
 {
@@ -177,7 +191,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)),
+            ClockSkew = TimeSpan.FromSeconds(30)
         };
     });
 
@@ -214,6 +229,16 @@ builder.Services.AddOpenTelemetry()
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("authentication", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
     options.OnRejected = async (context, cancellationToken) =>
     {
         context.HttpContext.Response.Headers.RetryAfter = "60";
@@ -276,10 +301,38 @@ var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
 };
-// The reverse proxy runs on the internal Docker network, not loopback, so the default
-// KnownProxies/KnownNetworks (loopback-only) would reject its forwarded headers.
-forwardedHeadersOptions.KnownNetworks.Clear();
-forwardedHeadersOptions.KnownProxies.Clear();
+var knownProxyAddresses = builder.Configuration
+    .GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+var knownProxyIps = new HashSet<IPAddress>();
+if (knownProxyAddresses.Length > 0)
+{
+    forwardedHeadersOptions.KnownIPNetworks.Clear();
+    forwardedHeadersOptions.KnownProxies.Clear();
+    foreach (var address in knownProxyAddresses)
+    {
+        if (!IPAddress.TryParse(address, out var proxyAddress))
+            throw new InvalidOperationException($"Invalid forwarded-header proxy IP '{address}'.");
+        forwardedHeadersOptions.KnownProxies.Add(proxyAddress);
+        knownProxyIps.Add(proxyAddress.IsIPv4MappedToIPv6 ? proxyAddress.MapToIPv4() : proxyAddress);
+    }
+}
+if (knownProxyIps.Count > 0)
+{
+    app.Use(async (context, next) =>
+    {
+        var remoteAddress = context.Connection.RemoteIpAddress;
+        if (remoteAddress is null
+            || !knownProxyIps.Contains(remoteAddress.IsIPv4MappedToIPv6
+                ? remoteAddress.MapToIPv4()
+                : remoteAddress))
+        {
+            context.Request.Headers.Remove("X-Forwarded-For");
+            context.Request.Headers.Remove("X-Forwarded-Proto");
+        }
+
+        await next();
+    });
+}
 app.UseForwardedHeaders(forwardedHeadersOptions);
 
 if (!app.Environment.IsDevelopment())

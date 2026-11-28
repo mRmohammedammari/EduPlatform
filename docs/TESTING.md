@@ -223,7 +223,7 @@ namespace EduPlatform.Tests.Unit.Services
                     {"Jwt:Key", "SuperSecretKeyForTestingPurposes12345!"},
                     {"Jwt:Issuer", "EduPlatform"},
                     {"Jwt:Audience", "EduPlatformUsers"},
-                    {"Jwt:ExpirationHours", "24"}
+                    {"Jwt:ExpirationMinutes", "15"}
                 })
                 .Build();
 

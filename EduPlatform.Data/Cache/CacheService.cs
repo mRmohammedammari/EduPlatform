@@ -41,7 +41,7 @@ namespace EduPlatform.Data.Cache
             {
                 var value = await _db.StringGetAsync(key);
                 if (value.IsNullOrEmpty) return default;
-                return JsonSerializer.Deserialize<T>(value!, _jsonOptions);
+                return JsonSerializer.Deserialize<T>((string)value!, _jsonOptions);
             }
             catch
             {

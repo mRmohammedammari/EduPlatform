@@ -129,6 +129,7 @@ namespace EduPlatform.Data.SqlServer
             {
                 entity.HasKey(r => r.Id);
                 entity.Property(r => r.Token).IsRequired().HasMaxLength(200);
+                entity.Property(r => r.RevokedAt).IsConcurrencyToken();
                 entity.HasIndex(r => r.Token).IsUnique();
                 entity.HasOne(r => r.User)
                       .WithMany()

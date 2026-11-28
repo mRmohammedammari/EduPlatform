@@ -3,7 +3,7 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: sqlserver_edu
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "${SQLSERVER_SA_PASSWORD:?Set SQLSERVER_SA_PASSWORD before starting Docker}"
@@ -37,7 +37,7 @@ services:
     image: cassandra:4.1
     container_name: cassandra_edu
     ports:
-      - "9042:9042"
+      - "127.0.0.1:9042:9042"
     environment:
       - CASSANDRA_CLUSTER_NAME=EduCluster
     volumes:
@@ -52,7 +52,7 @@ services:
     image: confluentinc/cp-zookeeper:7.5.0
     container_name: zookeeper_edu
     ports:
-      - "2181:2181"
+      - "127.0.0.1:2181:2181"
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
     healthcheck:
@@ -65,7 +65,7 @@ services:
     image: confluentinc/cp-kafka:7.5.0
     container_name: kafka_edu
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     volumes:
       - kafka_data:/var/lib/kafka/data
     environment:
@@ -89,7 +89,7 @@ services:
     image: redis:7.2
     container_name: redis_edu
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -102,8 +102,8 @@ services:
     profiles: [storage]
     command: /data
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     environment:
       RUSTFS_ACCESS_KEY: "${MINIO_ROOT_USER:-eduplatform}"
       RUSTFS_SECRET_KEY: "${MINIO_ROOT_PASSWORD:-eduplatform-local-secret}"
@@ -121,11 +121,13 @@ services:
       dockerfile: Dockerfile.api
     container_name: eduplatform_api
     ports:
-      - "5053:8080"
+      - "127.0.0.1:5053:8080"
     environment:
       ASPNETCORE_URLS: http://+:8080
+      Cors__AllowedOrigins__0: "${CORS_ALLOWED_ORIGIN:-http://localhost:5297}"
+      ForwardedHeaders__KnownProxies__0: 172.30.20.2
       Database__Provider: "${DATABASE_PROVIDER:-PostgreSQL}"
-      PublicBaseUrl: http://localhost:5053
+      PublicBaseUrl: "${PUBLIC_BASE_URL:-http://localhost:5053}"
       ConnectionStrings__SqlServer: "Server=sqlserver,1433;Database=EduPlatformDB;User Id=sa;Password=${SQLSERVER_SA_PASSWORD:?Set SQLSERVER_SA_PASSWORD before starting Docker};TrustServerCertificate=True"
       ConnectionStrings__PostgreSql: "Host=postgres;Port=5432;Database=EduPlatformDB;Username=eduplatform;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting Docker}"
       Database__ApplyMigrations: "true"
@@ -172,7 +174,7 @@ services:
     profiles: [monitoring]
     command: -config.file=/etc/loki/local-config.yaml
     ports:
-      - "3100:3100"
+      - "127.0.0.1:3100:3100"
     volumes:
       - loki_data:/loki
 
@@ -182,7 +184,7 @@ services:
     profiles: [monitoring]
     command: --config.file=/etc/alertmanager/alertmanager.yml
     ports:
-      - "9093:9093"
+      - "127.0.0.1:9093:9093"
     volumes:
       - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager_data:/alertmanager
@@ -206,10 +208,11 @@ services:
       dockerfile: Dockerfile.web
     container_name: eduplatform_web
     ports:
-      - "5297:8080"
+      - "127.0.0.1:5297:8080"
     environment:
       ASPNETCORE_URLS: http://+:8080
       Api__BaseUrl: http://api:8080/
+      ForwardedHeaders__KnownProxies__0: 172.30.20.2
       DataProtection__KeysPath: /var/aspnet-keys
     volumes:
       - web_keys:/var/aspnet-keys
@@ -227,8 +230,11 @@ services:
     image: nginx:1.27-alpine
     container_name: eduplatform_nginx
     ports:
-      - "8443:443"
-      - "8080:80"
+      - "${NGINX_BIND_ADDRESS:-127.0.0.1}:${NGINX_HTTPS_PORT:-8443}:443"
+      - "${NGINX_BIND_ADDRESS:-127.0.0.1}:${NGINX_HTTP_PORT:-8080}:80"
+    networks:
+      default:
+        ipv4_address: 172.30.20.2
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/certs:/etc/nginx/certs:ro
@@ -243,7 +249,7 @@ services:
     container_name: eduplatform_prometheus
     profiles: [monitoring]
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
@@ -257,7 +263,7 @@ services:
     container_name: eduplatform_grafana
     profiles: [monitoring]
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
       GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-local-only-change-before-use}"
@@ -285,3 +291,10 @@ volumes:
   web_logs:
   loki_data:
   alertmanager_data:
+
+networks:
+  default:
+    name: eduplatform_network
+    ipam:
+      config:
+        - subnet: 172.30.20.0/24

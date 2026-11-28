@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace EduPlatform.Web.Services;
 
-public class AuthStateService
+public class AuthStateService : IDisposable
 {
     private const string StorageKey = "eduplatform-auth";
     private readonly IJSRuntime _js;
@@ -23,6 +23,8 @@ public class AuthStateService
     public event Action? OnChange;
 
     private readonly TaskCompletionSource _initializationTcs = new();
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private CancellationTokenSource? _refreshSchedule;
 
     public AuthStateService(IJSRuntime js, IHttpClientFactory httpClientFactory)
     {
@@ -185,8 +187,15 @@ public class AuthStateService
         if (string.IsNullOrWhiteSpace(session.RefreshToken))
             return false;
 
+        await _refreshLock.WaitAsync();
         try
         {
+            if (!string.IsNullOrWhiteSpace(RefreshToken)
+                && !string.Equals(RefreshToken, session.RefreshToken, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
             var client = _httpClientFactory.CreateClient("EduPlatformAPI");
             var response = await client.PostAsJsonAsync("api/auth/refresh", new { refreshToken = session.RefreshToken });
             if (!response.IsSuccessStatusCode)
@@ -215,6 +224,10 @@ public class AuthStateService
         catch
         {
             return false;
+        }
+        finally
+        {
+            _refreshLock.Release();
         }
     }
 
@@ -259,31 +272,31 @@ public class AuthStateService
 
     public bool IsTokenExpired(string token)
     {
+        return GetTokenExpiration(token) is not DateTimeOffset expiresAt
+            || DateTimeOffset.UtcNow >= expiresAt;
+    }
+
+    private static DateTimeOffset? GetTokenExpiration(string token)
+    {
         if (string.IsNullOrWhiteSpace(token))
-            return true;
+            return null;
 
         try
         {
             var payload = token.Split('.')[1];
             var normalized = payload.Replace('-', '+').Replace('_', '/');
             var padded = normalized.PadRight(normalized.Length + ((4 - normalized.Length % 4) % 4), '=');
-
-            var json = System.Text.Encoding.UTF8.GetString(
-                Convert.FromBase64String(padded));
-
+            var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(padded));
             using var document = JsonDocument.Parse(json);
-            if (document.RootElement.TryGetProperty("exp", out var expElement)
-                && expElement.TryGetInt64(out var exp))
-            {
-                return DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= exp;
-            }
+            return document.RootElement.TryGetProperty("exp", out var expElement)
+                && expElement.TryGetInt64(out var exp)
+                    ? DateTimeOffset.FromUnixTimeSeconds(exp)
+                    : null;
         }
         catch
         {
-            return true;
+            return null;
         }
-
-        return false;
     }
 
     private void ApplySession(AuthSession session)
@@ -297,11 +310,13 @@ public class AuthStateService
         SessionId = session.SessionId == Guid.Empty ? Guid.NewGuid() : session.SessionId;
         RememberMe = session.RememberMe;
         IsAuthenticated = !string.IsNullOrWhiteSpace(session.Token) && !IsTokenExpired(session.Token);
+        ScheduleRefresh(session);
         OnChange?.Invoke();
     }
 
     private void ClearSession()
     {
+        CancelScheduledRefresh();
         Token = string.Empty;
         RefreshToken = string.Empty;
         UserId = string.Empty;
@@ -312,6 +327,64 @@ public class AuthStateService
         IsAuthenticated = false;
         OnChange?.Invoke();
     }
+
+    private void ScheduleRefresh(AuthSession session, TimeSpan? retryDelay = null)
+    {
+        CancelScheduledRefresh();
+        if (string.IsNullOrWhiteSpace(session.RefreshToken)
+            || GetTokenExpiration(session.Token) is not DateTimeOffset expiresAt)
+        {
+            return;
+        }
+
+        var cancellation = new CancellationTokenSource();
+        _refreshSchedule = cancellation;
+        var delay = retryDelay ?? expiresAt - DateTimeOffset.UtcNow - TimeSpan.FromMinutes(2);
+        _ = RefreshBeforeExpirationAsync(
+            session, delay > TimeSpan.Zero ? delay : TimeSpan.Zero, cancellation.Token);
+    }
+
+    private async Task RefreshBeforeExpirationAsync(
+        AuthSession session, TimeSpan delay, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(delay, cancellationToken);
+            if (cancellationToken.IsCancellationRequested
+                || !string.Equals(RefreshToken, session.RefreshToken, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (await TryRefreshAsync(session))
+                return;
+
+            var expiresAt = GetTokenExpiration(session.Token);
+            if (!expiresAt.HasValue || expiresAt.Value <= DateTimeOffset.UtcNow)
+            {
+                await LogoutAsync();
+                return;
+            }
+
+            var remaining = expiresAt.Value - DateTimeOffset.UtcNow;
+            ScheduleRefresh(session, remaining < TimeSpan.FromMinutes(1)
+                ? remaining
+                : TimeSpan.FromMinutes(1));
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void CancelScheduledRefresh()
+    {
+        var cancellation = _refreshSchedule;
+        _refreshSchedule = null;
+        cancellation?.Cancel();
+        cancellation?.Dispose();
+    }
+
+    public void Dispose() => CancelScheduledRefresh();
 
     private class AuthSession
     {

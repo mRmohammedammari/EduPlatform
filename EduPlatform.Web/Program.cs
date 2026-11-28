@@ -1,6 +1,7 @@
 ﻿using EduPlatform.Web.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 using EduPlatform.Web.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,8 +35,38 @@ var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
 };
-forwardedHeadersOptions.KnownNetworks.Clear();
-forwardedHeadersOptions.KnownProxies.Clear();
+var knownProxyAddresses = builder.Configuration
+    .GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+var knownProxyIps = new HashSet<IPAddress>();
+if (knownProxyAddresses.Length > 0)
+{
+    forwardedHeadersOptions.KnownIPNetworks.Clear();
+    forwardedHeadersOptions.KnownProxies.Clear();
+    foreach (var address in knownProxyAddresses)
+    {
+        if (!IPAddress.TryParse(address, out var proxyAddress))
+            throw new InvalidOperationException($"Invalid forwarded-header proxy IP '{address}'.");
+        forwardedHeadersOptions.KnownProxies.Add(proxyAddress);
+        knownProxyIps.Add(proxyAddress.IsIPv4MappedToIPv6 ? proxyAddress.MapToIPv4() : proxyAddress);
+    }
+}
+if (knownProxyIps.Count > 0)
+{
+    app.Use(async (context, next) =>
+    {
+        var remoteAddress = context.Connection.RemoteIpAddress;
+        if (remoteAddress is null
+            || !knownProxyIps.Contains(remoteAddress.IsIPv4MappedToIPv6
+                ? remoteAddress.MapToIPv4()
+                : remoteAddress))
+        {
+            context.Request.Headers.Remove("X-Forwarded-For");
+            context.Request.Headers.Remove("X-Forwarded-Proto");
+        }
+
+        await next();
+    });
+}
 app.UseForwardedHeaders(forwardedHeadersOptions);
 
 if (!app.Environment.IsDevelopment())

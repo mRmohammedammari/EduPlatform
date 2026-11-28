@@ -124,7 +124,7 @@ Configuration Web : `Api:BaseUrl` et `DataProtection:KeysPath`.
 - Authentification : `Authorization: Bearer <JWT>` sauf routes publiques indiquees.
 - Roles : `Student`, `Instructor`, `Admin`. Les controllers declarent leur securite avec `[Authorize]`, `[Authorize(Roles=...)]` et quelques `[AllowAnonymous]`.
 - 401 signifie token absent/invalide ou session refusee; 403 signifie identite valide sans autorisation/inscription; 404 ressource absente; 400 validation metier; 409 conflit/doublon. Les messages sont souvent JSON `{ "message": "..." }`.
-- Le JWT contient identifiant utilisateur, email, role et prenom. Les refresh tokens sont rotatifs, stockes en SQL, expires selon `Jwt:RefreshTokenExpirationDays` (30 par defaut).
+- Le JWT contient identifiant utilisateur, email, role et prenom; son expiration est de 15 minutes par defaut (`Jwt:ExpirationMinutes`). Les refresh tokens rotatifs durent 30 jours (`Jwt:RefreshTokenExpirationDays`), sont stockes sous forme de hash en SQL, et ne peuvent etre consommes qu'une fois. Le web les renouvelle avant l'expiration; Flutter mutualise les refresh declenches apres un 401.
 - L'API ajoute correlation/logs via `RequestCorrelationMiddleware` et `SecurityAuditMiddleware`.
 
 ### Authentification - `AuthController`
