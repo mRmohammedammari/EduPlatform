@@ -1,0 +1,74 @@
+# Production overlay for a single Linux VPS.
+#   docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Requires Docker Compose 2.24+ (`!override`). See docs/VPS_DEPLOYMENT.md.
+#
+# Only nginx is published (80/443 via NGINX_* variables in .env.production); every other
+# service stays on the internal Docker network or on 127.0.0.1 as in the base file.
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  postgres:
+    <<: *restart
+
+  cassandra:
+    <<: *restart
+    environment:
+      - CASSANDRA_CLUSTER_NAME=EduCluster
+      # Keeps Cassandra inside a 4-8 GB VPS; raise with the server size.
+      - MAX_HEAP_SIZE=${CASSANDRA_MAX_HEAP:-1G}
+      - HEAP_NEWSIZE=${CASSANDRA_HEAP_NEWSIZE:-256M}
+
+  zookeeper:
+    <<: *restart
+
+  kafka:
+    <<: *restart
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+
+  redis:
+    <<: *restart
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+
+  api:
+    <<: *restart
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+
+  web:
+    <<: *restart
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+
+  nginx:
+    <<: *restart
+    environment:
+      DOMAIN: "${DOMAIN:?Set DOMAIN in .env.production}"
+    volumes: !override
+      - ./nginx/prod/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+    # Reload every 6 hours so renewed certificates are picked up without downtime.
+    command: >
+      /bin/sh -c "while :; do sleep 6h; nginx -s reload; done &
+      exec /docker-entrypoint.sh nginx -g 'daemon off;'"
+
+  certbot:
+    image: certbot/certbot:v3.1.0
+    container_name: eduplatform_certbot
+    <<: *restart
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: >
+      /bin/sh -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet;
+      sleep 12h & wait $${!}; done"
+
+volumes:
+  letsencrypt:
+  certbot_www:
+  redis_data:

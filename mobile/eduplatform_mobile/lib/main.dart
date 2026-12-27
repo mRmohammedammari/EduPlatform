@@ -1,10 +1,22 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import 'api_service.dart';
+import 'notifications_realtime.dart';
+
+part 'admin_screens.dart';
+part 'course_tools.dart';
+part 'instructor_screens.dart';
+part 'management_common.dart';
+part 'student_extras.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -374,18 +386,49 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   int _learningRefresh = 0;
+  late final NotificationsRealtime _realtime = NotificationsRealtime(widget.api);
+
+  @override
+  void initState() {
+    super.initState();
+    _realtime.start();
+  }
+
+  @override
+  void dispose() {
+    _realtime.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final name = widget.profile['firstName'] as String? ?? 'Apprenant';
+    final role = roleName(widget.profile['role']);
+    final canTeach = role == 'Instructor' || role == 'Admin';
+    final isAdmin = role == 'Admin';
+    final pages = <Widget>[
+      DiscoverScreen(
+        api: widget.api,
+        firstName: name,
+        onCourseChanged: () => setState(() => _learningRefresh++),
+      ),
+      LearningScreen(
+        key: ValueKey(_learningRefresh),
+        api: widget.api,
+      ),
+      if (canTeach) InstructorDashboardScreen(api: widget.api),
+      if (isAdmin) AdminDashboardScreen(api: widget.api),
+      AccountScreen(api: widget.api, profile: widget.profile, onSignOut: widget.onSignOut),
+    ];
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 20,
         title: const _BrandMark(compact: true),
         actions: [
+          NotificationBell(api: widget.api, live: _realtime.notifications),
           IconButton(
             tooltip: 'Mon profil',
-            onPressed: () => setState(() => _tab = 2),
+            onPressed: () => setState(() => _tab = pages.length - 1),
             icon: CircleAvatar(
               radius: 17,
               backgroundColor: const Color(0xFFDCEBE3),
@@ -399,27 +442,20 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: IndexedStack(
-        index: _tab,
-        children: [
-          DiscoverScreen(
-            api: widget.api,
-            firstName: name,
-            onCourseChanged: () => setState(() => _learningRefresh++),
-          ),
-          LearningScreen(
-            key: ValueKey(_learningRefresh),
-            api: widget.api,
-          ),
-          AccountScreen(profile: widget.profile, onSignOut: widget.onSignOut),
-        ],
+        index: _tab.clamp(0, pages.length - 1),
+        children: pages,
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
+        selectedIndex: _tab.clamp(0, pages.length - 1),
         onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Découvrir'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Mes cours'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Compte'),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Découvrir'),
+          const NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Mes cours'),
+          if (canTeach)
+            const NavigationDestination(icon: Icon(Icons.co_present_outlined), selectedIcon: Icon(Icons.co_present), label: 'Enseigner'),
+          if (isAdmin)
+            const NavigationDestination(icon: Icon(Icons.admin_panel_settings_outlined), selectedIcon: Icon(Icons.admin_panel_settings), label: 'Admin'),
+          const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Compte'),
         ],
       ),
     );
@@ -587,6 +623,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             ),
           const SizedBox(height: 23),
+          if (widget.isAuthenticated && _search.text.isEmpty && _category.isEmpty)
+            RecommendationsSection(api: widget.api, onOpen: _openCourse),
           Row(
             children: [
               Expanded(child: Text('Cours à découvrir', style: Theme.of(context).textTheme.titleLarge)),
@@ -757,7 +795,9 @@ class _LearningScreenState extends State<LearningScreen> {
   }
 
   Future<void> _reload() async {
-    setState(() => _enrollments = widget.api.getEnrollments());
+    setState(() {
+      _enrollments = widget.api.getEnrollments();
+    });
     await _enrollments;
   }
 
@@ -887,7 +927,9 @@ class _CourseLearningScreenState extends State<CourseLearningScreen> {
   }
 
   Future<void> _refresh() async {
-    setState(() => _data = _load());
+    setState(() {
+      _data = _load();
+    });
     await _data;
   }
 
@@ -970,6 +1012,7 @@ class _CourseLearningScreenState extends State<CourseLearningScreen> {
                         ),
                       );
                     }),
+                  CourseToolsSection(api: widget.api, course: course),
                 ],
               ),
             );
@@ -1195,8 +1238,14 @@ String _formatTime(int seconds) {
 }
 
 class AccountScreen extends StatelessWidget {
-  const AccountScreen({required this.profile, required this.onSignOut, super.key});
+  const AccountScreen({
+    required this.api,
+    required this.profile,
+    required this.onSignOut,
+    super.key,
+  });
 
+  final ApiService api;
   final Map<String, dynamic> profile;
   final Future<void> Function() onSignOut;
 
@@ -1246,8 +1295,9 @@ class AccountScreen extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.badge_outlined),
           title: const Text('Rôle'),
-          trailing: Text(profile['role']?.toString() ?? 'Student'),
+          trailing: Text(roleLabel(roleName(profile['role']))),
         ),
+        NotificationPreferenceTile(api: api),
         const Divider(height: 24),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -1342,7 +1392,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             if (snapshot.hasError || !snapshot.hasData) {
               return _RetryState(
                 message: snapshot.error?.toString() ?? 'Cours introuvable.',
-                onRetry: () => setState(() => _course = widget.api.getCourse(widget.courseId)),
+                onRetry: () => setState(() {
+                  _course = widget.api.getCourse(widget.courseId);
+                }),
               );
             }
             final course = snapshot.data!;
@@ -1398,6 +1450,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                             : null,
                       )),
                 ],
+                const SizedBox(height: 25),
+                if (!_checkingEnrollment)
+                  ReviewsSection(
+                    api: widget.api,
+                    courseId: course.id,
+                    canReview: widget.isAuthenticated && _isEnrolled,
+                  ),
               ],
             );
           },

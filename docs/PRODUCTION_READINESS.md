@@ -1,8 +1,14 @@
 # Production Readiness
 
+Procedure complete d'hebergement (VPS + Docker Compose, Let's Encrypt, sauvegardes, migration des
+donnees) : [VPS_DEPLOYMENT.md](VPS_DEPLOYMENT.md). Les points ci-dessous restent valables pour tout
+autre hebergement.
+
 ## HTTPS public
 
-Statut : Nginx est configure pour le TLS local, mais le certificat fourni est auto-signe et ne convient pas a un deploiement public.
+Statut : la production utilise `nginx/prod/default.conf.template` avec un certificat Let's Encrypt
+obtenu par `scripts/deploy/init-letsencrypt.sh`. `nginx/nginx.conf` et son certificat auto-signe
+restent reserves au developpement local.
 
 1. Remplacer `nginx/certs/eduplatform.crt` et `eduplatform.key` par un certificat d'une autorite reconnue couvrant le domaine public; ne pas committer la cle privee.
 2. Publier uniquement Nginx sur les ports 80/443 en configurant `NGINX_BIND_ADDRESS=0.0.0.0`, `NGINX_HTTP_PORT=80` et `NGINX_HTTPS_PORT=443`.

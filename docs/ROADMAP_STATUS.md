@@ -15,12 +15,12 @@ Le document precedent, date du 2026-09-18, sous-estimait fortement l'avancement 
 | 3. Completion interface web | 100 % | Terminee |
 | 4. Fonctionnalites avancees | 85 % | En cours |
 | 5. Tests et qualite | 85 % | En cours |
-| 6. DevOps et deploiement | 90 % | En cours |
+| 6. DevOps et deploiement | 95 % | Hebergement VPS outille et repete en local; serveur et domaine a choisir |
 | 7. Monitoring et observabilite | 90 % | En cours |
 | 8. Monetisation | 55 % | Stripe optionnel, validation compte reel restante |
 | 9. Pedagogie avancee | 0 % | Optionnelle |
 | 10. Optimisations et performance | 25 % | A venir |
-| 11. Mobile | 0 % | Futur |
+| 11. Mobile (Flutter) | 90 % | Tous les roles livres; signature de prod, iOS et tests appareils restants |
 
 **Progression globale (phases 1 a 7, perimetre MVP) : environ 90 % (estimation).**
 
@@ -147,10 +147,12 @@ Pages legales, audits Axe/Lighthouse, pre-requis, ressources et suivi de feedbac
 
 ### Reste a faire
 
-- [ ] Certificat TLS emis par une autorite reconnue (les certificats actuels sont auto-signes,
-      generes par `scripts/nginx/generate-dev-cert.ps1`, dev uniquement)
-- [ ] Retirer l'exposition directe des ports 5053 et 5297 en production
-- [ ] Publication des images vers un registre et deploiement effectif sur un hebergeur
+- [x] Outillage d'hebergement VPS : surcouche `docker-compose.prod.yml`, nginx Let's Encrypt,
+      provisionnement, deploiement, sauvegarde/restauration testees de bout en bout en local
+      ([VPS_DEPLOYMENT.md](VPS_DEPLOYMENT.md))
+- [ ] Choisir le VPS et le nom de domaine, puis derouler le runbook (certificat reconnu)
+- [x] Ports 5053 et 5297 : lies a 127.0.0.1 uniquement; seul nginx est public en production
+- [ ] Publication des images vers un registre (optionnel : le VPS construit les images)
 
 Procedure detaillee : [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
 
@@ -200,6 +202,22 @@ independamment des inscriptions et traiter remboursements/factures avant product
 
 - [ ] Finir l'optimisation des requetes EF restantes et mesurer les requetes lentes
 - [ ] Decoupage de `app.css` (2188 lignes), lazy loading des images, mode sombre
+
+---
+
+## Phase 11 - Mobile (Flutter) : 90 %
+
+Perimetre decide le 2026-12-21 : tous les roles (etudiant, instructeur, admin).
+
+Livre : parcours etudiant complet (catalogue, recommandations, inscription, video, progression, QCM,
+avis, certificat, ressources, assistant IA, notifications temps reel SignalR), espace instructeur
+(cours, modules, medias, QCM, ressources, prerequis, apprenants, analytics) et espace admin
+(validation, utilisateurs, categories, moderation, audit, export CSV). Identite `com.eduplatform.mobile`,
+icone, signature release configurable, build APK release en CI. Detail : [mobile README](../mobile/eduplatform_mobile/README.md).
+
+Reste a faire : cle de signature de production et secrets CI, build iOS sur macOS, tests sur appareils
+reels contre l'API deployee, paiement mobile une fois le fournisseur reel active.
+Detail : [SECURITY_AND_FEATURE_CHECKLIST.md](SECURITY_AND_FEATURE_CHECKLIST.md#3-mobile-feature-parity).
 
 ---
 

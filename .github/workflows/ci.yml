@@ -85,6 +85,30 @@ jobs:
           MINIO_ROOT_PASSWORD: EduPlatformCi!MinioStrong
         run: docker compose --profile monitoring --profile storage config --quiet
 
+      - name: Validate production Compose overlay
+        env:
+          POSTGRES_PASSWORD: ci-compose-validation-only
+          JWT_SECRET_KEY: ci-compose-validation-only-not-a-production-secret
+        run: >
+          docker compose --env-file .env.production.example
+          -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+      - name: Validate production nginx template
+        run: |
+          docker volume create ci_letsencrypt
+          docker run --rm -v ci_letsencrypt:/etc/letsencrypt --entrypoint sh certbot/certbot:v3.1.0 -c \
+            "mkdir -p /etc/letsencrypt/live/ci.local && openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj /CN=ci.local \
+             -keyout /etc/letsencrypt/live/ci.local/privkey.pem -out /etc/letsencrypt/live/ci.local/fullchain.pem"
+          docker run --rm -e DOMAIN=ci.local \
+            --add-host web:127.0.0.1 --add-host api:127.0.0.1 \
+            -v "${{ github.workspace }}/nginx/prod/default.conf.template:/etc/nginx/templates/default.conf.template:ro" \
+            -v ci_letsencrypt:/etc/letsencrypt:ro \
+            nginx:1.27-alpine sh -c "/docker-entrypoint.sh nginx -t"
+          docker volume rm ci_letsencrypt
+
+      - name: Lint operations scripts
+        run: shellcheck -S warning -e SC2034,SC1091 scripts/ops/*.sh scripts/deploy/*.sh
+
       - name: Validate Prometheus rules
         run: docker run --rm --entrypoint promtool -v "${{ github.workspace }}/monitoring:/etc/prometheus:ro" prom/prometheus:v2.54.1 check config /etc/prometheus/prometheus.yml
 
@@ -96,6 +120,62 @@ jobs:
 
       - name: Build Web image
         run: docker build -f Dockerfile.web -t eduplatform-web:ci .
+
+  mobile:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    defaults:
+      run:
+        working-directory: mobile/eduplatform_mobile
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.0
+          cache: true
+
+      - name: Restore packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Restore release keystore
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build Android release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: >
+          flutter build apk --release
+          --dart-define=API_BASE_URL=${{ vars.MOBILE_API_BASE_URL || 'https://api.eduplatform.com/api' }}
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: eduplatform-android-apk
+          path: mobile/eduplatform_mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
 
   compose-integration:
     runs-on: ubuntu-latest

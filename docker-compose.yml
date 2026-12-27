@@ -1,12 +1,16 @@
 services:
+  # Legacy source kept only for the PostgreSQL rollback period:
+  #   docker compose --profile sqlserver up -d sqlserver
+  # Its data volume is preserved; production hosting does not start it.
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: sqlserver_edu
+    profiles: [sqlserver]
     ports:
       - "127.0.0.1:1433:1433"
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "${SQLSERVER_SA_PASSWORD:?Set SQLSERVER_SA_PASSWORD before starting Docker}"
+      MSSQL_SA_PASSWORD: "${SQLSERVER_SA_PASSWORD:-}"
       MSSQL_PID: Developer
     volumes:
       - sqlserver_data:/var/opt/mssql
@@ -55,6 +59,11 @@ services:
       - "127.0.0.1:2181:2181"
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
+    # Persisted so the Kafka cluster ID survives container recreation; otherwise Kafka's
+    # stored meta.properties no longer matches and the broker refuses to start.
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+      - zookeeper_log:/var/lib/zookeeper/log
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/2181'"]
       interval: 10s
@@ -64,6 +73,9 @@ services:
   kafka:
     image: confluentinc/cp-kafka:7.5.0
     container_name: kafka_edu
+    # Default 10 s stop timeout kills the broker before it closes its ZooKeeper session; the
+    # stale /brokers/ids/1 node then makes the recreated broker exit with NodeExists.
+    stop_grace_period: 60s
     ports:
       - "127.0.0.1:9092:9092"
     volumes:
@@ -128,7 +140,7 @@ services:
       ForwardedHeaders__KnownProxies__0: 172.30.20.2
       Database__Provider: "${DATABASE_PROVIDER:-PostgreSQL}"
       PublicBaseUrl: "${PUBLIC_BASE_URL:-http://localhost:5053}"
-      ConnectionStrings__SqlServer: "Server=sqlserver,1433;Database=EduPlatformDB;User Id=sa;Password=${SQLSERVER_SA_PASSWORD:?Set SQLSERVER_SA_PASSWORD before starting Docker};TrustServerCertificate=True"
+      ConnectionStrings__SqlServer: "Server=sqlserver,1433;Database=EduPlatformDB;User Id=sa;Password=${SQLSERVER_SA_PASSWORD:-};TrustServerCertificate=True"
       ConnectionStrings__PostgreSql: "Host=postgres;Port=5432;Database=EduPlatformDB;Username=eduplatform;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting Docker}"
       Database__ApplyMigrations: "true"
       Cassandra__Host: cassandra
@@ -283,6 +295,8 @@ volumes:
   api_keys:
   api_uploads:
   kafka_data:
+  zookeeper_data:
+  zookeeper_log:
   web_keys:
   prometheus_data:
   grafana_data:
@@ -298,3 +312,6 @@ networks:
     ipam:
       config:
         - subnet: 172.30.20.0/24
+          # Dynamic addresses come from the upper half only, so nginx's fixed 172.30.20.2
+          # (trusted proxy for forwarded headers) can never be taken by another container.
+          ip_range: 172.30.20.128/25
