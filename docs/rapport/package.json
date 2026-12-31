@@ -1,0 +1,8 @@
+{
+  "name": "eduplatform-rapport",
+  "private": true,
+  "type": "module",
+  "description": "Genere le rapport de soutenance (Word) : npm install puis node build_report.mjs",
+  "scripts": { "build": "node build_report.mjs", "diagrams": "python make_diagrams.py" },
+  "dependencies": { "docx": "^9.0.0" }
+}
