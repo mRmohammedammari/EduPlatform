@@ -30,7 +30,10 @@ if $pull; then
   git pull --ff-only
 fi
 
-if $backup && container_running "$PG_CONTAINER" && container_running "$CASSANDRA_CONTAINER"; then
+# A first deployment on a fresh server has containers but no Cassandra keyspace yet, so the
+# Cassandra export would fail and abort the script before init.cql runs. Skip the backup then.
+if $backup && container_running "$PG_CONTAINER" && container_running "$CASSANDRA_CONTAINER" \
+   && cqlsh_exec -e "DESCRIBE KEYSPACE $CASSANDRA_KEYSPACE;" >/dev/null 2>&1; then
   log "Pre-deployment backup"
   bash scripts/ops/backup.sh --env-file "$env_file" >/dev/null
 fi
