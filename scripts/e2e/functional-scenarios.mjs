@@ -559,6 +559,8 @@ await step('La liste des etudiants inscrits contient l etudiant', async () => {
   expectStatus(res, 200, 'Etudiants inscrits');
   const list = Array.isArray(res.json) ? res.json : (res.json.items ?? []);
   assert(list.some((s) => (s.email ?? '').toLowerCase() === accounts.student.email.toLowerCase() || s.userId === student.userId), 'L etudiant doit etre dans la liste.');
+  const row = list.find((s) => s.userId === student.userId);
+  assert(row && row.progressPercent === 33, `Progression de l etudiant attendue 33 % (1 module sur 3), recue ${row?.progressPercent}`);
 });
 await step('Un autre instructeur/etudiant ne voit pas ces statistiques (403)', async () => {
   const res = await http('GET', `/api/tests/${first.id}/analytics`, { token: student.token });
