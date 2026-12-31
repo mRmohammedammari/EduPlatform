@@ -438,18 +438,19 @@ await step('Montant manipule refuse (plan Standard a 1 DA)', async () => {
   const res = await http('POST', '/api/progress/enroll', { token: me.token, body: { courseId: courseP, sessionId: randomUUID(), plan: 'Standard', amountPaid: 1 } });
   assert([400, 402, 409].includes(res.status), `Montant manipule : attendu refus, recu ${res.status}`);
 });
-await step('Inscription payante : paiement requis, acces non ouvert', async () => {
+await step('Inscription payante : paiement requis (ou indisponible), acces jamais ouvert', async () => {
   const res = await http('POST', '/api/progress/enroll', { token: me.token, body: { courseId: courseP, sessionId: randomUUID(), plan: 'Standard', amountPaid: 1500 } });
-  expectStatus(res, 200, 'Checkout');
-  assert(res.json.paymentRequired === true, 'paymentRequired attendu.');
-  checkout = res.json;
+  // 200 = passerelle reelle (Stripe) ou demo en developpement ; 503 = paiement indisponible (production sans Stripe).
+  assert([200, 503].includes(res.status), `Attendu 200 ou 503, recu ${res.status} ${res.text.slice(0, 120)}`);
+  if (res.status === 200) { assert(res.json.paymentRequired === true, 'paymentRequired attendu.'); checkout = res.json; }
   const status = await http('GET', `/api/courses/${courseP}/enrollment-status`, { token: me.token });
   assert(status.json === false, 'L acces ne doit pas etre ouvert avant paiement.');
 });
-await step('SECURITE : confirmer sans avoir paye doit etre refuse', async () => {
-  const res = await http('POST', '/api/progress/confirm-payment', { token: me.token, body: { courseId: courseP, paymentId: checkout.paymentId } });
+await step('SECURITE : confirmer sans avoir paye est refuse, l acces reste ferme', async () => {
+  const res = await http('POST', '/api/progress/confirm-payment', { token: me.token, body: { courseId: courseP, paymentId: checkout?.paymentId ?? 'demo_inexistant' } });
   const status = await http('GET', `/api/courses/${courseP}/enrollment-status`, { token: me.token });
   assert(!(res.status === 200 && status.json === true), 'FAILLE : un etudiant obtient un cours payant sans payer (passerelle de demonstration active en production).');
+  assert(status.json === false, 'L acces au cours payant ne doit pas etre ouvert.');
 });
 await step('SECURITE : confirmer avec un identifiant de paiement invente est refuse', async () => {
   const res = await http('POST', '/api/progress/confirm-payment', { token: student.token, body: { courseId: courseP, paymentId: 'demo_inventé' } });
