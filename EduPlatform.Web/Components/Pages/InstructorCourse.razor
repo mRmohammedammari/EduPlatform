@@ -379,7 +379,7 @@ else
                     var count = Feedback.Distribution.GetValueOrDefault(rating);
                     var percent = Feedback.TotalReviews == 0 ? 0 : count * 100 / Feedback.TotalReviews;
                     <div class="rating-bar-row">
-                        <span class="rating-bar-label">@rating ?</span>
+                        <span class="rating-bar-label">@rating ★</span>
                         <span class="rating-bar" role="img" aria-label="@($"{rating} étoiles : {count} avis")">
                             <span class="rating-bar-fill" style="width: @percent%"></span>
                         </span>

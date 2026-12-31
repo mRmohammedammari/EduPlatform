@@ -1240,15 +1240,33 @@ namespace EduPlatform.API.Controllers
                 .OrderByDescending(e => e.EnrolledAt)
                 .ToListAsync();
 
+            // Same rule as the learner dashboard: completed modules / modules. Time spent is only a
+            // fallback for a course that has no module yet.
+            var totalModules = await _db.Modules.CountAsync(module => module.CourseId == id);
+            var completedByUser = totalModules == 0
+                ? new Dictionary<Guid, int>()
+                : await _db.ModuleProgresses
+                    .Where(progress => progress.CourseId == id && progress.IsCompleted)
+                    .GroupBy(progress => progress.UserId)
+                    .Select(group => new { UserId = group.Key, Count = group.Count() })
+                    .ToDictionaryAsync(item => item.UserId, item => item.Count);
             var expectedTimeSeconds = Math.Max(course.DurationMinutes * 60, 1);
             var students = new List<object>();
             foreach (var enrollment in enrollments)
             {
-                var totalTimeSeconds = await _activityRepo
-                    .GetTotalTimeOnCourseAsync(enrollment.UserId, id);
-                var progressPercent = Math.Min(
-                    100,
-                    (int)Math.Round(totalTimeSeconds * 100d / expectedTimeSeconds));
+                int progressPercent;
+                if (totalModules > 0)
+                {
+                    var completed = completedByUser.GetValueOrDefault(enrollment.UserId);
+                    progressPercent = Math.Clamp((int)Math.Round(completed * 100d / totalModules), 0, 100);
+                }
+                else
+                {
+                    var totalTimeSeconds = await _activityRepo
+                        .GetTotalTimeOnCourseAsync(enrollment.UserId, id);
+                    progressPercent = Math.Clamp(
+                        (int)Math.Round(totalTimeSeconds * 100d / expectedTimeSeconds), 0, 100);
+                }
 
                 students.Add(new
                 {
