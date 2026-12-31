@@ -339,6 +339,13 @@ let courseA, courseB, courseP;
 await step('Creer et publier deux cours (A puis B qui exigera A)', async () => {
   courseA = await makeCourse('A'); courseB = await makeCourse('B');
 });
+await step('Le journal d audit garde la trace de l approbation et de la publication des cours', async () => {
+  const res = await http('GET', '/api/admin/audit-logs?pageSize=100', { token: admin.token });
+  expectStatus(res, 200, 'Audit');
+  const items = res.json.items ?? res.json;
+  const mine = items.filter((l) => String(l.entityId ?? l.EntityId) === courseA);
+  assert(mine.some((l) => (l.action ?? l.Action) === 'course.approved'), 'Aucune trace de course.approved pour le cours A.');
+});
 await step('Miniature : un fichier non image est refuse (400)', async () => {
   const form = new FormData(); form.append('thumbnail', new Blob(['pas une image'], { type: 'text/plain' }), 'x.txt');
   const res = await http('POST', `/api/courses/${courseA}/thumbnail`, { token: instructor.token, form });
