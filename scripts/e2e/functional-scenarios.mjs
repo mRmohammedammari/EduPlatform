@@ -438,8 +438,8 @@ await step('"Mes inscriptions" liste les deux cours avec un pourcentage', async 
   }
   ctx.mathsProgress = res.json.find((item) => item.courseId === first.id).progressPercent;
 });
-await step('Le temps journalise fait avancer le pourcentage du cours de maths', async () => {
-  assert(ctx.mathsProgress > 0, `Pourcentage attendu > 0 apres 7 minutes sur 30, recu ${ctx.mathsProgress}`);
+await step('Le pourcentage du cours = modules termines / modules (1 sur 3 = 33 %)', async () => {
+  assert(ctx.mathsProgress === 33, `Pourcentage attendu 33 (1 module termine sur 3), recu ${ctx.mathsProgress}`);
 });
 await step('"Reprendre" propose les cours commences', async () => {
   const res = await http('GET', '/api/progress/continue?limit=5', { token: student.token });

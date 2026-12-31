@@ -6,6 +6,7 @@
 @inject NavigationManager Nav
 @inject EduPlatform.Web.Services.AuthStateService AuthState
 @inject IJSRuntime JS
+@inject IConfiguration Configuration
 
 @if (!AuthState.IsAuthenticated)
 {
@@ -127,16 +128,30 @@ else
         if (NotificationsReference is not null || string.IsNullOrWhiteSpace(AuthState.Token))
             return;
 
-        var apiBaseUrl = HttpClientFactory.CreateClient("EduPlatformAPI").BaseAddress;
+        // The browser opens this connection, so it needs the PUBLIC address of the API
+        // (through the reverse proxy), not the internal Docker one used by the server.
+        var publicBase = Configuration["Api:PublicBaseUrl"];
+        var apiBaseUrl = !string.IsNullOrWhiteSpace(publicBase) && Uri.TryCreate(publicBase.TrimEnd('/') + "/", UriKind.Absolute, out var publicUri)
+            ? publicUri
+            : HttpClientFactory.CreateClient("EduPlatformAPI").BaseAddress;
         if (apiBaseUrl is null)
             return;
 
-        NotificationsReference = DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync(
-            "eduPlatformSession.notifications.connect",
-            new Uri(apiBaseUrl, "hubs/notifications").ToString(),
-            AuthState.Token,
-            NotificationsReference);
+        var reference = DotNetObjectReference.Create(this);
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "eduPlatformSession.notifications.connect",
+                new Uri(apiBaseUrl, "hubs/notifications").ToString(),
+                AuthState.Token,
+                reference);
+            NotificationsReference = reference;
+        }
+        catch (JSException)
+        {
+            // Real-time delivery is optional: the list still loads and refreshes on reload.
+            reference.Dispose();
+        }
     }
 
     [JSInvokable]

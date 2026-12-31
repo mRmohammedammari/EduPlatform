@@ -43,6 +43,8 @@ services:
     <<: *restart
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      # Address the BROWSER uses to reach the API (SignalR notifications hub), through nginx.
+      Api__PublicBaseUrl: "${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL in .env.production}"
 
   nginx:
     <<: *restart

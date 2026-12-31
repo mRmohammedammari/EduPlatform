@@ -55,12 +55,8 @@ namespace EduPlatform.API.Controllers
             var progress = new List<object>();
             foreach (var enrollment in enrollments)
             {
-                var totalTimeSeconds = await _activityRepo
-                    .GetTotalTimeOnCourseAsync(userId, enrollment.CourseId);
-                var expectedTimeSeconds = Math.Max(enrollment.Course.DurationMinutes * 60, 1);
-                var progressPercent = Math.Min(
-                    100,
-                    (int)Math.Round(totalTimeSeconds * 100d / expectedTimeSeconds));
+                var progressPercent = await CalculateProgressPercentAsync(
+                    userId, enrollment.CourseId, enrollment.Course.DurationMinutes);
 
                 progress.Add(new
                 {
@@ -267,11 +263,8 @@ namespace EduPlatform.API.Controllers
             var result = new List<object>(enrollments.Count);
             foreach (var enrollment in enrollments)
             {
-                var totalTimeSeconds = await _activityRepo
-                    .GetTotalTimeOnCourseAsync(userId, enrollment.CourseId);
-                var expectedTimeSeconds = Math.Max(enrollment.DurationMinutes * 60, 1);
-                var progressPercent = Math.Clamp(
-                    (int)Math.Round(totalTimeSeconds * 100d / expectedTimeSeconds), 0, 100);
+                var progressPercent = await CalculateProgressPercentAsync(
+                    userId, enrollment.CourseId, enrollment.DurationMinutes);
 
                 result.Add(new
                 {
@@ -503,6 +496,25 @@ namespace EduPlatform.API.Controllers
                 .GetUserActivitiesAsync(userId, courseIds, 20);
 
             return Ok(activities);
+        }
+
+        /// <summary>
+        /// Percentage shown for a course: completed modules / modules. This matches the learning
+        /// page. Courses without modules fall back to time spent against the planned duration.
+        /// </summary>
+        private async Task<int> CalculateProgressPercentAsync(Guid userId, Guid courseId, int durationMinutes)
+        {
+            var totalModules = await _db.Modules.CountAsync(module => module.CourseId == courseId);
+            if (totalModules > 0)
+            {
+                var completedModules = await _db.ModuleProgresses.CountAsync(progress =>
+                    progress.UserId == userId && progress.CourseId == courseId && progress.IsCompleted);
+                return Math.Clamp((int)Math.Round(completedModules * 100d / totalModules), 0, 100);
+            }
+
+            var totalTimeSeconds = await _activityRepo.GetTotalTimeOnCourseAsync(userId, courseId);
+            var expectedTimeSeconds = Math.Max(durationMinutes * 60, 1);
+            return Math.Clamp((int)Math.Round(totalTimeSeconds * 100d / expectedTimeSeconds), 0, 100);
         }
 
         private async Task PublishActivityAsync(UserActivityEvent activity)
