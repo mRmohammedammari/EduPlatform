@@ -18,13 +18,14 @@ else
         <p>Consultez les avis publiés et supprimez ceux qui ne respectent pas les règles.</p>
     </div>
 
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <AlertMessage Message="@ErrorMessage" />
+    }
+
     @if (IsLoading)
     {
         <LoadingState Message="Chargement des avis..." />
-    }
-    else if (!string.IsNullOrWhiteSpace(ErrorMessage))
-    {
-        <AlertMessage Message="@ErrorMessage" />
     }
     else if (FilteredReviews.Count == 0)
     {

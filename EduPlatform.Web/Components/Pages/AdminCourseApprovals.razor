@@ -16,13 +16,14 @@ else
         <p>Approuvez ou rejetez les cours soumis par les enseignants avant publication.</p>
     </div>
 
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="alert-error">@ErrorMessage</div>
+    }
+
     @if (IsLoading)
     {
         <p>Chargement...</p>
-    }
-    else if (!string.IsNullOrWhiteSpace(ErrorMessage))
-    {
-        <div class="alert-error">@ErrorMessage</div>
     }
     else if (!PendingCourses.Any())
     {
@@ -127,6 +128,7 @@ else
 
     private async Task Approve(Guid courseId)
     {
+        ErrorMessage = string.Empty;
         try
         {
             var response = await CreateAuthorizedClient().PostAsync($"api/courses/{courseId}/approve", null);
@@ -160,6 +162,7 @@ else
 
     private async Task Reject(Guid courseId)
     {
+        ErrorMessage = string.Empty;
         if (string.IsNullOrWhiteSpace(RejectionReason))
         {
             ErrorMessage = "Le motif du rejet est obligatoire.";

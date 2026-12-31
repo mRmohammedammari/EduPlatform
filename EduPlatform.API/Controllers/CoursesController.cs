@@ -22,6 +22,7 @@ namespace EduPlatform.API.Controllers
         private readonly ActivityRepository _activityRepo;
         private readonly TestResultRepository _testRepo;
         private readonly EventProducer _eventProducer;
+        private readonly AuditLogService? _audit;
 
         public CoursesController(
             EduDbContext db,
@@ -30,9 +31,11 @@ namespace EduPlatform.API.Controllers
             IConfiguration configuration,
             ActivityRepository activityRepo,
             TestResultRepository testRepo,
-            EventProducer eventProducer)
+            EventProducer eventProducer,
+            AuditLogService? audit = null)
         {
             _db = db;
+            _audit = audit;
             _cache = cache;
             _assetStorage = assetStorage;
             _configuration = configuration;
@@ -298,6 +301,16 @@ namespace EduPlatform.API.Controllers
 
             await _cache.SetAsync(CacheService.CourseStatsKey(), stats, TimeSpan.FromMinutes(10));
             return Ok(stats);
+        }
+
+        private async Task AuditModerationAsync(string action, Guid courseId, string title, string details = "")
+        {
+            if (_audit is null)
+                return;
+            var actorId = Guid.Parse(User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            await _audit.RecordAsync(actorId, action, "Course", courseId.ToString(),
+                string.IsNullOrEmpty(details) ? title : $"{title} - {details}");
         }
 
         [HttpGet("{id:guid}")]
@@ -585,6 +598,7 @@ namespace EduPlatform.API.Controllers
             await _cache.RemoveAsync(CacheService.CourseCategoriesKey());
             await _cache.RemoveAsync(CacheService.CourseStatsKey());
 
+            await AuditModerationAsync("course.approved", id, course.Title);
             return Ok(course);
         }
 
@@ -606,6 +620,7 @@ namespace EduPlatform.API.Controllers
             await _db.SaveChangesAsync();
             await _cache.RemoveAsync(CacheService.CourseKey(id));
 
+            await AuditModerationAsync("course.rejected", id, course.Title, course.RejectionReason ?? string.Empty);
             return Ok(course);
         }
 
@@ -636,6 +651,7 @@ namespace EduPlatform.API.Controllers
             await _cache.RemoveAsync(CacheService.CourseCategoriesKey());
             await _cache.RemoveAsync(CacheService.CourseStatsKey());
 
+            await AuditModerationAsync("course.published", id, course.Title);
             return Ok(course);
         }
 
@@ -659,6 +675,7 @@ namespace EduPlatform.API.Controllers
             await _cache.RemoveAsync(CacheService.CourseCategoriesKey());
             await _cache.RemoveAsync(CacheService.CourseStatsKey());
 
+            await AuditModerationAsync("course.unpublished", id, course.Title);
             return Ok(course);
         }
 
@@ -683,6 +700,7 @@ namespace EduPlatform.API.Controllers
             await _cache.RemoveAsync(CacheService.CourseCategoriesKey());
             await _cache.RemoveAsync(CacheService.CourseStatsKey());
 
+            await AuditModerationAsync("course.archived", id, course.Title);
             return Ok(course);
         }
 
@@ -707,6 +725,7 @@ namespace EduPlatform.API.Controllers
             await _cache.RemoveAsync(CacheService.CourseCategoriesKey());
             await _cache.RemoveAsync(CacheService.CourseStatsKey());
 
+            await AuditModerationAsync("course.restored", id, course.Title);
             return Ok(course);
         }
 
@@ -729,6 +748,7 @@ namespace EduPlatform.API.Controllers
             await _cache.RemoveAsync(CacheService.CourseCategoriesKey());
             await _cache.RemoveAsync(CacheService.CourseStatsKey());
 
+            await AuditModerationAsync("course.deleted", id, course.Title);
             return NoContent();
         }
 

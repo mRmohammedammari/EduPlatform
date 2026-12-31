@@ -18,13 +18,14 @@ else
         <p>Attribuez les rôles nécessaires aux membres de la plateforme.</p>
     </div>
 
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="alert-error">@ErrorMessage</div>
+    }
+
     @if (IsLoading)
     {
         <p>Chargement...</p>
-    }
-    else if (!string.IsNullOrWhiteSpace(ErrorMessage))
-    {
-        <div class="alert-error">@ErrorMessage</div>
     }
     else
     {
@@ -52,13 +53,17 @@ else
                         }
                     </div>
                     <div class="activity-meta">
-                        <select value="@user.Role" aria-label="@( $"Rôle de {user.FirstName} {user.LastName}" )" @onchange="eventArgs => UpdateRole(user.Id, eventArgs.Value?.ToString())">
+                        <select value="@user.Role" disabled="@IsSelf(user.Id)" aria-label="@( $"Rôle de {user.FirstName} {user.LastName}" )" @onchange="eventArgs => UpdateRole(user.Id, eventArgs.Value?.ToString())">
                             <option value="Student">Étudiant</option>
                             <option value="Instructor">Enseignant</option>
                             <option value="Admin">Gestionnaire</option>
                         </select>
                         <small>@user.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</small>
-                        @if (user.IsSuspended)
+                        @if (IsSelf(user.Id))
+                        {
+                            <small>Votre compte</small>
+                        }
+                        else if (user.IsSuspended)
                         {
                             <button class="btn-secondary btn-small" @onclick="() => RequestSuspensionChange(user, false)">Réactiver</button>
                         }
@@ -102,6 +107,10 @@ else
     private string SearchTerm = string.Empty;
     private string RoleFilter = string.Empty;
     private bool IsAdmin => AuthState.IsAuthenticated && AuthState.Role == "Admin";
+
+    // An admin cannot suspend or demote themselves (the API refuses it): do not offer the actions.
+    private bool IsSelf(Guid userId) =>
+        string.Equals(userId.ToString(), AuthState.UserId, StringComparison.OrdinalIgnoreCase);
     private UserDto? PendingUser;
     private bool PendingSuspension;
     private bool IsSuspensionModalOpen;
