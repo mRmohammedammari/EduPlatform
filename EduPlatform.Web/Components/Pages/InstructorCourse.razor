@@ -527,18 +527,14 @@ else
             Course = await client.GetFromJsonAsync<CourseDto>($"api/courses/{CourseId}");
             Questions = await client.GetFromJsonAsync<List<QuestionDto>>(
                 $"api/tests/{CourseId}/manage") ?? new();
-            Analytics = await client.GetFromJsonAsync<AnalyticsDto>(
-                $"api/tests/{CourseId}/analytics");
-            Feedback = await client.GetFromJsonAsync<FeedbackDto>(
-                $"api/reviews/course/{CourseId}/analytics");
-            Students = await client.GetFromJsonAsync<List<StudentDto>>(
-                $"api/courses/{CourseId}/students") ?? new();
-            Resources = await client.GetFromJsonAsync<List<ResourceDto>>(
-                $"api/courses/{CourseId}/resources") ?? new();
-            Prerequisites = await client.GetFromJsonAsync<List<PrerequisiteDto>>(
-                $"api/courses/{CourseId}/prerequisites") ?? new();
-            AvailablePrerequisiteCourses = await client.GetFromJsonAsync<List<CourseOptionDto>>(
-                "api/courses") ?? new();
+            // Only the course and its quiz are essential. A failure on a secondary panel must not
+            // hide the whole management page.
+            Analytics = await TryGetAsync<AnalyticsDto>(client, $"api/tests/{CourseId}/analytics");
+            Feedback = await TryGetAsync<FeedbackDto>(client, $"api/reviews/course/{CourseId}/analytics");
+            Students = await TryGetAsync<List<StudentDto>>(client, $"api/courses/{CourseId}/students") ?? new();
+            Resources = await TryGetAsync<List<ResourceDto>>(client, $"api/courses/{CourseId}/resources") ?? new();
+            Prerequisites = await TryGetAsync<List<PrerequisiteDto>>(client, $"api/courses/{CourseId}/prerequisites") ?? new();
+            AvailablePrerequisiteCourses = await TryGetAsync<List<CourseOptionDto>>(client, "api/courses") ?? new();
         }
         catch
         {
@@ -547,6 +543,18 @@ else
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    private static async Task<T?> TryGetAsync<T>(HttpClient client, string url)
+    {
+        try
+        {
+            return await client.GetFromJsonAsync<T>(url);
+        }
+        catch
+        {
+            return default;
         }
     }
 

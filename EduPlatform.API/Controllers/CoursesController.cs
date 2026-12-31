@@ -860,9 +860,20 @@ namespace EduPlatform.API.Controllers
         public async Task<IActionResult> GetResources(Guid courseId)
         {
             var course = await _db.Courses.AsNoTracking().FirstOrDefaultAsync(item =>
-                item.Id == courseId && item.IsPublished && !item.IsArchived);
+                item.Id == courseId && !item.IsArchived);
             if (course is null)
                 return NotFound();
+
+            // A draft or pending course is only visible to its author and to admins; this lets the
+            // instructor open the management page of a course that is not published yet.
+            if (!course.IsPublished)
+            {
+                var callerId = Guid.Parse(User.FindFirst(
+                    System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+                var isAuthor = User.IsInRole("Instructor") && course.InstructorId == callerId;
+                if (!isAuthor && !User.IsInRole("Admin"))
+                    return NotFound();
+            }
 
             if (!await CanAccessCourseAsync(courseId))
                 return Forbid();
