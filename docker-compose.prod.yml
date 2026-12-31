@@ -38,6 +38,8 @@ services:
     <<: *restart
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      # The demo gateway confirms any payment id: never allow it in production (use Stripe).
+      Payments__AllowDemo: "${PAYMENTS_ALLOW_DEMO:-false}"
 
   web:
     <<: *restart

@@ -23,6 +23,7 @@ namespace EduPlatform.API.Controllers
         private readonly IPaymentGateway _paymentGateway;
         private readonly IHubContext<NotificationsHub> _notificationsHub;
         private readonly NotificationDispatcher _notificationDispatcher;
+        private readonly bool _allowDemoPayments;
 
         public ProgressController(
             ActivityRepository activityRepo,
@@ -30,7 +31,8 @@ namespace EduPlatform.API.Controllers
             EduDbContext db,
             IPaymentGateway paymentGateway,
             IHubContext<NotificationsHub> notificationsHub,
-            NotificationDispatcher notificationDispatcher)
+            NotificationDispatcher notificationDispatcher,
+            IConfiguration? configuration = null)
         {
             _activityRepo = activityRepo;
             _eventProducer = eventProducer;
@@ -38,7 +40,11 @@ namespace EduPlatform.API.Controllers
             _paymentGateway = paymentGateway;
             _notificationsHub = notificationsHub;
             _notificationDispatcher = notificationDispatcher;
+            // The demo gateway "validates" any payment id. Production sets Payments:AllowDemo=false.
+            _allowDemoPayments = configuration?.GetValue("Payments:AllowDemo", true) ?? true;
         }
+
+        private bool DemoPaymentsBlocked => _paymentGateway is DemoPaymentGateway && !_allowDemoPayments;
 
         [HttpGet("enrollments")]
         public async Task<IActionResult> GetEnrollments()
@@ -337,6 +343,10 @@ namespace EduPlatform.API.Controllers
 
             if (expectedAmount > 0)
             {
+                if (DemoPaymentsBlocked)
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                        new { message = "Le paiement en ligne n'est pas encore disponible pour ce cours." });
+
                 var payment = _paymentGateway.CreateCheckoutSession(new PaymentRequest
                 {
                     CourseId = dto.CourseId,
@@ -418,6 +428,10 @@ namespace EduPlatform.API.Controllers
                 return NotFound(new { message = "Session de paiement introuvable." });
             if (enrollment.PaymentStatus == "Completed")
                 return Ok(new { message = "Paiement déjà confirmé." });
+
+            if (DemoPaymentsBlocked)
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { message = "Le paiement en ligne n'est pas disponible." });
 
             var payment = _paymentGateway.ValidatePayment(dto.PaymentId);
             if (!payment.IsSuccess || payment.Status != "Paid")

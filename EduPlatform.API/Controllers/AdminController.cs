@@ -15,11 +15,14 @@ public class AdminController : ControllerBase
 {
     private readonly EduDbContext _db;
     private readonly AuditLogService? _audit;
+    private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache? _accountCache;
 
-    public AdminController(EduDbContext db, AuditLogService? audit = null)
+    public AdminController(EduDbContext db, AuditLogService? audit = null,
+        Microsoft.Extensions.Caching.Memory.IMemoryCache? accountCache = null)
     {
         _db = db;
         _audit = audit;
+        _accountCache = accountCache;
     }
 
     [HttpGet("users")]
@@ -293,6 +296,7 @@ public class AdminController : ControllerBase
         var previousRole = user.Role;
         user.Role = role;
         await _db.SaveChangesAsync();
+        _accountCache?.Remove($"account-state:{id}");
         if (_audit is not null)
             await _audit.RecordAsync(GetUserId(), "user.role.changed", "User", id.ToString(), $"{previousRole} -> {role}");
         return Ok(new { user.Id, user.Role });
@@ -311,6 +315,7 @@ public class AdminController : ControllerBase
 
         user.IsSuspended = true;
         await _db.SaveChangesAsync();
+        _accountCache?.Remove($"account-state:{id}");
         if (_audit is not null)
             await _audit.RecordAsync(GetUserId(), "user.suspended", "User", id.ToString(), user.Email);
         return Ok(new { user.Id, user.IsSuspended });
@@ -325,6 +330,7 @@ public class AdminController : ControllerBase
 
         user.IsSuspended = false;
         await _db.SaveChangesAsync();
+        _accountCache?.Remove($"account-state:{id}");
         if (_audit is not null)
             await _audit.RecordAsync(GetUserId(), "user.reactivated", "User", id.ToString(), user.Email);
         return Ok(new { user.Id, user.IsSuspended });
