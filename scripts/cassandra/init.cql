@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS user_activities (
     metadata map<text, text>,
     PRIMARY KEY ((user_id, course_id), timestamp)
 ) WITH CLUSTERING ORDER BY (timestamp DESC)
-  AND comment = 'Stocke toutes les activités des utilisateurs sur les cours'
+  AND comment = 'Stocke toutes les activitÃ©s des utilisateurs sur les cours'
   AND gc_grace_seconds = 864000
   AND compaction = {
     'class': 'TimeWindowCompactionStrategy',
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS test_results (
     answers map<text, text>,
   PRIMARY KEY (course_id, user_id, taken_at)
 ) WITH CLUSTERING ORDER BY (user_id ASC, taken_at ASC)
-  AND comment = 'Résultats des tests passés par les utilisateurs'
+  AND comment = 'RÃ©sultats des tests passÃ©s par les utilisateurs'
   AND gc_grace_seconds = 864000;
 
 -- Index pour les analyses
@@ -115,19 +115,19 @@ CREATE TABLE IF NOT EXISTS chatbot_sessions (
 -- 6. VERIFICATION
 -- ============================================
 
--- Afficher les tables créées
+-- Afficher les tables crÃ©Ã©es
 DESCRIBE TABLES;
 
--- Afficher les détails de chaque table
+-- Afficher les dÃ©tails de chaque table
 DESCRIBE TABLE user_activities;
 DESCRIBE TABLE test_results;
 DESCRIBE TABLE chat_messages;
 
--- Compter les enregistrements (devrait être 0 après l'init)
+-- Compter les enregistrements (devrait Ãªtre 0 aprÃ¨s l'init)
 SELECT COUNT(*) FROM user_activities;
 SELECT COUNT(*) FROM test_results;
 SELECT COUNT(*) FROM chat_messages;
 
 -- ============================================
--- Script terminé avec succès
+-- Script terminÃ© avec succÃ¨s
 -- ============================================
