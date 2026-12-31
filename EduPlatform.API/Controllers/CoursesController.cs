@@ -304,32 +304,51 @@ namespace EduPlatform.API.Controllers
         public async Task<IActionResult> GetById(Guid id)
         {
             var isPrivilegedViewer = false;
+            var canViewContent = false;
             if (User.Identity?.IsAuthenticated == true)
             {
                 var userId = Guid.Parse(User.FindFirst(
                     System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
                 isPrivilegedViewer = User.IsInRole("Admin") ||
                     await _db.Courses.AnyAsync(c => c.Id == id && c.InstructorId == userId);
+                canViewContent = isPrivilegedViewer || await _db.Enrollments.AnyAsync(e =>
+                    e.UserId == userId && e.CourseId == id && e.PaymentStatus == "Completed");
             }
 
+            Course? course = null;
             if (!isPrivilegedViewer)
-            {
-                var cached = await _cache.GetAsync<Course>(CacheService.CourseKey(id));
-                if (cached != null) return Ok(cached);
-            }
+                course = await _cache.GetAsync<Course>(CacheService.CourseKey(id));
 
-            var course = await _db.Courses
-                .Include(c => c.Modules)
-                .FirstOrDefaultAsync(c => c.Id == id &&
+            if (course == null)
+            {
+                var query = _db.Courses.Include(c => c.Modules).AsQueryable();
+                if (!isPrivilegedViewer)
+                    query = query.AsNoTracking();
+                course = await query.FirstOrDefaultAsync(c => c.Id == id &&
                     ((!c.IsArchived && c.IsPublished) || isPrivilegedViewer));
 
-            if (course == null) return NotFound();
+                if (course == null) return NotFound();
 
-            if (course.IsPublished)
-            {
-                await _cache.SetAsync(CacheService.CourseKey(id), course,
-                    TimeSpan.FromHours(1));
+                if (course.IsPublished)
+                {
+                    await _cache.SetAsync(CacheService.CourseKey(id), course,
+                        TimeSpan.FromHours(1));
+                }
             }
+
+            // The course page lists the programme (titles, durations) to everyone, but the lesson
+            // content itself is only for the author, admins and enrolled learners. The instance is
+            // untracked (or deserialized from the cache), so clearing fields never reaches the database.
+            if (!canViewContent && course.Modules is not null)
+            {
+                foreach (var module in course.Modules)
+                {
+                    module.Description = string.Empty;
+                    module.VideoUrl = string.Empty;
+                    module.SubtitlesUrl = string.Empty;
+                }
+            }
+
             return Ok(course);
         }
 

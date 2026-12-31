@@ -8,6 +8,8 @@ using EduPlatform.Data.SqlServer;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Caching.Memory;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -162,6 +164,37 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
                 return Task.CompletedTask;
             },
+            // A signed token stays valid until it expires, so a suspended or demoted account would keep
+            // its access. Re-check the account state (cached for a few seconds) on every request.
+            OnTokenValidated = async context =>
+            {
+                var idClaim = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var roleClaim = context.Principal?.FindFirst(ClaimTypes.Role)?.Value;
+                if (!Guid.TryParse(idClaim, out var userId))
+                {
+                    context.Fail("Jeton invalide.");
+                    return;
+                }
+
+                var services = context.HttpContext.RequestServices;
+                var memoryCache = services.GetRequiredService<IMemoryCache>();
+                var state = await memoryCache.GetOrCreateAsync($"account-state:{userId}", async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(10);
+                    var db = services.GetRequiredService<EduDbContext>();
+                    var user = await db.Users.AsNoTracking()
+                        .Where(item => item.Id == userId)
+                        .Select(item => new AccountState(item.Role.ToString(), item.IsSuspended))
+                        .FirstOrDefaultAsync();
+                    return user;
+                });
+
+                if (state is null || state.IsSuspended
+                    || !string.Equals(state.Role, roleClaim, StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Fail("Compte suspendu, supprimé ou rôle modifié.");
+                }
+            },
             OnChallenge = async context =>
             {
                 context.HandleResponse();
@@ -196,6 +229,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+builder.Services.AddMemoryCache();
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddScoped<AuditLogService>();
@@ -373,3 +407,5 @@ app.Run();
 public partial class Program
 {
 }
+
+internal sealed record AccountState(string Role, bool IsSuspended);

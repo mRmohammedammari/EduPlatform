@@ -282,24 +282,37 @@ public class AdminController : ControllerBase
         if (!Enum.TryParse<UserRole>(dto.Role, true, out var role))
             return BadRequest(new { message = "Rôle invalide." });
 
+        // An administrator who demotes themselves could leave the platform without any admin.
+        if (id == GetUserId() && role != UserRole.Admin)
+            return BadRequest(new { message = "Vous ne pouvez pas retirer votre propre rôle d'administrateur." });
+
         var user = await _db.Users.FindAsync(id);
         if (user == null)
             return NotFound();
 
+        var previousRole = user.Role;
         user.Role = role;
         await _db.SaveChangesAsync();
+        if (_audit is not null)
+            await _audit.RecordAsync(GetUserId(), "user.role.changed", "User", id.ToString(), $"{previousRole} -> {role}");
         return Ok(new { user.Id, user.Role });
     }
 
     [HttpPut("users/{id:guid}/suspend")]
     public async Task<IActionResult> SuspendUser(Guid id)
     {
+        // Suspending your own account would lock you out of the administration.
+        if (id == GetUserId())
+            return BadRequest(new { message = "Vous ne pouvez pas suspendre votre propre compte." });
+
         var user = await _db.Users.FindAsync(id);
         if (user == null)
             return NotFound();
 
         user.IsSuspended = true;
         await _db.SaveChangesAsync();
+        if (_audit is not null)
+            await _audit.RecordAsync(GetUserId(), "user.suspended", "User", id.ToString(), user.Email);
         return Ok(new { user.Id, user.IsSuspended });
     }
 
@@ -312,6 +325,8 @@ public class AdminController : ControllerBase
 
         user.IsSuspended = false;
         await _db.SaveChangesAsync();
+        if (_audit is not null)
+            await _audit.RecordAsync(GetUserId(), "user.reactivated", "User", id.ToString(), user.Email);
         return Ok(new { user.Id, user.IsSuspended });
     }
 }

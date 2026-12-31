@@ -22,6 +22,11 @@ namespace EduPlatform.API.Controllers
         [HttpPost("message")]
         public async Task<IActionResult> SendMessage([FromBody] ChatRequestDto dto)
         {
+            if (string.IsNullOrWhiteSpace(dto.Message))
+                return BadRequest(new { message = "Le message est vide." });
+            if (dto.Message.Length > 2000)
+                return BadRequest(new { message = "Le message est trop long (2000 caractères maximum)." });
+
             var userId = Guid.Parse(User.FindFirst(
                 System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
 

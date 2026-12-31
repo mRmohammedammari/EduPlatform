@@ -301,6 +301,10 @@ namespace EduPlatform.API.Controllers
             };
             if (expectedAmount < 0)
                 return BadRequest(new { message = "Plan de cours invalide." });
+            // The Free plan only exists for free courses. Nothing limits a Free enrolment to a few
+            // modules, so allowing it on a paid course would hand out the whole course for nothing.
+            if (plan == "Free" && course.Price > 0)
+                return BadRequest(new { message = "Ce cours est payant : choisissez le plan Standard ou Premium." });
             if (Math.Abs(dto.AmountPaid - expectedAmount) > 0.01m)
                 return BadRequest(new { message = "Le montant du plan ne correspond pas au cours." });
 
