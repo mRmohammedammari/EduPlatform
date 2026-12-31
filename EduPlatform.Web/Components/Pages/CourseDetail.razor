@@ -278,7 +278,7 @@
                                         aria-checked="@(ReviewRating == value)"
                                         aria-label="@($"{value} sur 5")"
                                         @onclick="() => ReviewRating = value">
-                                    @(ReviewRating >= value ? "?" : "?")
+                                    @(ReviewRating >= value ? "★" : "☆")
                                 </button>
                             }
                         </div>

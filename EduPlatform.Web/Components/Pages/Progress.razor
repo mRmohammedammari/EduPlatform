@@ -72,7 +72,7 @@ else
                 </div>
                 <div class="dashboard-goal-meta">
                     <span>@Dashboard.ActiveDaysThisWeek jour(s) actif(s) cette semaine</span>
-                    <strong>?? @Dashboard.ActiveDayStreak jour(s) consécutif(s)</strong>
+                    <strong>🔥 @Dashboard.ActiveDayStreak jour(s) consécutif(s)</strong>
                 </div>
             </div>
         }
@@ -146,12 +146,21 @@ else
         new("🎓", "Premier pas", Enrollments.Count >= 1),
         new("📚", "Multi-formations", Enrollments.Count >= 3),
         new("🔥", "En bonne voie", (Summary?.AverageProgress ?? 0) >= 50),
-        new("🝆", "Premier cours terminé", Enrollments.Any(e => e.ProgressPercent >= 100)),
-        new("⭝", "Sans faute", Enrollments.Any() && Enrollments.All(e => e.ProgressPercent >= 100)),
+        new("🏆", "Premier cours terminé", Enrollments.Any(e => e.ProgressPercent >= 100)),
+        new("⭐", "Sans faute", Enrollments.Any() && Enrollments.All(e => e.ProgressPercent >= 100)),
     };
 
     private IEnumerable<BadgeInfo> DisplayBadges => Dashboard?.Badges?.Select(badge =>
-        new BadgeInfo("?", badge.Label, badge.Earned)) ?? Badges;
+        new BadgeInfo(BadgeIcon(badge.Code), badge.Label, badge.Earned)) ?? Badges;
+
+    private static string BadgeIcon(string? code) => code switch
+    {
+        "first-course" => "🎓",
+        "course-complete" => "🏆",
+        "week-streak" => "🔥",
+        "time-invested" => "⏱️",
+        _ => "🏅"
+    };
 
     private void GoToLogin()
     {
@@ -269,6 +278,7 @@ else
 
     private class BadgeDto
     {
+        public string? Code { get; set; }
         public string Label { get; set; } = string.Empty;
         public bool Earned { get; set; }
     }
