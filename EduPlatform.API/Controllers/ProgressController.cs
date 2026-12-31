@@ -98,9 +98,14 @@ namespace EduPlatform.API.Controllers
                 .Where(activity => activity.EventTime.ToUniversalTime().Date >= weekStart)
                 .Sum(activity => activity.DurationSec) / 60;
             const int weeklyGoalMinutes = 300;
-            var completedCourses = await _db.ModuleProgresses
-                .Where(progress => progress.UserId == userId && progress.IsCompleted)
-                .Select(progress => progress.CourseId)
+            // Un cours est termine quand TOUS ses modules sont termines (et qu'il en a au moins un).
+            var completedCourses = await _db.Enrollments
+                .Where(enrollment => enrollment.UserId == userId && enrollment.PaymentStatus == "Completed")
+                .Select(enrollment => enrollment.CourseId)
+                .Where(courseId => _db.Modules.Any(module => module.CourseId == courseId)
+                    && !_db.Modules.Any(module => module.CourseId == courseId
+                        && !_db.ModuleProgresses.Any(progress => progress.UserId == userId
+                            && progress.ModuleId == module.Id && progress.IsCompleted)))
                 .Distinct()
                 .CountAsync();
             var xp = (completedCourses * 100) + (activities.Sum(activity => activity.DurationSec) / 60) + (activeDates.Count * 10);
