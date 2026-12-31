@@ -8,10 +8,7 @@
 
 @if (!IsAdmin)
 {
-    <div class="profile-container">
-        <div class="alert-error">Cette page est réservée aux administrateurs.</div>
-        <button class="btn-primary" @onclick='() => Nav.NavigateTo("/admin")'>Retour à l'administration</button>
-    </div>
+    <p class="muted">Redirection...</p>
 }
 else
 {
@@ -62,6 +59,11 @@ else
         if (!firstRender)
             return;
         await AuthState.InitializeAsync();
+        if (!IsAdmin)
+        {
+            Nav.NavigateTo("/", replace: true);
+            return;
+        }
         if (IsAdmin)
         {
             try
