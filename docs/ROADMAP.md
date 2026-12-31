@@ -2,168 +2,168 @@
 
 ## Vue d'ensemble
 
-Cette roadmap définit les étapes de développement pour transformer EduPlatform en une plateforme d'apprentissage complète et production-ready.
+Cette roadmap dÃ©finit les Ã©tapes de dÃ©veloppement pour transformer EduPlatform en une plateforme d'apprentissage complÃ¨te et production-ready.
 
 > **Etat courant :** cette roadmap historique contient des cases non recalees. Pour l'avancement reel et les priorites actives, consulter [ROADMAP_STATUS.md](ROADMAP_STATUS.md) et [REMAINING_TASKS.md](REMAINING_TASKS.md).
 
 ---
 
-## ?? Phase 1: Fondations et Sécurité (Priorité CRITIQUE)
-**Durée estimée: 2-3 semaines**
+## ?? Phase 1: Fondations et SÃ©curitÃ© (PrioritÃ© CRITIQUE)
+**DurÃ©e estimÃ©e: 2-3 semaines**
 
-### 1.1 Sécurité et Configuration ??
+### 1.1 SÃ©curitÃ© et Configuration ??
 - [ ] **Gestion des secrets**
-  - [ ] Configurer User Secrets pour le développement
+  - [ ] Configurer User Secrets pour le dÃ©veloppement
   - [ ] Configurer Azure Key Vault pour la production
-  - [ ] Retirer toutes les clés en dur de appsettings.json
-  - [ ] Créer un template appsettings.template.json
+  - [ ] Retirer toutes les clÃ©s en dur de appsettings.json
+  - [ ] CrÃ©er un template appsettings.template.json
 
 - [ ] **Variables d'environnement**
-  - [ ] Créer fichier .env.example
+  - [ ] CrÃ©er fichier .env.example
   - [ ] Documenter toutes les variables requises
-  - [ ] Configurer différents profils (Dev, Staging, Prod)
+  - [ ] Configurer diffÃ©rents profils (Dev, Staging, Prod)
 
-- [ ] **.gitignore et sécurité**
-  - [ ] ? Créer .gitignore complet
-  - [ ] Vérifier qu'aucun secret n'est committé
+- [ ] **.gitignore et sÃ©curitÃ©**
+  - [ ] ? CrÃ©er .gitignore complet
+  - [ ] VÃ©rifier qu'aucun secret n'est committÃ©
   - [ ] Configurer pre-commit hooks
 
 ### 1.2 Infrastructure et Scripts
 - [ ] **Cassandra**
-  - [ ] Créer script d'initialisation keyspace
-  - [ ] Créer script de création tables
+  - [ ] CrÃ©er script d'initialisation keyspace
+  - [ ] CrÃ©er script de crÃ©ation tables
   - [ ] Script de seed data pour tests
-  - [ ] Documentation complète
+  - [ ] Documentation complÃ¨te
 
 - [ ] **Kafka**
-  - [ ] Script de création des topics
-  - [ ] Configuration des partitions et réplication
+  - [ ] Script de crÃ©ation des topics
+  - [ ] Configuration des partitions et rÃ©plication
   - [ ] Script de monitoring
 
 - [ ] **SQL Server**
-  - [ ] Scripts de seed data (utilisateurs, cours de démo)
+  - [ ] Scripts de seed data (utilisateurs, cours de dÃ©mo)
   - [ ] Scripts de backup/restore
   - [ ] Documentation des migrations
 
 - [ ] **Docker**
   - [ ] Ajouter API et Web au docker-compose
   - [ ] Configurer les healthchecks
-  - [ ] Script de démarrage complet (init-platform.sh)
+  - [ ] Script de dÃ©marrage complet (init-platform.sh)
 
 ### 1.3 Documentation de base
 - [ ] ? README.md principal
-- [ ] Guide de démarrage rapide
+- [ ] Guide de dÃ©marrage rapide
 - [ ] Guide de contribution
-- [ ] Architecture technique détaillée
+- [ ] Architecture technique dÃ©taillÃ©e
 
 ---
 
-## ?? Phase 2: Authentification Client Blazor (Priorité HAUTE)
-**Durée estimée: 1 semaine**
+## ?? Phase 2: Authentification Client Blazor (PrioritÃ© HAUTE)
+**DurÃ©e estimÃ©e: 1 semaine**
 
-### 2.1 Système d'authentification
+### 2.1 SystÃ¨me d'authentification
 - [ ] **AuthenticationStateProvider**
-  - [ ] Créer CustomAuthStateProvider
+  - [ ] CrÃ©er CustomAuthStateProvider
   - [ ] Gestion du token JWT dans localStorage
-  - [ ] Rafraîchissement automatique du token
+  - [ ] RafraÃ®chissement automatique du token
   - [ ] Gestion de l'expiration
 
 - [ ] **Services d'authentification**
-  - [ ] AuthService côté Blazor
+  - [ ] AuthService cÃ´tÃ© Blazor
   - [ ] Intercepteur HTTP pour ajouter JWT
   - [ ] Gestion des erreurs 401/403
 
 - [ ] **Protection des routes**
   - [ ] Composant AuthorizeRouteView
   - [ ] Redirections automatiques
-  - [ ] Gestion des rôles (Student, Instructor, Admin)
+  - [ ] Gestion des rÃ´les (Student, Instructor, Admin)
 
 ### 2.2 Interface utilisateur
-- [ ] Page de déconnexion
+- [ ] Page de dÃ©connexion
 - [ ] Affichage profil utilisateur dans NavMenu
 - [ ] Persistance de la session
 - [ ] "Se souvenir de moi"
 
 ---
 
-## ?? Phase 3: Complétion Interface Web (Priorité HAUTE)
-**Durée estimée: 2-3 semaines**
+## ?? Phase 3: ComplÃ©tion Interface Web (PrioritÃ© HAUTE)
+**DurÃ©e estimÃ©e: 2-3 semaines**
 
 ### 3.1 Navigation et Layout
-- [ ] **Mise à jour NavMenu**
-  - [ ] Retirer pages par défaut (Counter, Weather)
+- [ ] **Mise Ã  jour NavMenu**
+  - [ ] Retirer pages par dÃ©faut (Counter, Weather)
   - [ ] Ajouter liens Cours, Profil, Chat, Tests
-  - [ ] Menu différencié par rôle (Student/Instructor/Admin)
-  - [ ] Indicateur utilisateur connecté
+  - [ ] Menu diffÃ©renciÃ© par rÃ´le (Student/Instructor/Admin)
+  - [ ] Indicateur utilisateur connectÃ©
 
-### 3.2 Pages Étudiants
+### 3.2 Pages Ã‰tudiants
 - [ ] **Page Profil**
   - [ ] Affichage informations personnelles
-  - [ ] Édition du profil
+  - [ ] Ã‰dition du profil
   - [ ] Historique des cours suivis
   - [ ] Statistiques personnelles
 
 - [ ] **Page Progression**
   - [ ] Graphiques de progression par cours
-  - [ ] Temps passé sur chaque module
+  - [ ] Temps passÃ© sur chaque module
   - [ ] Badges et achievements
   - [ ] Historique des tests
 
 - [ ] **Page Tests/QCM**
   - [ ] Liste des tests disponibles
   - [ ] Interface de passage de test
-  - [ ] Affichage des résultats
-  - [ ] Révision des réponses
+  - [ ] Affichage des rÃ©sultats
+  - [ ] RÃ©vision des rÃ©ponses
 
 - [ ] **Page Chat IA**
-  - [ ] Interface de chat complète
+  - [ ] Interface de chat complÃ¨te
   - [ ] Historique des conversations
   - [ ] Sessions par cours
   - [ ] Suggestions de questions
 
 - [ ] **Page Recommandations**
-  - [ ] Affichage cours recommandés
+  - [ ] Affichage cours recommandÃ©s
   - [ ] Explication des recommandations
   - [ ] Filtres et tri
 
 ### 3.3 Pages Instructeurs
 - [ ] **Dashboard Instructeur**
-  - [ ] Vue d'ensemble des cours créés
+  - [ ] Vue d'ensemble des cours crÃ©Ã©s
   - [ ] Statistiques d'inscription
-  - [ ] Feedback des étudiants
-  - [ ] Analytics avancées
+  - [ ] Feedback des Ã©tudiants
+  - [ ] Analytics avancÃ©es
 
-- [ ] **Création/Édition de Cours**
-  - [ ] Formulaire complet de création
+- [ ] **CrÃ©ation/Ã‰dition de Cours**
+  - [ ] Formulaire complet de crÃ©ation
   - [ ] Upload de thumbnail
   - [ ] Gestion des modules
-  - [ ] Création de tests
-  - [ ] Prévisualisation
+  - [ ] CrÃ©ation de tests
+  - [ ] PrÃ©visualisation
 
-- [ ] **Gestion des Étudiants**
+- [ ] **Gestion des Ã‰tudiants**
   - [ ] Liste des inscrits
-  - [ ] Progression par étudiant
-  - [ ] Communication avec étudiants
+  - [ ] Progression par Ã©tudiant
+  - [ ] Communication avec Ã©tudiants
 
 ### 3.4 Pages Administrateur
 - [ ] **Dashboard Admin**
-  - [ ] Métriques plateforme globales
+  - [ ] MÃ©triques plateforme globales
   - [ ] Utilisateurs actifs
   - [ ] Revenus (si applicable)
-  - [ ] Alertes système
+  - [ ] Alertes systÃ¨me
 
 - [ ] **Gestion Utilisateurs**
-  - [ ] Liste complète utilisateurs
-  - [ ] Modification des rôles
+  - [ ] Liste complÃ¨te utilisateurs
+  - [ ] Modification des rÃ´les
   - [ ] Suspension/activation comptes
   - [ ] Recherche et filtres
 
 - [ ] **Gestion Cours**
   - [ ] Approbation des cours
-  - [ ] Modération du contenu
-  - [ ] Catégories et tags
+  - [ ] ModÃ©ration du contenu
+  - [ ] CatÃ©gories et tags
 
-### 3.5 Composants Réutilisables
+### 3.5 Composants RÃ©utilisables
 - [ ] **Composants UI**
   - [ ] CourseCard
   - [ ] Modal/Dialog
@@ -173,40 +173,40 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
   - [ ] SearchBar
   - [ ] Rating/Stars
 
-- [ ] **Gestion des états**
+- [ ] **Gestion des Ã©tats**
   - [ ] Loading states uniformes
   - [ ] Error boundaries
-  - [ ] Messages de succès/erreur
+  - [ ] Messages de succÃ¨s/erreur
   - [ ] Confirmations d'actions
 
 ---
 
-## ?? Phase 4: Fonctionnalités Avancées (Priorité MOYENNE)
-**Durée estimée: 3-4 semaines**
+## ?? Phase 4: FonctionnalitÃ©s AvancÃ©es (PrioritÃ© MOYENNE)
+**DurÃ©e estimÃ©e: 3-4 semaines**
 
-### 4.1 Upload et Médias
+### 4.1 Upload et MÃ©dias
 - [ ] **Service de stockage**
   - [ ] Configuration Azure Blob Storage / AWS S3
   - [ ] Service d'upload de fichiers
   - [ ] Validation des types de fichiers
   - [ ] Limitation de taille
 
-- [ ] **Upload de vidéos**
+- [ ] **Upload de vidÃ©os**
   - [ ] Interface d'upload avec progress bar
-  - [ ] Traitement vidéo (compression, formats)
-  - [ ] Génération de thumbnails
-  - [ ] Player vidéo personnalisé
+  - [ ] Traitement vidÃ©o (compression, formats)
+  - [ ] GÃ©nÃ©ration de thumbnails
+  - [ ] Player vidÃ©o personnalisÃ©
 
 - [ ] **Documents et ressources**
   - [ ] Upload de PDF, documents
-  - [ ] Bibliothèque de ressources par cours
-  - [ ] Téléchargement sécurisé
+  - [ ] BibliothÃ¨que de ressources par cours
+  - [ ] TÃ©lÃ©chargement sÃ©curisÃ©
 
-### 4.2 Système de Notifications
+### 4.2 SystÃ¨me de Notifications
 - [ ] **Backend**
   - [ ] Table Notifications
   - [ ] Service de notifications
-  - [ ] SignalR Hub pour temps réel
+  - [ ] SignalR Hub pour temps rÃ©el
   - [ ] Templates de notifications
 
 - [ ] **Frontend**
@@ -214,47 +214,47 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
   - [ ] Badge de compteur
   - [ ] Liste des notifications
   - [ ] Marquage lu/non-lu
-  - [ ] Préférences de notifications
+  - [ ] PrÃ©fÃ©rences de notifications
 
 - [ ] **Types de notifications**
   - [ ] Nouveau cours disponible
-  - [ ] Test corrigé
+  - [ ] Test corrigÃ©
   - [ ] Message instructeur
-  - [ ] Rappels (cours non terminés)
+  - [ ] Rappels (cours non terminÃ©s)
 
 ### 4.3 Certificats
-- [ ] **Génération de certificats**
-  - [ ] Création de template PDF
-  - [ ] Service de génération
-  - [ ] Validation de complétion
-  - [ ] Stockage sécurisé
+- [ ] **GÃ©nÃ©ration de certificats**
+  - [ ] CrÃ©ation de template PDF
+  - [ ] Service de gÃ©nÃ©ration
+  - [ ] Validation de complÃ©tion
+  - [ ] Stockage sÃ©curisÃ©
 
 - [ ] **Interface certificats**
   - [ ] Page "Mes certificats"
-  - [ ] Téléchargement PDF
-  - [ ] Partage sur réseaux sociaux
-  - [ ] Vérification authenticité (QR code)
+  - [ ] TÃ©lÃ©chargement PDF
+  - [ ] Partage sur rÃ©seaux sociaux
+  - [ ] VÃ©rification authenticitÃ© (QR code)
 
-### 4.4 Système d'évaluation
+### 4.4 SystÃ¨me d'Ã©valuation
 - [ ] **Feedback sur les cours**
-  - [ ] Notes étoiles (1-5)
+  - [ ] Notes Ã©toiles (1-5)
   - [ ] Commentaires texte
-  - [ ] Modération des avis
+  - [ ] ModÃ©ration des avis
   - [ ] Affichage moyenne et distribution
 
 - [ ] **Analytics des feedbacks**
   - [ ] Dashboard pour instructeurs
-  - [ ] Identification points d'amélioration
+  - [ ] Identification points d'amÃ©lioration
   - [ ] Suggestions automatiques
 
 ---
 
-## ?? Phase 5: Tests et Qualité (Priorité HAUTE)
-**Durée estimée: 2-3 semaines**
+## ?? Phase 5: Tests et QualitÃ© (PrioritÃ© HAUTE)
+**DurÃ©e estimÃ©e: 2-3 semaines**
 
 ### 5.1 Tests Unitaires
 - [ ] **Projet de tests**
-  - [ ] Créer EduPlatform.Tests.Unit
+  - [ ] CrÃ©er EduPlatform.Tests.Unit
   - [ ] Configuration xUnit/NUnit
   - [ ] Moq pour les mocks
   - [ ] FluentAssertions
@@ -280,11 +280,11 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
   - [ ] Objectif: 80%+ couverture
   - [ ] Rapport de couverture
 
-### 5.2 Tests d'Intégration
+### 5.2 Tests d'IntÃ©gration
 - [ ] **Projet de tests**
-  - [ ] Créer EduPlatform.Tests.Integration
+  - [ ] CrÃ©er EduPlatform.Tests.Integration
   - [ ] WebApplicationFactory
-  - [ ] TestContainers pour dépendances
+  - [ ] TestContainers pour dÃ©pendances
 
 - [ ] **Tests API**
   - [ ] Tests end-to-end des endpoints
@@ -295,23 +295,23 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
 ### 5.3 Tests E2E
 - [ ] **Configuration**
   - [ ] Playwright ou Selenium
-  - [ ] Scénarios utilisateur complets
+  - [ ] ScÃ©narios utilisateur complets
 
-- [ ] **Scénarios critiques**
+- [ ] **ScÃ©narios critiques**
   - [ ] Inscription ? Login ? Navigation
-  - [ ] Inscription à un cours
+  - [ ] Inscription Ã  un cours
   - [ ] Passage d'un test
   - [ ] Chat avec le bot
 
 ---
 
-## ?? Phase 6: DevOps et Déploiement (Priorité MOYENNE)
-**Durée estimée: 2 semaines**
+## ?? Phase 6: DevOps et DÃ©ploiement (PrioritÃ© MOYENNE)
+**DurÃ©e estimÃ©e: 2 semaines**
 
 ### 6.1 CI/CD Pipeline
 - [ ] **GitHub Actions**
   - [ ] Workflow build & test
-  - [ ] Workflow déploiement
+  - [ ] Workflow dÃ©ploiement
   - [ ] Gestion des environnements
   - [ ] Secrets management
 
@@ -319,7 +319,7 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
   - [ ] Linting C#
   - [ ] Tests obligatoires
   - [ ] Couverture de code minimale
-  - [ ] Analyse de sécurité
+  - [ ] Analyse de sÃ©curitÃ©
 
 ### 6.2 Containerisation
 - [ ] **Dockerfiles**
@@ -332,34 +332,34 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
   - [ ] Configuration Kubernetes (optionnel)
   - [ ] Helm charts (optionnel)
 
-### 6.3 Déploiement
+### 6.3 DÃ©ploiement
 - [ ] **Configuration Cloud**
   - [ ] Azure App Service / AWS ECS
-  - [ ] Base de données managée
+  - [ ] Base de donnÃ©es managÃ©e
   - [ ] Cassandra/Kafka dans le cloud
   - [ ] CDN pour assets statiques
 
 - [ ] **Monitoring**
   - [ ] Application Insights / CloudWatch
   - [ ] Alertes automatiques
-  - [ ] Logs centralisés
+  - [ ] Logs centralisÃ©s
 
 ---
 
-## ?? Phase 7: Monitoring et Observabilité (Priorité MOYENNE)
-**Durée estimée: 1-2 semaines**
+## ?? Phase 7: Monitoring et ObservabilitÃ© (PrioritÃ© MOYENNE)
+**DurÃ©e estimÃ©e: 1-2 semaines**
 
 ### 7.1 Logging
 - [ ] **Serilog**
   - [ ] Configuration Serilog
   - [ ] Structured logging
-  - [ ] Différents sinks (Console, File, Seq)
-  - [ ] Corrélation IDs
+  - [ ] DiffÃ©rents sinks (Console, File, Seq)
+  - [ ] CorrÃ©lation IDs
 
-### 7.2 Métriques
+### 7.2 MÃ©triques
 - [ ] **Prometheus**
-  - [ ] Exposition métriques
-  - [ ] Métriques custom
+  - [ ] Exposition mÃ©triques
+  - [ ] MÃ©triques custom
   - [ ] Grafana dashboards
 
 ### 7.3 Health Checks
@@ -373,23 +373,23 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
 - [ ] **OpenTelemetry**
   - [ ] Distributed tracing
   - [ ] Jaeger/Zipkin
-  - [ ] Visualisation des requêtes
+  - [ ] Visualisation des requÃªtes
 
 ---
 
-## ?? Phase 8: Monétisation (Priorité BASSE - Optionnel)
-**Durée estimée: 3-4 semaines**
+## ?? Phase 8: MonÃ©tisation (PrioritÃ© BASSE - Optionnel)
+**DurÃ©e estimÃ©e: 3-4 semaines**
 
-### 8.1 Système de Paiement
-- [ ] **Intégration Stripe/PayPal**
+### 8.1 SystÃ¨me de Paiement
+- [ ] **IntÃ©gration Stripe/PayPal**
   - [ ] Configuration API
   - [ ] Webhooks
   - [ ] Gestion des abonnements
 
-- [ ] **Modèles de prix**
+- [ ] **ModÃ¨les de prix**
   - [ ] Cours payants
   - [ ] Abonnements mensuels
-  - [ ] Accès premium
+  - [ ] AccÃ¨s premium
 
 ### 8.2 Gestion des Revenus
 - [ ] **Dashboard instructeurs**
@@ -399,44 +399,44 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
 
 ---
 
-## ?? Phase 9: Fonctionnalités Pédagogiques Avancées (Priorité BASSE)
-**Durée estimée: 4-6 semaines**
+## ?? Phase 9: FonctionnalitÃ©s PÃ©dagogiques AvancÃ©es (PrioritÃ© BASSE)
+**DurÃ©e estimÃ©e: 4-6 semaines**
 
 ### 9.1 Gamification
-- [ ] Points d'expérience (XP)
+- [ ] Points d'expÃ©rience (XP)
 - [ ] Niveaux utilisateur
 - [ ] Badges et achievements
 - [ ] Leaderboards
-- [ ] Défis quotidiens/hebdomadaires
+- [ ] DÃ©fis quotidiens/hebdomadaires
 
 ### 9.2 Social Learning
 - [ ] Forums de discussion par cours
-- [ ] Questions/Réponses
-- [ ] Groupes d'étude
-- [ ] Messagerie entre étudiants
+- [ ] Questions/RÃ©ponses
+- [ ] Groupes d'Ã©tude
+- [ ] Messagerie entre Ã©tudiants
 
 ### 9.3 Live Learning
-- [ ] Streaming vidéo en direct
+- [ ] Streaming vidÃ©o en direct
 - [ ] Webinaires
-- [ ] Chat en temps réel
+- [ ] Chat en temps rÃ©el
 - [ ] Q&A sessions
 
 ---
 
-## ?? Phase 10: Optimisations et Performance (Priorité MOYENNE)
-**Durée estimée: 2-3 semaines**
+## ?? Phase 10: Optimisations et Performance (PrioritÃ© MOYENNE)
+**DurÃ©e estimÃ©e: 2-3 semaines**
 
 ### 10.1 Performance Backend
 - [ ] **Optimisations**
   - [ ] Profiling avec BenchmarkDotNet
-  - [ ] Optimisation des requêtes EF Core
-  - [ ] Pagination systématique
-  - [ ] Caching stratégique
+  - [ ] Optimisation des requÃªtes EF Core
+  - [ ] Pagination systÃ©matique
+  - [ ] Caching stratÃ©gique
 
-- [ ] **Scalabilité**
+- [ ] **ScalabilitÃ©**
   - [ ] Load balancing
   - [ ] Horizontal scaling
-  - [ ] Database sharding (si nécessaire)
+  - [ ] Database sharding (si nÃ©cessaire)
 
 ### 10.2 Performance Frontend
 - [ ] **Blazor optimisations**
@@ -451,16 +451,16 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
   - [ ] Lazy loading images
   - [ ] CDN
 
-### 10.3 Rate Limiting & Sécurité
+### 10.3 Rate Limiting & SÃ©curitÃ©
 - [ ] Rate limiting API
 - [ ] CAPTCHA sur formulaires
 - [ ] Protection DDoS
-- [ ] Audit de sécurité complet
+- [ ] Audit de sÃ©curitÃ© complet
 
 ---
 
-## ?? Phase 11: Mobile (Priorité BASSE - Futur)
-**Durée estimée: 8-12 semaines**
+## ?? Phase 11: Mobile (PrioritÃ© BASSE - Futur)
+**DurÃ©e estimÃ©e: 8-12 semaines**
 
 ### 11.1 Application Mobile
 - [ ] **Choix technologie**
@@ -468,64 +468,64 @@ Cette roadmap définit les étapes de développement pour transformer EduPlatform e
   - [ ] React Native ou
   - [ ] Flutter
 
-- [ ] **Fonctionnalités**
+- [ ] **FonctionnalitÃ©s**
   - [ ] Apprentissage hors-ligne
   - [ ] Notifications push
-  - [ ] Lecture vidéo native
+  - [ ] Lecture vidÃ©o native
   - [ ] Synchronisation automatique
 
 ---
 
-## ?? Métriques de Succès
+## ?? MÃ©triques de SuccÃ¨s
 
 ### KPIs Techniques
 - Couverture de tests: 80%+
-- Temps de réponse API: < 200ms (p95)
+- Temps de rÃ©ponse API: < 200ms (p95)
 - Uptime: 99.9%+
 - Temps de build CI: < 5min
 
 ### KPIs Produit
-- Taux de complétion des cours: > 60%
+- Taux de complÃ©tion des cours: > 60%
 - Satisfaction utilisateurs: 4.5/5+
 - Temps d'onboarding: < 5min
-- Taux de rétention: > 70% à 30 jours
+- Taux de rÃ©tention: > 70% Ã  30 jours
 
 ---
 
-## ?? Priorisation Recommandée
+## ?? Priorisation RecommandÃ©e
 
 ### Sprint 1-2 (URGENT)
-1. Phase 1.1: Sécurité et secrets
+1. Phase 1.1: SÃ©curitÃ© et secrets
 2. Phase 1.2: Scripts infrastructure
 3. Phase 2: Authentification Blazor
 
 ### Sprint 3-4 (IMPORTANT)
 1. Phase 3.1: Navigation
-2. Phase 3.2: Pages étudiants
+2. Phase 3.2: Pages Ã©tudiants
 3. Phase 5.1: Tests unitaires de base
 
 ### Sprint 5-6 (COURT TERME)
 1. Phase 3.3: Pages instructeurs
 2. Phase 3.4: Pages admin
-3. Phase 3.5: Composants réutilisables
+3. Phase 3.5: Composants rÃ©utilisables
 
 ### Sprint 7-10 (MOYEN TERME)
-1. Phase 4: Fonctionnalités avancées
+1. Phase 4: FonctionnalitÃ©s avancÃ©es
 2. Phase 5.2-5.3: Tests complets
 3. Phase 6: DevOps
 
 ### Sprint 11+ (LONG TERME)
 1. Phase 7: Monitoring
-2. Phase 9: Fonctionnalités pédagogiques
+2. Phase 9: FonctionnalitÃ©s pÃ©dagogiques
 3. Phase 10: Optimisations
 
 ---
 
 ## ?? Notes
 
-- Les estimations sont basées sur 1 développeur à temps plein
-- Ajuster en fonction de l'équipe disponible
-- Réévaluer après chaque phase
-- Tests et documentation: parallèles au développement, pas à la fin!
+- Les estimations sont basÃ©es sur 1 dÃ©veloppeur Ã  temps plein
+- Ajuster en fonction de l'Ã©quipe disponible
+- RÃ©Ã©valuer aprÃ¨s chaque phase
+- Tests et documentation: parallÃ¨les au dÃ©veloppement, pas Ã  la fin!
 
-**Dernière mise à jour:** 2026-08-24
+**DerniÃ¨re mise Ã  jour:** 2026-08-24

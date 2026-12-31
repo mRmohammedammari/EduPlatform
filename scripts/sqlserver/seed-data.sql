@@ -3,7 +3,7 @@
 -- ============================================
 -- Version: 1.0
 -- Date: 2026-08-28
--- Description: Données de test pour le développement
+-- Description: DonnÃ©es de test pour le dÃ©veloppement
 
 USE EduPlatformDB;
 GO
@@ -12,7 +12,7 @@ GO
 -- 1. USERS
 -- ============================================
 
--- Vérifier que les utilisateurs n'existent pas déjà
+-- VÃ©rifier que les utilisateurs n'existent pas dÃ©jÃ 
 IF NOT EXISTS (SELECT 1 FROM Users WHERE Email = 'admin@eduplatform.com')
 BEGIN
     INSERT INTO Users (Id, Email, PasswordHash, FirstName, LastName, Role, CreatedAt)
@@ -20,7 +20,7 @@ BEGIN
     (
         '11111111-1111-1111-1111-111111111111',
         'admin@eduplatform.com',
-        -- Password: Admin123! (hashé avec BCrypt)
+        -- Password: Admin123! (hashÃ© avec BCrypt)
         '$2a$12$fsl2GJqfdWHZ3/0QivHoT.zQxmoDGnCC6b.2BRCuy.MmWJpx7Z4b2',
         'Admin',
         'EduPlatform',
@@ -105,7 +105,7 @@ BEGIN
     (
         @Course1Id,
         'Introduction au Big Data',
-        'Découvrez les fondamentaux du Big Data : Hadoop, MapReduce, HDFS et l''écosystème Hadoop. Ce cours vous donnera les compétences nécessaires pour commencer à travailler avec des données massives.',
+        'DÃ©couvrez les fondamentaux du Big Data : Hadoop, MapReduce, HDFS et l''Ã©cosystÃ¨me Hadoop. Ce cours vous donnera les compÃ©tences nÃ©cessaires pour commencer Ã  travailler avec des donnÃ©es massives.',
         'BigData',
         'Debutant',
         360,
@@ -125,7 +125,7 @@ BEGIN
     (
         @Course2Id,
         'Machine Learning avec Python',
-        'Apprenez les algorithmes de Machine Learning et leur implémentation avec Python et scikit-learn. Du preprocessing des données aux modèles de deep learning.',
+        'Apprenez les algorithmes de Machine Learning et leur implÃ©mentation avec Python et scikit-learn. Du preprocessing des donnÃ©es aux modÃ¨les de deep learning.',
         'IA',
         'Intermediaire',
         480,
@@ -137,7 +137,7 @@ BEGIN
     PRINT '? Course "Machine Learning" created';
 END
 
--- Course 3: Développement Web
+-- Course 3: DÃ©veloppement Web
 IF NOT EXISTS (SELECT 1 FROM Courses WHERE Id = @Course3Id)
 BEGIN
     INSERT INTO Courses (Id, Title, Description, Category, Level, DurationMinutes, ThumbnailUrl, InstructorId, CreatedAt, IsPublished)
@@ -145,7 +145,7 @@ BEGIN
     (
         @Course3Id,
         'ASP.NET Core et Blazor',
-        'Créez des applications web modernes avec ASP.NET Core et Blazor. De l''API REST au frontend interactif, tout ce dont vous avez besoin pour devenir développeur full-stack .NET.',
+        'CrÃ©ez des applications web modernes avec ASP.NET Core et Blazor. De l''API REST au frontend interactif, tout ce dont vous avez besoin pour devenir dÃ©veloppeur full-stack .NET.',
         'WebDev',
         'Intermediaire',
         540,
@@ -178,7 +178,7 @@ BEGIN
     (
         NEWID(),
         'Hadoop et HDFS',
-        'Architecture Hadoop et le système de fichiers distribué HDFS',
+        'Architecture Hadoop et le systÃ¨me de fichiers distribuÃ© HDFS',
         'https://www.youtube.com/watch?v=example2',
         60,
         2,
@@ -187,7 +187,7 @@ BEGIN
     (
         NEWID(),
         'MapReduce',
-        'Le modèle de programmation MapReduce pour le traitement distribué',
+        'Le modÃ¨le de programmation MapReduce pour le traitement distribuÃ©',
         'https://www.youtube.com/watch?v=example3',
         75,
         3,
@@ -195,8 +195,8 @@ BEGIN
     ),
     (
         NEWID(),
-        'Écosystème Hadoop',
-        'Hive, Pig, HBase, Spark et autres outils de l''écosystème',
+        'Ã‰cosystÃ¨me Hadoop',
+        'Hive, Pig, HBase, Spark et autres outils de l''Ã©cosystÃ¨me',
         'https://www.youtube.com/watch?v=example4',
         90,
         4,
@@ -213,7 +213,7 @@ BEGIN
     (
         NEWID(),
         'Introduction au Machine Learning',
-        'Les types d''apprentissage : supervisé, non-supervisé, par renforcement',
+        'Les types d''apprentissage : supervisÃ©, non-supervisÃ©, par renforcement',
         'https://www.youtube.com/watch?v=example5',
         60,
         1,
@@ -221,7 +221,7 @@ BEGIN
     ),
     (
         NEWID(),
-        'Preprocessing des données',
+        'Preprocessing des donnÃ©es',
         'Nettoyage, normalisation, feature engineering',
         'https://www.youtube.com/watch?v=example6',
         75,
@@ -230,8 +230,8 @@ BEGIN
     ),
     (
         NEWID(),
-        'Régression linéaire et logistique',
-        'Premiers algorithmes de ML supervisé',
+        'RÃ©gression linÃ©aire et logistique',
+        'Premiers algorithmes de ML supervisÃ©',
         'https://www.youtube.com/watch?v=example7',
         90,
         3,
@@ -290,7 +290,7 @@ BEGIN
     (
         NEWID(),
         'Qu''est-ce que Hadoop ?',
-        'Un framework Big Data,Un langage de programmation,Une base de données,Un système d''exploitation',
+        'Un framework Big Data,Un langage de programmation,Une base de donnÃ©es,Un systÃ¨me d''exploitation',
         'Un framework Big Data',
         1,
         @Course1Id
@@ -313,7 +313,7 @@ BEGIN
     ),
     (
         NEWID(),
-        'Quelle est la réplication par défaut dans HDFS ?',
+        'Quelle est la rÃ©plication par dÃ©faut dans HDFS ?',
         '2,3,4,5',
         '3',
         1,
@@ -321,7 +321,7 @@ BEGIN
     ),
     (
         NEWID(),
-        'Quel outil de l''écosystème Hadoop permet d''écrire des requêtes SQL ?',
+        'Quel outil de l''Ã©cosystÃ¨me Hadoop permet d''Ã©crire des requÃªtes SQL ?',
         'Hive,Pig,HBase,Sqoop',
         'Hive',
         2,

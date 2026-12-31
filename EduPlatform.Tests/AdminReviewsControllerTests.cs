@@ -18,7 +18,7 @@ public class AdminReviewsControllerTests
         {
             ReviewId = fixture.Review.Id,
             ReporterId = fixture.Reporter.Id,
-            Reason = "Motif de modération"
+            Reason = "Motif de modÃ©ration"
         });
         await db.SaveChangesAsync();
         var controller = new AdminController(db);
@@ -39,7 +39,7 @@ public class AdminReviewsControllerTests
         {
             ReviewId = fixture.Review.Id,
             ReporterId = fixture.Reporter.Id,
-            Reason = "Motif de modération"
+            Reason = "Motif de modÃ©ration"
         });
         await db.SaveChangesAsync();
         var controller = new AdminController(db);
@@ -64,7 +64,7 @@ public class AdminReviewsControllerTests
 
     private static (CourseReview Review, User Reporter) SeedReview(EduDbContext db)
     {
-        var course = new Course { Title = "Cours de modération" };
+        var course = new Course { Title = "Cours de modÃ©ration" };
         var author = new User { Email = "author@example.com", FirstName = "Auteur" };
         var reporter = new User { Email = "reporter@example.com", FirstName = "Rapporteur" };
         var review = new CourseReview
@@ -72,7 +72,7 @@ public class AdminReviewsControllerTests
             Course = course,
             User = author,
             Rating = 4,
-            Comment = "Avis à conserver"
+            Comment = "Avis Ã  conserver"
         };
         db.Courses.Add(course);
         db.Users.AddRange(author, reporter);

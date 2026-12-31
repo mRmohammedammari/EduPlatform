@@ -1,20 +1,20 @@
-# ?? Guide de Dépannage - EduPlatform
+# ?? Guide de DÃ©pannage - EduPlatform
 
-## ?? Table des Matières
+## ?? Table des MatiÃ¨res
 
-1. [Problèmes de Démarrage](#problèmes-de-démarrage)
-2. [Problèmes Docker](#problèmes-docker)
-3. [Problèmes Kafka](#problèmes-kafka)
-4. [Problèmes Cassandra](#problèmes-cassandra)
-5. [Problèmes SQL Server](#problèmes-sql-server)
-6. [Problèmes API](#problèmes-api)
-7. [Problèmes Frontend](#problèmes-frontend)
+1. [ProblÃ¨mes de DÃ©marrage](#problÃ¨mes-de-dÃ©marrage)
+2. [ProblÃ¨mes Docker](#problÃ¨mes-docker)
+3. [ProblÃ¨mes Kafka](#problÃ¨mes-kafka)
+4. [ProblÃ¨mes Cassandra](#problÃ¨mes-cassandra)
+5. [ProblÃ¨mes SQL Server](#problÃ¨mes-sql-server)
+6. [ProblÃ¨mes API](#problÃ¨mes-api)
+7. [ProblÃ¨mes Frontend](#problÃ¨mes-frontend)
 
 ---
 
-## ?? Problèmes de Démarrage
+## ?? ProblÃ¨mes de DÃ©marrage
 
-### Port 5053 Déjà Utilisé
+### Port 5053 DÃ©jÃ  UtilisÃ©
 
 **Erreur** :
 ```
@@ -30,7 +30,7 @@ netstat -ano | findstr :5053
 
 **Solution** :
 ```powershell
-# Tuer le processus (remplacer <PID> par le numéro trouvé)
+# Tuer le processus (remplacer <PID> par le numÃ©ro trouvÃ©)
 taskkill /PID <PID> /F
 
 # OU changer le port dans launchSettings.json
@@ -39,7 +39,7 @@ taskkill /PID <PID> /F
 
 ---
 
-### Port 7194 (HTTPS) Déjà Utilisé
+### Port 7194 (HTTPS) DÃ©jÃ  UtilisÃ©
 
 **Diagnostic** :
 ```powershell
@@ -57,7 +57,7 @@ dotnet run --launch-profile http
 
 ---
 
-### Processus API Bloqué
+### Processus API BloquÃ©
 
 **Erreur** :
 ```
@@ -77,9 +77,9 @@ dotnet build
 
 ---
 
-## ?? Problèmes Docker
+## ?? ProblÃ¨mes Docker
 
-### Docker Services Non Démarrés
+### Docker Services Non DÃ©marrÃ©s
 
 **Erreur** :
 ```
@@ -88,10 +88,10 @@ Error response from daemon: No such container: kafka_edu
 
 **Diagnostic** :
 ```powershell
-# Vérifier les conteneurs actifs
+# VÃ©rifier les conteneurs actifs
 docker ps
 
-# Vérifier tous les conteneurs (y compris arrêtés)
+# VÃ©rifier tous les conteneurs (y compris arrÃªtÃ©s)
 docker ps -a
 ```
 
@@ -99,19 +99,19 @@ docker ps -a
 ```powershell
 cd C:\Projects\EduPlatform
 
-# Démarrer tous les services
+# DÃ©marrer tous les services
 docker compose up -d
 
-# Vérifier les logs
+# VÃ©rifier les logs
 docker compose logs -f
 
-# Redémarrer un service spécifique
+# RedÃ©marrer un service spÃ©cifique
 docker compose restart kafka
 ```
 
 ---
 
-### Docker Compose Version Obsolète
+### Docker Compose Version ObsolÃ¨te
 
 **Warning** :
 ```
@@ -122,30 +122,30 @@ the attribute `version` is obsolete, it will be ignored
 
 ---
 
-### Conteneur Kafka Arrêté
+### Conteneur Kafka ArrÃªtÃ©
 
 **Diagnostic** :
 ```powershell
 docker logs kafka_edu --tail 50
 ```
 
-Si vous voyez `[KafkaServer id=1] shut down completed`, Kafka s'est arrêté.
+Si vous voyez `[KafkaServer id=1] shut down completed`, Kafka s'est arrÃªtÃ©.
 
 **Solution** :
 ```powershell
-# Redémarrer Kafka et Zookeeper
+# RedÃ©marrer Kafka et Zookeeper
 docker compose restart kafka zookeeper
 
-# Attendre 30 secondes que Kafka soit prêt
+# Attendre 30 secondes que Kafka soit prÃªt
 Start-Sleep -Seconds 30
 
-# Vérifier que Kafka répond
+# VÃ©rifier que Kafka rÃ©pond
 docker exec kafka_edu kafka-topics --bootstrap-server localhost:9092 --list
 ```
 
 ---
 
-## ?? Problèmes Kafka
+## ?? ProblÃ¨mes Kafka
 
 ### Topics Manquants
 
@@ -163,7 +163,7 @@ docker exec kafka_edu kafka-topics --bootstrap-server localhost:9092 --list
 
 **Solution** :
 ```powershell
-# Créer les topics avec le script fourni
+# CrÃ©er les topics avec le script fourni
 cd C:\Projects\EduPlatform
 .\scripts\kafka\init-topics.ps1
 ```
@@ -185,23 +185,23 @@ Consumer group session timed out (in join-state steady) after 171690 ms
 %3|FAIL|rdkafka#consumer-1| localhost:9092/bootstrap: Connect to ipv4#127.0.0.1:9092 failed
 ```
 
-**Cause** : Le consumer Kafka démarre avant que Kafka soit complètement prêt.
+**Cause** : Le consumer Kafka dÃ©marre avant que Kafka soit complÃ¨tement prÃªt.
 
-**Solution Temporaire** : Le consumer a été désactivé dans `Program.cs` :
+**Solution Temporaire** : Le consumer a Ã©tÃ© dÃ©sactivÃ© dans `Program.cs` :
 
 ```csharp
-// Temporairement désactivé - problème de timeout Kafka consumer
+// Temporairement dÃ©sactivÃ© - problÃ¨me de timeout Kafka consumer
 //builder.Services.AddHostedService<EduPlatform.BigData.Kafka.ActivityConsumer>();
 ```
 
-**Solution Permanente** (À implémenter) :
+**Solution Permanente** (Ã€ implÃ©menter) :
 
 Modifier `EduPlatform.BigData/Kafka/EventConsumer.cs` :
 
 ```csharp
 protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 {
-    // Attendre que Kafka soit prêt
+    // Attendre que Kafka soit prÃªt
     await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
     
     var maxRetries = 5;
@@ -212,12 +212,12 @@ protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         try
         {
             _consumer.Subscribe("user-activity-events");
-            _logger.LogInformation("[Kafka] Consumer démarré...");
+            _logger.LogInformation("[Kafka] Consumer dÃ©marrÃ©...");
             break;
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "[Kafka] Tentative {Retry}/{Max} échouée", i + 1, maxRetries);
+            _logger.LogWarning(ex, "[Kafka] Tentative {Retry}/{Max} Ã©chouÃ©e", i + 1, maxRetries);
             if (i == maxRetries - 1) throw;
             await Task.Delay(retryDelay, stoppingToken);
         }
@@ -229,7 +229,7 @@ protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 
 ---
 
-### Connexion Kafka Refusée
+### Connexion Kafka RefusÃ©e
 
 **Erreur** :
 ```
@@ -238,31 +238,31 @@ localhost:9092/bootstrap: Connect to ipv4#127.0.0.1:9092 failed: Unknown error
 
 **Diagnostic** :
 ```powershell
-# Vérifier que Kafka écoute sur le port 9092
+# VÃ©rifier que Kafka Ã©coute sur le port 9092
 netstat -ano | findstr :9092
 
-# Vérifier les logs Kafka
+# VÃ©rifier les logs Kafka
 docker logs kafka_edu --tail 100
 ```
 
 **Solution** :
 ```powershell
-# Redémarrer Kafka et Zookeeper dans l'ordre
+# RedÃ©marrer Kafka et Zookeeper dans l'ordre
 docker compose stop kafka zookeeper
 docker compose start zookeeper
 Start-Sleep -Seconds 10
 docker compose start kafka
 Start-Sleep -Seconds 30
 
-# Vérifier que Kafka fonctionne
+# VÃ©rifier que Kafka fonctionne
 docker exec kafka_edu kafka-broker-api-versions --bootstrap-server localhost:9092
 ```
 
 ---
 
-## ??? Problèmes Cassandra
+## ??? ProblÃ¨mes Cassandra
 
-### Connexion Cassandra Échouée
+### Connexion Cassandra Ã‰chouÃ©e
 
 **Erreur** :
 ```
@@ -271,10 +271,10 @@ Cassandra.NoHostAvailableException: All host tried for query failed
 
 **Diagnostic** :
 ```powershell
-# Vérifier que Cassandra est démarré
+# VÃ©rifier que Cassandra est dÃ©marrÃ©
 docker ps | findstr cassandra
 
-# Vérifier les logs
+# VÃ©rifier les logs
 docker logs cassandra_edu --tail 50
 
 # Tester la connexion
@@ -283,13 +283,13 @@ docker exec cassandra_edu cqlsh -e "SELECT cluster_name FROM system.local;"
 
 **Solution** :
 ```powershell
-# Redémarrer Cassandra
+# RedÃ©marrer Cassandra
 docker compose restart cassandra
 
-# Attendre que Cassandra soit prêt (peut prendre 1-2 minutes)
+# Attendre que Cassandra soit prÃªt (peut prendre 1-2 minutes)
 Start-Sleep -Seconds 60
 
-# Vérifier le statut
+# VÃ©rifier le statut
 docker exec cassandra_edu nodetool status
 ```
 
@@ -313,7 +313,7 @@ docker exec cassandra_edu cqlsh -e "DESCRIBE KEYSPACES;"
 # Initialiser Cassandra avec le script
 docker exec -i cassandra_edu cqlsh < C:\Projects\EduPlatform\scripts\cassandra\init.cql
 
-# Vérifier les tables créées
+# VÃ©rifier les tables crÃ©Ã©es
 docker exec cassandra_edu cqlsh -e "USE edu_platform; DESCRIBE TABLES;"
 ```
 
@@ -324,7 +324,7 @@ Tables attendues :
 
 ---
 
-## ??? Problèmes SQL Server
+## ??? ProblÃ¨mes SQL Server
 
 ### SQL Server Non Accessible
 
@@ -335,7 +335,7 @@ A network-related or instance-specific error occurred while establishing a conne
 
 **Diagnostic** :
 ```powershell
-# Vérifier que SQL Server est démarré
+# VÃ©rifier que SQL Server est dÃ©marrÃ©
 Get-Service -Name MSSQL*
 
 # Tester la connexion
@@ -344,16 +344,16 @@ sqlcmd -S localhost\SQLEXPRESS -Q "SELECT @@VERSION"
 
 **Solution** :
 ```powershell
-# Démarrer SQL Server Express
+# DÃ©marrer SQL Server Express
 net start MSSQL$SQLEXPRESS
 
-# Si SQL Server n'est pas installé, installer SQL Server Express
-# Télécharger depuis : https://www.microsoft.com/sql-server/sql-server-downloads
+# Si SQL Server n'est pas installÃ©, installer SQL Server Express
+# TÃ©lÃ©charger depuis : https://www.microsoft.com/sql-server/sql-server-downloads
 ```
 
 ---
 
-### Base de Données Non Créée
+### Base de DonnÃ©es Non CrÃ©Ã©e
 
 **Erreur** :
 ```
@@ -364,16 +364,16 @@ Cannot open database "EduPlatformDB" requested by the login
 ```powershell
 cd C:\Projects\EduPlatform\EduPlatform.API
 
-# Créer la base de données via Entity Framework
+# CrÃ©er la base de donnÃ©es via Entity Framework
 dotnet ef database update
 
-# Vérifier les migrations
+# VÃ©rifier les migrations
 dotnet ef migrations list
 ```
 
 ---
 
-### Migrations Entity Framework Échouées
+### Migrations Entity Framework Ã‰chouÃ©es
 
 **Erreur** :
 ```
@@ -385,20 +385,20 @@ dotnet ef : The term 'dotnet ef' is not recognized
 # Installer l'outil EF Core
 dotnet tool install --global dotnet-ef
 
-# OU mettre à jour
+# OU mettre Ã  jour
 dotnet tool update --global dotnet-ef
 
-# Réessayer
+# RÃ©essayer
 dotnet ef database update
 ```
 
 ---
 
-## ?? Problèmes API
+## ?? ProblÃ¨mes API
 
-### API Ne Démarre Pas
+### API Ne DÃ©marre Pas
 
-**Erreur Générique** :
+**Erreur GÃ©nÃ©rique** :
 ```
 Hosting failed to start
 ```
@@ -407,13 +407,13 @@ Hosting failed to start
 ```powershell
 cd C:\Projects\EduPlatform\EduPlatform.API
 
-# Voir les erreurs détaillées
+# Voir les erreurs dÃ©taillÃ©es
 $env:ASPNETCORE_ENVIRONMENT="Development"
 dotnet run --verbosity detailed
 ```
 
 **Checklist** :
-1. ? Docker services démarrés (`docker ps`)
+1. ? Docker services dÃ©marrÃ©s (`docker ps`)
 2. ? Ports libres (5053, 7194)
 3. ? SQL Server accessible
 4. ? Cassandra accessible
@@ -466,21 +466,21 @@ Invoke-RestMethod -Uri "http://localhost:5053/api/courses" -Headers $headers
 
 **Solution** :
 ```powershell
-# Vérifier que Swagger est activé dans Program.cs
-# Les lignes suivantes doivent être présentes :
+# VÃ©rifier que Swagger est activÃ© dans Program.cs
+# Les lignes suivantes doivent Ãªtre prÃ©sentes :
 
 # app.UseSwagger();
 # app.UseSwaggerUI();
 
-# Accéder à l'URL complète
+# AccÃ©der Ã  l'URL complÃ¨te
 Start-Process "http://localhost:5053/swagger/index.html"
 ```
 
 ---
 
-## ?? Problèmes Frontend
+## ?? ProblÃ¨mes Frontend
 
-### Frontend Blazor Ne Démarre Pas
+### Frontend Blazor Ne DÃ©marre Pas
 
 **Diagnostic** :
 ```powershell
@@ -490,13 +490,13 @@ dotnet run
 
 **Erreurs Courantes** :
 
-1. **Port 7286 déjà utilisé** :
+1. **Port 7286 dÃ©jÃ  utilisÃ©** :
 ```powershell
 netstat -ano | findstr :7286
 taskkill /PID <PID> /F
 ```
 
-2. **Dépendances manquantes** :
+2. **DÃ©pendances manquantes** :
 ```powershell
 dotnet restore
 dotnet build
@@ -511,7 +511,7 @@ dotnet build
 Access to fetch at 'http://localhost:5053/api/courses' from origin 'https://localhost:7286' has been blocked by CORS policy
 ```
 
-**Vérification** : Dans `EduPlatform.API/Program.cs`, vérifier :
+**VÃ©rification** : Dans `EduPlatform.API/Program.cs`, vÃ©rifier :
 
 ```csharp
 builder.Services.AddCors(options =>
@@ -537,7 +537,7 @@ app.UseCors("AllowBlazor");
 
 ## ?? Commandes de Diagnostic Utiles
 
-### Vérifier Tous les Services
+### VÃ©rifier Tous les Services
 
 ```powershell
 # Docker
@@ -561,7 +561,7 @@ Get-Process -Name "EduPlatform.*"
 
 ---
 
-### Vérifier Kafka Complet
+### VÃ©rifier Kafka Complet
 
 ```powershell
 # Status du conteneur
@@ -579,7 +579,7 @@ docker logs kafka_edu --tail 100
 
 ---
 
-### Vérifier Cassandra Complet
+### VÃ©rifier Cassandra Complet
 
 ```powershell
 # Status
@@ -597,16 +597,16 @@ docker exec cassandra_edu cqlsh -e "USE edu_platform; SELECT COUNT(*) FROM user_
 
 ---
 
-## ?? Réinitialisation Complète
+## ?? RÃ©initialisation ComplÃ¨te
 
-Si rien ne fonctionne, réinitialiser complètement :
+Si rien ne fonctionne, rÃ©initialiser complÃ¨tement :
 
 ```powershell
-# 1. Arrêter tous les processus .NET
+# 1. ArrÃªter tous les processus .NET
 Get-Process -Name "EduPlatform.*" -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-Process -Name "dotnet" -ErrorAction SilentlyContinue | Stop-Process -Force
 
-# 2. Arrêter et supprimer tous les conteneurs Docker
+# 2. ArrÃªter et supprimer tous les conteneurs Docker
 cd C:\Projects\EduPlatform
 docker compose down -v
 
@@ -615,14 +615,14 @@ dotnet clean
 Remove-Item -Recurse -Force ".\EduPlatform.API\bin", ".\EduPlatform.API\obj" -ErrorAction SilentlyContinue
 Remove-Item -Recurse -Force ".\EduPlatform.Web\bin", ".\EduPlatform.Web\obj" -ErrorAction SilentlyContinue
 
-# 4. Redémarrer l'infrastructure
+# 4. RedÃ©marrer l'infrastructure
 docker compose up -d
 Start-Sleep -Seconds 60
 
 # 5. Initialiser Cassandra
 docker exec -i cassandra_edu cqlsh < .\scripts\cassandra\init.cql
 
-# 6. Créer les topics Kafka
+# 6. CrÃ©er les topics Kafka
 .\scripts\kafka\init-topics.ps1
 
 # 7. Rebuild et lancer l'API
@@ -634,14 +634,14 @@ dotnet run
 
 ---
 
-## ?? Support Supplémentaire
+## ?? Support SupplÃ©mentaire
 
-Si le problème persiste :
+Si le problÃ¨me persiste :
 
-1. Consulter la [documentation complète](docs/)
-2. Vérifier les logs détaillés : `docker compose logs -f`
-3. Créer un issue sur GitHub avec :
-   - Description du problème
+1. Consulter la [documentation complÃ¨te](docs/)
+2. VÃ©rifier les logs dÃ©taillÃ©s : `docker compose logs -f`
+3. CrÃ©er un issue sur GitHub avec :
+   - Description du problÃ¨me
    - Messages d'erreur complets
    - Sortie de `docker ps`
    - Sortie de `dotnet --info`
@@ -649,4 +649,4 @@ Si le problème persiste :
 
 ---
 
-**Dernière mise à jour** : 2026-08-28
+**DerniÃ¨re mise Ã  jour** : 2026-08-28

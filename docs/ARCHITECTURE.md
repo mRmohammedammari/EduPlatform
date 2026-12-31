@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-EduPlatform suit une architecture en couches avec séparation des responsabilités, intégrant des technologies Big Data et IA pour une expérience d'apprentissage personnalisée.
+EduPlatform suit une architecture en couches avec sÃ©paration des responsabilitÃ©s, intÃ©grant des technologies Big Data et IA pour une expÃ©rience d'apprentissage personnalisÃ©e.
 
 ---
 
@@ -56,30 +56,30 @@ EduPlatform suit une architecture en couches avec séparation des responsabilités
 
 ## ?? Architecture en Couches
 
-### 1. **Présentation Layer** (EduPlatform.Web)
+### 1. **PrÃ©sentation Layer** (EduPlatform.Web)
 
 **Technologie:** Blazor Server avec .NET 8
 
-**Responsabilités:**
+**ResponsabilitÃ©s:**
 - Interface utilisateur interactive
-- Gestion de l'état UI
+- Gestion de l'Ã©tat UI
 - Communication avec l'API
-- Validation côté client
+- Validation cÃ´tÃ© client
 
-**Composants clés:**
+**Composants clÃ©s:**
 ```
 EduPlatform.Web/
 ??? Components/
 ?   ??? Pages/           # Pages Razor (@page)
 ?   ??? Layout/          # Layouts principaux
-?   ??? Shared/          # Composants réutilisables
+?   ??? Shared/          # Composants rÃ©utilisables
 ??? Services/            # Services frontend (Auth, HTTP)
 ??? wwwroot/            # Assets statiques
 ```
 
 **Communication:**
 - HTTP Client vers API REST
-- SignalR pour temps réel (notifications)
+- SignalR pour temps rÃ©el (notifications)
 - WebSocket pour Blazor Server
 
 ---
@@ -88,10 +88,10 @@ EduPlatform.Web/
 
 **Technologie:** ASP.NET Core Web API 8.0
 
-**Responsabilités:**
+**ResponsabilitÃ©s:**
 - Endpoints REST
 - Authentification/Autorisation JWT
-- Validation des requêtes
+- Validation des requÃªtes
 - Orchestration des services
 - Gestion des erreurs
 
@@ -103,7 +103,7 @@ EduPlatform.API/
 ?   ??? CoursesController.cs        # CRUD Cours
 ?   ??? TestsController.cs          # Tests QCM
 ?   ??? ChatbotController.cs        # IA Chatbot
-?   ??? ProgressController.cs       # Suivi activité
+?   ??? ProgressController.cs       # Suivi activitÃ©
 ?   ??? RecommendationsController.cs # Recommandations ML
 ??? Services/
 ?   ??? ChatbotService.cs           # Service OpenAI
@@ -112,19 +112,19 @@ EduPlatform.API/
 ??? Program.cs                      # Configuration
 ```
 
-**Sécurité:**
+**SÃ©curitÃ©:**
 - JWT Bearer Authentication
 - Role-based Authorization
-- CORS configuré pour Blazor
+- CORS configurÃ© pour Blazor
 - HTTPS obligatoire
 
 ---
 
 ### 3. **Business Logic Layer** (EduPlatform.Core)
 
-**Responsabilités:**
-- Modèles de domaine
-- Logique métier
+**ResponsabilitÃ©s:**
+- ModÃ¨les de domaine
+- Logique mÃ©tier
 - Services core
 - DTOs et validations
 
@@ -132,18 +132,18 @@ EduPlatform.API/
 ```
 EduPlatform.Core/
 ??? Models/
-?   ??? User.cs              # Entité utilisateur
-?   ??? Course.cs            # Entité cours
-?   ??? Module.cs            # Entité module
+?   ??? User.cs              # EntitÃ© utilisateur
+?   ??? Course.cs            # EntitÃ© cours
+?   ??? Module.cs            # EntitÃ© module
 ?   ??? Enrollment.cs        # Inscription
 ?   ??? Question.cs          # Question QCM
-?   ??? TestResult.cs        # Résultat test
-?   ??? UserActivityEvent.cs # Événement activité
+?   ??? TestResult.cs        # RÃ©sultat test
+?   ??? UserActivityEvent.cs # Ã‰vÃ©nement activitÃ©
 ??? Services/
     ??? AuthService.cs       # Authentification, hash password
 ```
 
-**Modèle de domaine:**
+**ModÃ¨le de domaine:**
 ```
 User (1) ???? (N) Enrollment (N) ???? (1) Course
                                            ?
@@ -155,10 +155,10 @@ User (1) ???? (N) Enrollment (N) ???? (1) Course
 
 ### 4. **Data Access Layer** (EduPlatform.Data)
 
-**Responsabilités:**
+**ResponsabilitÃ©s:**
 - Abstraction de la persistance
 - Repositories pattern
-- Migrations de base de données
+- Migrations de base de donnÃ©es
 - Caching
 
 **Structure:**
@@ -170,31 +170,31 @@ EduPlatform.Data/
 ??? Cassandra/
 ?   ??? CassandraContext.cs          # Session Cassandra
 ?   ??? Repositories/
-?       ??? ActivityRepository.cs    # Activités utilisateurs
-?       ??? TestResultRepository.cs  # Résultats tests
+?       ??? ActivityRepository.cs    # ActivitÃ©s utilisateurs
+?       ??? TestResultRepository.cs  # RÃ©sultats tests
 ?       ??? ChatRepository.cs        # Historique chat
 ??? Cache/
 ?   ??? CacheService.cs              # Service Redis
 ??? Migrations/                      # EF Core migrations
 ```
 
-**Stratégie de données:**
+**StratÃ©gie de donnÃ©es:**
 
-| Type de données | Stockage | Raison |
+| Type de donnÃ©es | Stockage | Raison |
 |----------------|----------|--------|
-| Utilisateurs, Cours, Inscriptions | SQL Server | Données relationnelles, transactions ACID |
-| Activités utilisateur | Cassandra | Volume élevé, écriture intensive, time-series |
-| Résultats de tests | Cassandra | Analyse Big Data, rapports historiques |
+| Utilisateurs, Cours, Inscriptions | SQL Server | DonnÃ©es relationnelles, transactions ACID |
+| ActivitÃ©s utilisateur | Cassandra | Volume Ã©levÃ©, Ã©criture intensive, time-series |
+| RÃ©sultats de tests | Cassandra | Analyse Big Data, rapports historiques |
 | Historique chat | Cassandra | Conversations volumineuses |
-| Cache (cours populaires) | Redis | Accès ultra-rapide, TTL automatique |
+| Cache (cours populaires) | Redis | AccÃ¨s ultra-rapide, TTL automatique |
 | Sessions utilisateur | Redis | Temporaire, expiration |
 
 ---
 
 ### 5. **Big Data & Analytics Layer** (EduPlatform.BigData)
 
-**Responsabilités:**
-- Traitement événements temps réel
+**ResponsabilitÃ©s:**
+- Traitement Ã©vÃ©nements temps rÃ©el
 - Analytics et insights
 - Recommandations ML
 - Event streaming
@@ -203,16 +203,16 @@ EduPlatform.Data/
 ```
 EduPlatform.BigData/
 ??? Kafka/
-?   ??? EventProducer.cs      # Publier événements
+?   ??? EventProducer.cs      # Publier Ã©vÃ©nements
 ?   ??? EventConsumer.cs      # Consommer et traiter
 ??? Analytics/
 ?   ??? AnalyticsService.cs   # Calculs statistiques
 ?   ??? RecommendationService.cs # ML.NET recommandations
 ??? Models/
-    ??? AnalyticsModels.cs    # Modèles ML
+    ??? AnalyticsModels.cs    # ModÃ¨les ML
 ```
 
-**Pipeline événements:**
+**Pipeline Ã©vÃ©nements:**
 ```
 User Action ? API Controller ? Kafka Producer ? Topic
                                                   ?
@@ -229,22 +229,22 @@ User Action ? API Controller ? Kafka Producer ? Topic
 
 ---
 
-## ?? Flux de Données Principaux
+## ?? Flux de DonnÃ©es Principaux
 
-### Flux 1: Inscription à un cours
+### Flux 1: Inscription Ã  un cours
 
 ```
 1. User clique "S'inscrire" (Blazor)
    ?
 2. HTTP POST /api/courses/{id}/enroll (API)
    ?
-3. Vérification authentification JWT
+3. VÃ©rification authentification JWT
    ?
 4. CoursesController.Enroll()
    ?
-5. Création Enrollment dans SQL Server (EF Core)
+5. CrÃ©ation Enrollment dans SQL Server (EF Core)
    ?
-6. Publish événement "CourseEnrolled" ? Kafka
+6. Publish Ã©vÃ©nement "CourseEnrolled" ? Kafka
    ?
 7. EventConsumer ? Cassandra (analytics)
    ?
@@ -264,18 +264,18 @@ User Action ? API Controller ? Kafka Producer ? Topic
    ?
 3. ChatbotController.SendMessage()
    ?
-4. Récupération historique ? ChatRepository (Cassandra)
+4. RÃ©cupÃ©ration historique ? ChatRepository (Cassandra)
    ?
 5. Appel OpenAI API (ChatbotService)
    ?
-6. Sauvegarde message + réponse ? Cassandra
+6. Sauvegarde message + rÃ©ponse ? Cassandra
    ?
-7. Publish événement "ChatInteraction" ? Kafka
+7. Publish Ã©vÃ©nement "ChatInteraction" ? Kafka
    ?
-8. Retour réponse IA au client
+8. Retour rÃ©ponse IA au client
 ```
 
-### Flux 3: Recommandations personnalisées
+### Flux 3: Recommandations personnalisÃ©es
 
 ```
 1. User demande recommandations
@@ -284,20 +284,20 @@ User Action ? API Controller ? Kafka Producer ? Topic
    ?
 3. RecommendationService.GetRecommendations()
    ?
-4. Récupération activités user ? Cassandra
+4. RÃ©cupÃ©ration activitÃ©s user ? Cassandra
    ?
-5. Calcul similarité avec ML.NET
+5. Calcul similaritÃ© avec ML.NET
    ?
-6. Récupération cours correspondants ? SQL Server
+6. RÃ©cupÃ©ration cours correspondants ? SQL Server
    ?
-7. Cache résultats ? Redis (15 min)
+7. Cache rÃ©sultats ? Redis (15 min)
    ?
-8. Retour liste de cours recommandés
+8. Retour liste de cours recommandÃ©s
 ```
 
 ---
 
-## ??? Schémas de Base de Données
+## ??? SchÃ©mas de Base de DonnÃ©es
 
 ### SQL Server (EduDbContext)
 
@@ -353,7 +353,7 @@ Questions
 **Tables time-series:**
 
 ```cql
--- Activités utilisateur
+-- ActivitÃ©s utilisateur
 user_activities {
   user_id uuid,
   course_id uuid,
@@ -364,7 +364,7 @@ user_activities {
   PRIMARY KEY ((user_id, course_id), timestamp)
 } WITH CLUSTERING ORDER BY (timestamp DESC);
 
--- Résultats des tests
+-- RÃ©sultats des tests
 test_results {
   user_id uuid,
   course_id uuid,
@@ -404,7 +404,7 @@ session:{sessionId} ? User info (TTL: 24h)
 
 ---
 
-## ?? Sécurité
+## ?? SÃ©curitÃ©
 
 ### Authentification & Autorisation
 
@@ -421,33 +421,33 @@ session:{sessionId} ? User info (TTL: 24h)
 ```
 
 **Flow:**
-1. Login ? Génération JWT
+1. Login ? GÃ©nÃ©ration JWT
 2. Client stocke token (localStorage)
-3. Requêtes ? Header `Authorization: Bearer {token}`
-4. API valide token à chaque requête
+3. RequÃªtes ? Header `Authorization: Bearer {token}`
+4. API valide token Ã  chaque requÃªte
 5. Expiration ? Refresh token / Re-login
 
 **Autorization Policies:**
 ```csharp
-[Authorize(Roles = "Student")]          // Tous étudiants
+[Authorize(Roles = "Student")]          // Tous Ã©tudiants
 [Authorize(Roles = "Instructor,Admin")] // Instructeur OU Admin
-[Authorize]                             // Tout utilisateur authentifié
+[Authorize]                             // Tout utilisateur authentifiÃ©
 ```
 
-### Protection des données
+### Protection des donnÃ©es
 
 - **Passwords:** BCrypt hashing (WorkFactor: 12)
 - **HTTPS:** Obligatoire en production
 - **CORS:** Whitelist des origins Blazor
 - **Secrets:** Azure Key Vault / User Secrets
-- **SQL Injection:** Protection EF Core (paramétrisé)
+- **SQL Injection:** Protection EF Core (paramÃ©trisÃ©)
 - **XSS:** Blazor encode automatiquement
 
 ---
 
-## ?? Performance & Scalabilité
+## ?? Performance & ScalabilitÃ©
 
-### Stratégies de Cache
+### StratÃ©gies de Cache
 
 1. **Cache-Aside Pattern:**
    - Check cache ? Si absent ? DB ? Populate cache
@@ -460,20 +460,20 @@ session:{sessionId} ? User info (TTL: 24h)
    - Recommendations: 15min
    - Lists: 5min
 
-### Optimisations Base de Données
+### Optimisations Base de DonnÃ©es
 
 **SQL Server:**
 - Index sur Email (Users)
 - Index sur CourseId (Modules)
-- Pagination systématique
-- Requêtes optimisées EF Core (AsNoTracking)
+- Pagination systÃ©matique
+- RequÃªtes optimisÃ©es EF Core (AsNoTracking)
 
 **Cassandra:**
 - Partition key: user_id + course_id
 - Clustering key: timestamp DESC
 - Compaction strategy: TimeWindow
 
-### Scalabilité Horizontale
+### ScalabilitÃ© Horizontale
 
 **API:**
 - Stateless ? Peut scaler horizontalement
@@ -481,22 +481,22 @@ session:{sessionId} ? User info (TTL: 24h)
 
 **Kafka:**
 - Partitions multiples par topic
-- Consumer groups pour parallélisme
+- Consumer groups pour parallÃ©lisme
 
 **Cassandra:**
-- Cluster multi-nœuds
-- Réplication factor: 3 (production)
+- Cluster multi-nÂœuds
+- RÃ©plication factor: 3 (production)
 
 ---
 
-## ?? Observabilité
+## ?? ObservabilitÃ©
 
 ### Logs
 - **Serilog** (structured logging)
 - Niveaux: Debug, Info, Warning, Error, Fatal
 - Sinks: Console, File, Seq, Application Insights
 
-### Métriques
+### MÃ©triques
 - Requests/sec
 - Response times (p50, p95, p99)
 - Error rates
@@ -508,11 +508,11 @@ session:{sessionId} ? User info (TTL: 24h)
 
 ---
 
-## ?? Déploiement
+## ?? DÃ©ploiement
 
 ### Environnements
 
-| Environnement | URL | Base de données |
+| Environnement | URL | Base de donnÃ©es |
 |---------------|-----|-----------------|
 | Development | localhost:7194 | Local SQL Express, Docker |
 | Staging | staging.eduplatform.com | Azure SQL, Managed Cassandra |
@@ -533,26 +533,26 @@ session:{sessionId} ? User info (TTL: 24h)
 
 ---
 
-## ?? Évolutions Futures
+## ?? Ã‰volutions Futures
 
 ### Short-term
 - Microservices (si croissance)
-- Message queue (RabbitMQ) pour tâches async
-- CDN pour vidéos
+- Message queue (RabbitMQ) pour tÃ¢ches async
+- CDN pour vidÃ©os
 
 ### Long-term
-- GraphQL API (alternative à REST)
+- GraphQL API (alternative Ã  REST)
 - Event Sourcing pour audit complet
-- CQRS pattern pour séparation lecture/écriture
-- Elasticsearch pour recherche avancée
+- CQRS pattern pour sÃ©paration lecture/Ã©criture
+- Elasticsearch pour recherche avancÃ©e
 
 ---
 
-## ?? Références
+## ?? RÃ©fÃ©rences
 
 - [ASP.NET Core Best Practices](https://learn.microsoft.com/en-us/aspnet/core/)
 - [Cassandra Data Modeling](https://cassandra.apache.org/doc/latest/data_modeling/)
 - [Kafka Documentation](https://kafka.apache.org/documentation/)
 - [ML.NET Tutorials](https://dotnet.microsoft.com/learn/ml-dotnet)
 
-**Dernière mise à jour:** 2026-08-24
+**DerniÃ¨re mise Ã  jour:** 2026-08-24

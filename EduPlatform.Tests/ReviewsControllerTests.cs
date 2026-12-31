@@ -20,7 +20,7 @@ public class ReviewsControllerTests
 
         var result = await controller.Report(fixture.Review.Id, new ReviewReportDto
         {
-            Reason = "Ce commentaire contient un lien inappropriÈ."
+            Reason = "Ce commentaire contient un lien inappropri√©."
         });
 
         Assert.IsType<NoContentResult>(result);
@@ -36,7 +36,7 @@ public class ReviewsControllerTests
         {
             ReviewId = fixture.Review.Id,
             ReporterId = fixture.Reporter.Id,
-            Reason = "DÈj‡ signalÈ"
+            Reason = "D√©j√† signal√©"
         });
         await db.SaveChangesAsync();
         var controller = CreateController(db, fixture.Reporter.Id);
@@ -135,7 +135,7 @@ public class ReviewsControllerTests
             Course = course,
             User = author,
             Rating = 2,
-            Comment = "Avis ‡ vÈrifier"
+            Comment = "Avis √† v√©rifier"
         };
         db.Courses.Add(course);
         db.Users.AddRange(author, reporter);

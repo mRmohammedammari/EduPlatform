@@ -4,35 +4,35 @@
 
 ## Overview
 
-Cassandra est utilisé pour stocker les données volumineuses et time-series:
-- Activités utilisateurs
-- Résultats des tests
+Cassandra est utilisÃ© pour stocker les donnÃ©es volumineuses et time-series:
+- ActivitÃ©s utilisateurs
+- RÃ©sultats des tests
 - Historique des conversations avec le chatbot
 
 ---
 
-## ?? Installation et Démarrage
+## ?? Installation et DÃ©marrage
 
-### Option 1: Docker (Recommandé pour développement)
+### Option 1: Docker (RecommandÃ© pour dÃ©veloppement)
 
-Le fichier `docker-compose.yml` inclut déjà Cassandra:
+Le fichier `docker-compose.yml` inclut dÃ©jÃ  Cassandra:
 
 ```bash
-# Démarrer Cassandra
+# DÃ©marrer Cassandra
 docker-compose up -d cassandra
 
-# Vérifier que Cassandra est démarré
+# VÃ©rifier que Cassandra est dÃ©marrÃ©
 docker-compose ps
 
 # Voir les logs
 docker-compose logs cassandra
 ```
 
-**Attendre ~60 secondes** que Cassandra soit complètement démarré.
+**Attendre ~60 secondes** que Cassandra soit complÃ¨tement dÃ©marrÃ©.
 
 ### Option 2: Installation locale
 
-[Télécharger Apache Cassandra](https://cassandra.apache.org/download/) (version 4.1+)
+[TÃ©lÃ©charger Apache Cassandra](https://cassandra.apache.org/download/) (version 4.1+)
 
 ```bash
 # Linux/Mac
@@ -78,7 +78,7 @@ bin\cassandra.bat
 
 ## ?? Initialisation du Keyspace et des Tables
 
-### Étape 1: Accéder au shell CQL
+### Ã‰tape 1: AccÃ©der au shell CQL
 
 ```bash
 # Via Docker
@@ -88,7 +88,7 @@ docker exec -it cassandra_edu cqlsh
 cqlsh localhost
 ```
 
-### Étape 2: Créer le Keyspace
+### Ã‰tape 2: CrÃ©er le Keyspace
 
 ```cql
 CREATE KEYSPACE IF NOT EXISTS edu_platform
@@ -107,7 +107,7 @@ WITH replication = {
 USE edu_platform;
 ```
 
-### Étape 3: Créer les Tables
+### Ã‰tape 3: CrÃ©er les Tables
 
 #### Table user_activities
 
@@ -123,7 +123,7 @@ CREATE TABLE IF NOT EXISTS user_activities (
     metadata map<text, text>,
     PRIMARY KEY ((user_id, course_id), timestamp)
 ) WITH CLUSTERING ORDER BY (timestamp DESC)
-  AND comment = 'Stocke toutes les activités des utilisateurs sur les cours'
+  AND comment = 'Stocke toutes les activitÃ©s des utilisateurs sur les cours'
   AND gc_grace_seconds = 864000
   AND compaction = {
     'class': 'TimeWindowCompactionStrategy',
@@ -139,27 +139,27 @@ ON user_activities (action_type);
 **Colonnes:**
 - `user_id`: ID de l'utilisateur
 - `course_id`: ID du cours
-- `timestamp`: Date/heure de l'activité
+- `timestamp`: Date/heure de l'activitÃ©
 - `action_type`: Type d'action (video_view, quiz_attempt, module_complete, etc.)
-- `duration_sec`: Durée en secondes
+- `duration_sec`: DurÃ©e en secondes
 - `page_url`: URL de la page
 - `device_type`: web, mobile, tablet
-- `metadata`: Données additionnelles (JSON)
+- `metadata`: DonnÃ©es additionnelles (JSON)
 
-**Exemples de requêtes:**
+**Exemples de requÃªtes:**
 ```cql
--- Toutes les activités d'un user sur un cours
+-- Toutes les activitÃ©s d'un user sur un cours
 SELECT * FROM user_activities 
 WHERE user_id = ? AND course_id = ?
 LIMIT 100;
 
--- Activités récentes
+-- ActivitÃ©s rÃ©centes
 SELECT * FROM user_activities 
 WHERE user_id = ? AND course_id = ?
 AND timestamp > '2026-08-01'
 LIMIT 50;
 
--- Temps total passé
+-- Temps total passÃ©
 SELECT SUM(duration_sec) as total_time
 FROM user_activities 
 WHERE user_id = ? AND course_id = ?;
@@ -180,7 +180,7 @@ CREATE TABLE IF NOT EXISTS test_results (
     answers map<text, text>,
   PRIMARY KEY (course_id, user_id, taken_at)
 ) WITH CLUSTERING ORDER BY (user_id ASC, taken_at ASC)
-  AND comment = 'Résultats des tests passés par les utilisateurs'
+  AND comment = 'RÃ©sultats des tests passÃ©s par les utilisateurs'
   AND gc_grace_seconds = 864000;
 
 -- Index pour les analyses
@@ -194,12 +194,12 @@ ON test_results (passed);
 - `taken_at`: Date de soumission (colonne lue/ecrite par `TestResultRepository`)
 - `score`: Score obtenu
 - `max_score`: Score maximum possible
-- `passed`: Test réussi ou non
-- `answers`: Map des réponses (question_id ? réponse)
+- `passed`: Test rÃ©ussi ou non
+- `answers`: Map des rÃ©ponses (question_id ? rÃ©ponse)
 
-**Exemples de requêtes:**
+**Exemples de requÃªtes:**
 ```cql
--- Tous les résultats d'un user pour un cours
+-- Tous les rÃ©sultats d'un user pour un cours
 SELECT * FROM test_results 
 WHERE course_id = ?;
 
@@ -246,8 +246,8 @@ ON chat_messages (course_id);
 - `message_id`: ID unique du message
 - `role`: "user" ou "assistant"
 - `content`: Contenu du message
-- `course_id`: Cours associé (optionnel)
-- `tokens_used`: Tokens consommés (pour facturation)
+- `course_id`: Cours associÃ© (optionnel)
+- `tokens_used`: Tokens consommÃ©s (pour facturation)
 
 Le runtime `ChatRepository` n'utilise pas cette table historique. Il sauvegarde les sessions dans `chatbot_sessions`; cette table doit etre presente pour utiliser les routes chatbot.
 
@@ -261,19 +261,19 @@ CREATE TABLE IF NOT EXISTS chatbot_sessions (
 ) WITH CLUSTERING ORDER BY (session_id ASC);
 ```
 
-**Exemples de requêtes:**
+**Exemples de requÃªtes:**
 ```cql
 -- Messages d'une session
 SELECT * FROM chat_messages 
 WHERE user_id = ? AND session_id = ?
 ORDER BY timestamp ASC;
 
--- Messages récents d'un user
+-- Messages rÃ©cents d'un user
 SELECT * FROM chat_messages 
 WHERE user_id = ?
 LIMIT 50;
 
--- Total tokens utilisés
+-- Total tokens utilisÃ©s
 SELECT SUM(tokens_used) as total_tokens
 FROM chat_messages 
 WHERE user_id = ? AND session_id = ?;
@@ -281,7 +281,7 @@ WHERE user_id = ? AND session_id = ?;
 
 ---
 
-## ?? Vérification des Tables
+## ?? VÃ©rification des Tables
 
 ```cql
 -- Lister les keyspaces
@@ -305,15 +305,15 @@ SELECT COUNT(*) FROM chatbot_sessions;
 
 ---
 
-## ?? Données de Test (Seed)
+## ?? DonnÃ©es de Test (Seed)
 
-### Script d'insertion de données de test
+### Script d'insertion de donnÃ©es de test
 
 ```cql
 -- Utiliser le keyspace
 USE edu_platform;
 
--- Activités de test
+-- ActivitÃ©s de test
 INSERT INTO user_activities (
   user_id, course_id, timestamp, action_type, 
   duration_sec, page_url, device_type
@@ -340,7 +340,7 @@ INSERT INTO user_activities (
   'web'
 );
 
--- Résultats de test
+-- RÃ©sultats de test
 INSERT INTO test_results (
   course_id, user_id, taken_at, score, max_score, passed, answers
 ) VALUES (
@@ -374,7 +374,7 @@ INSERT INTO chat_messages (
   toTimestamp(now()) + 2s,
   uuid(),
   'assistant',
-  'Hadoop est un framework open-source pour le traitement distribué...',
+  'Hadoop est un framework open-source pour le traitement distribuÃ©...',
   22222222-2222-2222-2222-222222222222,
   150
 );
@@ -386,7 +386,7 @@ INSERT INTO chat_messages (
 
 Le schema executable est maintenu dans `scripts/cassandra/init.cql`. Ne pas recopier un schema parallele dans ce guide : cela a deja provoque un ecart entre `test_results` et `TestResultRepository`. Pour les tables des repositories, le script canonique declare `user_activities`, `test_results`, `chat_messages` et `chatbot_sessions`.
 
-**Exécuter le script:**
+**ExÃ©cuter le script:**
 
 ```bash
 # Windows PowerShell - depuis la racine du depot
@@ -415,8 +415,8 @@ docker exec cassandra_edu nodetool listsnapshots
 ### Restore
 
 ```bash
-# Copier les fichiers de snapshot vers les dossiers de données
-# Puis redémarrer Cassandra
+# Copier les fichiers de snapshot vers les dossiers de donnÃ©es
+# Puis redÃ©marrer Cassandra
 docker-compose restart cassandra
 ```
 
@@ -426,7 +426,7 @@ docker-compose restart cassandra
 # Statut du cluster
 docker exec cassandra_edu nodetool status
 
-# Voir les métriques
+# Voir les mÃ©triques
 docker exec cassandra_edu nodetool tablestats edu_platform
 
 # Compaction status
@@ -436,7 +436,7 @@ docker exec cassandra_edu nodetool compactionstats
 ### Nettoyage
 
 ```bash
-# Supprimer les anciennes données (tombstones)
+# Supprimer les anciennes donnÃ©es (tombstones)
 docker exec cassandra_edu nodetool cleanup edu_platform
 
 # Forcer la compaction
@@ -447,41 +447,41 @@ docker exec cassandra_edu nodetool compact edu_platform
 
 ## ?? Troubleshooting
 
-### Problème: Cassandra ne démarre pas
+### ProblÃ¨me: Cassandra ne dÃ©marre pas
 
 ```bash
-# Voir les logs détaillés
+# Voir les logs dÃ©taillÃ©s
 docker-compose logs cassandra
 
-# Vérifier l'espace disque
+# VÃ©rifier l'espace disque
 docker exec cassandra_edu df -h
 
-# Redémarrer avec logs
+# RedÃ©marrer avec logs
 docker-compose restart cassandra && docker-compose logs -f cassandra
 ```
 
-### Problème: "Cannot connect to Cassandra"
+### ProblÃ¨me: "Cannot connect to Cassandra"
 
 ```bash
-# Vérifier que le port est bien exposé
+# VÃ©rifier que le port est bien exposÃ©
 docker-compose ps
 
 # Tester la connexion
 docker exec cassandra_edu cqlsh -e "DESCRIBE KEYSPACES;"
 
-# Vérifier depuis l'application
+# VÃ©rifier depuis l'application
 telnet localhost 9042
 ```
 
-### Problème: Performances lentes
+### ProblÃ¨me: Performances lentes
 
 ```cql
--- Analyser les requêtes
+-- Analyser les requÃªtes
 TRACING ON;
 SELECT * FROM user_activities WHERE user_id = ? AND course_id = ?;
 TRACING OFF;
 
--- Vérifier la compaction
+-- VÃ©rifier la compaction
 docker exec cassandra_edu nodetool compactionstats
 ```
 
@@ -494,4 +494,4 @@ docker exec cassandra_edu nodetool compactionstats
 - [DataStax Driver C#](https://docs.datastax.com/en/developer/csharp-driver/latest/)
 - [Data Modeling Best Practices](https://cassandra.apache.org/doc/latest/data_modeling/)
 
-**Dernière mise à jour:** 2026-08-24
+**DerniÃ¨re mise Ã  jour:** 2026-08-24

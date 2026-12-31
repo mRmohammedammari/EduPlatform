@@ -9,7 +9,7 @@
 
 ## Authentication
 
-Toutes les routes protégées requièrent un JWT Bearer token dans le header:
+Toutes les routes protÃ©gÃ©es requiÃ¨rent un JWT Bearer token dans le header:
 
 ```http
 Authorization: Bearer {your_jwt_token}
@@ -47,7 +47,7 @@ Stripe est optionnel : `Payments:Provider=Demo` reste le defaut. En mode Stripe,
 ## ?? Authentication Endpoints
 
 ### POST /auth/register
-Créer un nouveau compte utilisateur.
+CrÃ©er un nouveau compte utilisateur.
 
 **Request Body:**
 ```json
@@ -69,8 +69,8 @@ Créer un nouveau compte utilisateur.
 ```
 
 **Errors:**
-- `400 Bad Request`: Email déjà utilisé
-- `422 Unprocessable Entity`: Validation échouée
+- `400 Bad Request`: Email dÃ©jÃ  utilisÃ©
+- `422 Unprocessable Entity`: Validation Ã©chouÃ©e
 
 ---
 
@@ -103,11 +103,11 @@ Authentifier un utilisateur existant.
 ## ?? Courses Endpoints
 
 ### GET /courses
-Récupérer la liste des cours publiés.
+RÃ©cupÃ©rer la liste des cours publiÃ©s.
 
 **Query Parameters:**
-- `category` (optional): Filtrer par catégorie (BigData, IA, Programmation, WebDev)
-- `level` (optional): Filtrer par niveau (Débutant, Intermédiaire, Avancé)
+- `category` (optional): Filtrer par catÃ©gorie (BigData, IA, Programmation, WebDev)
+- `level` (optional): Filtrer par niveau (DÃ©butant, IntermÃ©diaire, AvancÃ©)
 
 **Response (200 OK):**
 ```json
@@ -117,7 +117,7 @@ Récupérer la liste des cours publiés.
     "title": "Introduction au Big Data",
     "description": "Apprenez les fondamentaux du Big Data",
     "category": "BigData",
-    "level": "Débutant",
+    "level": "DÃ©butant",
     "durationMinutes": 360,
     "thumbnailUrl": "https://...",
     "instructorId": "...",
@@ -139,7 +139,7 @@ Récupérer la liste des cours publiés.
 ---
 
 ### GET /courses/{id}
-Récupérer les détails d'un cours spécifique.
+RÃ©cupÃ©rer les dÃ©tails d'un cours spÃ©cifique.
 
 **Path Parameters:**
 - `id` (guid): ID du cours
@@ -151,7 +151,7 @@ Récupérer les détails d'un cours spécifique.
   "title": "Introduction au Big Data",
   "description": "...",
   "category": "BigData",
-  "level": "Débutant",
+  "level": "DÃ©butant",
   "durationMinutes": 360,
   "modules": [ /* ... */ ],
   "enrollments": [ /* ... */ ]
@@ -164,7 +164,7 @@ Récupérer les détails d'un cours spécifique.
 ---
 
 ### POST /courses
-Créer un nouveau cours (Instructeur/Admin uniquement).
+CrÃ©er un nouveau cours (Instructeur/Admin uniquement).
 
 **Authorization:** `Instructor` ou `Admin`
 
@@ -172,9 +172,9 @@ Créer un nouveau cours (Instructeur/Admin uniquement).
 ```json
 {
   "title": "Nouveau cours",
-  "description": "Description détaillée",
+  "description": "Description dÃ©taillÃ©e",
   "category": "Programmation",
-  "level": "Intermédiaire",
+  "level": "IntermÃ©diaire",
   "durationMinutes": 480,
   "thumbnailUrl": "https://...",
   "instructorId": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
@@ -192,15 +192,15 @@ Créer un nouveau cours (Instructeur/Admin uniquement).
 ```
 
 **Errors:**
-- `401 Unauthorized`: Non authentifié
-- `403 Forbidden`: Rôle insuffisant
+- `401 Unauthorized`: Non authentifiÃ©
+- `403 Forbidden`: RÃ´le insuffisant
 
 ---
 
 ### POST /courses/{id}/enroll
-S'inscrire à un cours (authentification requise).
+S'inscrire Ã  un cours (authentification requise).
 
-**Authorization:** Tout utilisateur authentifié
+**Authorization:** Tout utilisateur authentifiÃ©
 
 **Path Parameters:**
 - `id` (guid): ID du cours
@@ -208,21 +208,21 @@ S'inscrire à un cours (authentification requise).
 **Response (200 OK):**
 ```json
 {
-  "message": "Inscription réussie"
+  "message": "Inscription rÃ©ussie"
 }
 ```
 
 **Errors:**
-- `400 Bad Request`: Déjà inscrit
-- `401 Unauthorized`: Non authentifié
+- `400 Bad Request`: DÃ©jÃ  inscrit
+- `401 Unauthorized`: Non authentifiÃ©
 - `404 Not Found`: Cours inexistant
 
 ---
 
 ### GET /courses/{id}/enrollment-status
-Vérifier si l'utilisateur est inscrit à un cours.
+VÃ©rifier si l'utilisateur est inscrit Ã  un cours.
 
-**Authorization:** Authentifié
+**Authorization:** AuthentifiÃ©
 
 **Response (200 OK):**
 ```json
@@ -238,9 +238,9 @@ Vérifier si l'utilisateur est inscrit à un cours.
 ## ?? Tests Endpoints
 
 ### GET /tests/course/{courseId}
-Récupérer les questions d'un test pour un cours.
+RÃ©cupÃ©rer les questions d'un test pour un cours.
 
-**Authorization:** Authentifié et inscrit au cours
+**Authorization:** AuthentifiÃ© et inscrit au cours
 
 **Path Parameters:**
 - `courseId` (guid): ID du cours
@@ -254,8 +254,8 @@ Récupérer les questions d'un test pour un cours.
     "options": [
       "Un framework Big Data",
       "Un langage de programmation",
-      "Une base de données",
-      "Un système d'exploitation"
+      "Une base de donnÃ©es",
+      "Un systÃ¨me d'exploitation"
     ],
     "points": 1
   }
@@ -268,17 +268,17 @@ Récupérer les questions d'un test pour un cours.
 ---
 
 ### POST /tests/submit
-Soumettre les réponses à un test.
+Soumettre les rÃ©ponses Ã  un test.
 
-**Authorization:** Authentifié
+**Authorization:** AuthentifiÃ©
 
 **Request Body:**
 ```json
 {
   "courseId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
   "answers": {
-    "question-id-1": "Réponse A",
-    "question-id-2": "Réponse C"
+    "question-id-1": "RÃ©ponse A",
+    "question-id-2": "RÃ©ponse C"
   }
 }
 ```
@@ -297,9 +297,9 @@ Soumettre les réponses à un test.
 ---
 
 ### GET /tests/results/{courseId}
-Récupérer les résultats de tests pour un cours.
+RÃ©cupÃ©rer les rÃ©sultats de tests pour un cours.
 
-**Authorization:** Authentifié
+**Authorization:** AuthentifiÃ©
 
 **Response (200 OK):**
 ```json
@@ -321,7 +321,7 @@ Récupérer les résultats de tests pour un cours.
 ### POST /chatbot/message
 Envoyer un message au chatbot IA.
 
-**Authorization:** Authentifié
+**Authorization:** AuthentifiÃ©
 
 **Request Body:**
 ```json
@@ -335,7 +335,7 @@ Envoyer un message au chatbot IA.
 **Response (200 OK):**
 ```json
 {
-  "message": "MapReduce est un modèle de programmation...",
+  "message": "MapReduce est un modÃ¨le de programmation...",
   "sessionId": "session-guid",
   "timestamp": "2026-08-24T15:30:00Z"
 }
@@ -344,9 +344,9 @@ Envoyer un message au chatbot IA.
 ---
 
 ### GET /chatbot/history/{sessionId}
-Récupérer l'historique d'une conversation.
+RÃ©cupÃ©rer l'historique d'une conversation.
 
-**Authorization:** Authentifié
+**Authorization:** AuthentifiÃ©
 
 **Response (200 OK):**
 ```json
@@ -369,9 +369,9 @@ Récupérer l'historique d'une conversation.
 ## ?? Progress Endpoints
 
 ### POST /progress/log
-Enregistrer une activité utilisateur.
+Enregistrer une activitÃ© utilisateur.
 
-**Authorization:** Authentifié
+**Authorization:** AuthentifiÃ©
 
 **Request Body:**
 ```json
@@ -394,9 +394,9 @@ Enregistrer une activité utilisateur.
 ---
 
 ### GET /progress/{courseId}
-Récupérer la progression sur un cours.
+RÃ©cupÃ©rer la progression sur un cours.
 
-**Authorization:** Authentifié
+**Authorization:** AuthentifiÃ©
 
 **Response (200 OK):**
 ```json
@@ -412,12 +412,12 @@ Récupérer la progression sur un cours.
 ---
 
 ### GET /progress/history
-Récupérer l'historique des activités.
+RÃ©cupÃ©rer l'historique des activitÃ©s.
 
-**Authorization:** Authentifié
+**Authorization:** AuthentifiÃ©
 
 **Query Parameters:**
-- `limit` (optional, default: 20): Nombre d'activités à récupérer
+- `limit` (optional, default: 20): Nombre d'activitÃ©s Ã  rÃ©cupÃ©rer
 
 **Response (200 OK):**
 ```json
@@ -436,9 +436,9 @@ Récupérer l'historique des activités.
 ## ?? Recommendations Endpoints
 
 ### GET /recommendations
-Récupérer les cours recommandés pour l'utilisateur.
+RÃ©cupÃ©rer les cours recommandÃ©s pour l'utilisateur.
 
-**Authorization:** Authentifié
+**Authorization:** AuthentifiÃ©
 
 **Query Parameters:**
 - `limit` (optional, default: 5): Nombre de recommandations
@@ -449,12 +449,12 @@ Récupérer les cours recommandés pour l'utilisateur.
   {
     "course": {
       "id": "...",
-      "title": "Machine Learning Avancé",
+      "title": "Machine Learning AvancÃ©",
       "category": "IA",
-      "level": "Avancé"
+      "level": "AvancÃ©"
     },
     "score": 0.92,
-    "reason": "Basé sur votre intérêt pour l'IA et votre progression"
+    "reason": "BasÃ© sur votre intÃ©rÃªt pour l'IA et votre progression"
   }
 ]
 ```
@@ -468,7 +468,7 @@ Tous les endpoints peuvent retourner ces erreurs standard:
 ### 400 Bad Request
 ```json
 {
-  "message": "Données invalides",
+  "message": "DonnÃ©es invalides",
   "errors": {
     "email": ["L'email est requis"]
   }
@@ -485,7 +485,7 @@ Tous les endpoints peuvent retourner ces erreurs standard:
 ### 403 Forbidden
 ```json
 {
-  "message": "Accès refusé. Permissions insuffisantes."
+  "message": "AccÃ¨s refusÃ©. Permissions insuffisantes."
 }
 ```
 
@@ -508,12 +508,12 @@ Tous les endpoints peuvent retourner ces erreurs standard:
 
 ## ?? Rate Limiting
 
-**Limites (en développement):**
+**Limites (en dÃ©veloppement):**
 - Login: 5 tentatives / 5 minutes
-- API générale: 100 requêtes / minute
+- API gÃ©nÃ©rale: 100 requÃªtes / minute
 - Chatbot: 20 messages / minute
 
-**Headers de réponse:**
+**Headers de rÃ©ponse:**
 ```http
 X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 85
@@ -543,7 +543,7 @@ X-Total-Pages: 13
 ## ?? Testing
 
 ### Swagger UI
-Accédez à la documentation interactive:
+AccÃ©dez Ã  la documentation interactive:
 - **Development:** https://localhost:7194/swagger
 
 ### Exemple avec cURL
@@ -600,7 +600,7 @@ const courses = await coursesResponse.json();
 ## ?? Resources
 
 - [Swagger Documentation](https://localhost:7194/swagger)
-- [Postman Collection](#) (à créer)
+- [Postman Collection](#) (Ã  crÃ©er)
 - [OpenAPI Spec](https://localhost:7194/swagger/v1/swagger.json)
 
-**Dernière mise à jour:** 2026-08-24
+**DerniÃ¨re mise Ã  jour:** 2026-08-24

@@ -17,11 +17,11 @@ $seedDemoData = $env:SEED_DEMO_DATA -eq "true"
 $startTime = Get-Date
 
 # ============================================
-# 1. Vérifier les prérequis
+# 1. VÃ©rifier les prÃ©requis
 # ============================================
 Write-Host "[1/7] Checking prerequisites..." -ForegroundColor Yellow
 
-# Vérifier Docker
+# VÃ©rifier Docker
 try {
     $dockerVersion = docker --version
     Write-Host "? Docker is installed: $dockerVersion" -ForegroundColor Green
@@ -36,7 +36,7 @@ try {
     exit 1
 }
 
-# Vérifier .NET SDK
+# VÃ©rifier .NET SDK
 try {
     $dotnetVersion = dotnet --version
     Write-Host "? .NET SDK is installed: $dotnetVersion" -ForegroundColor Green
@@ -49,21 +49,21 @@ try {
 Write-Host ""
 
 # ============================================
-# 2. Démarrer les services Docker
+# 2. DÃ©marrer les services Docker
 # ============================================
 Write-Host "[2/7] Starting Docker services..." -ForegroundColor Yellow
 
-# Vérifier si docker-compose.yml existe
+# VÃ©rifier si docker-compose.yml existe
 if (-not (Test-Path "docker-compose.yml")) {
     Write-Host "? docker-compose.yml not found" -ForegroundColor Red
     exit 1
 }
 
-# Démarrer les services
+# DÃ©marrer les services
 Write-Host "Starting Cassandra, Kafka, Zookeeper, and Redis..." -ForegroundColor Cyan
 docker-compose up -d
 
-# Attendre que les services soient prêts
+# Attendre que les services soient prÃªts
 Write-Host "Waiting for services to be ready..." -ForegroundColor Cyan
 Start-Sleep -Seconds 30
 
@@ -78,7 +78,7 @@ Write-Host "[3/7] Initializing Cassandra..." -ForegroundColor Yellow
 if (Test-Path "scripts\cassandra\init.cql") {
     Write-Host "Executing Cassandra initialization script..." -ForegroundColor Cyan
     
-    # Attendre que Cassandra soit complètement démarré
+    # Attendre que Cassandra soit complÃ¨tement dÃ©marrÃ©
     $maxAttempts = 30
     $attempt = 0
     $cassandraReady = $false
@@ -101,7 +101,7 @@ if (Test-Path "scripts\cassandra\init.cql") {
         exit 1
     }
     
-    # Exécuter le script d'initialisation
+    # ExÃ©cuter le script d'initialisation
     Get-Content "scripts\cassandra\init.cql" | docker exec -i cassandra_edu cqlsh
     
     if ($LASTEXITCODE -eq 0) {
@@ -128,7 +128,7 @@ Write-Host "[4/7] Initializing Kafka topics..." -ForegroundColor Yellow
 if (Test-Path "scripts\kafka\init-topics.ps1") {
     Write-Host "Executing Kafka topics initialization..." -ForegroundColor Cyan
     
-    # Attendre que Kafka soit prêt
+    # Attendre que Kafka soit prÃªt
     Start-Sleep -Seconds 20
     
     & "scripts\kafka\init-topics.ps1"
@@ -145,7 +145,7 @@ if (Test-Path "scripts\kafka\init-topics.ps1") {
 Write-Host ""
 
 # ============================================
-# 5. Restaurer les dépendances .NET
+# 5. Restaurer les dÃ©pendances .NET
 # ============================================
 Write-Host "[5/7] Restoring .NET dependencies..." -ForegroundColor Yellow
 
@@ -161,18 +161,18 @@ if ($LASTEXITCODE -eq 0) {
 Write-Host ""
 
 # ============================================
-# 6. Exécuter les migrations de base de données
+# 6. ExÃ©cuter les migrations de base de donnÃ©es
 # ============================================
 Write-Host "[6/7] Running database migrations..." -ForegroundColor Yellow
 
-# Vérifier si Entity Framework Core Tools est installé
+# VÃ©rifier si Entity Framework Core Tools est installÃ©
 $efInstalled = dotnet ef --version 2>&1
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Installing Entity Framework Core Tools..." -ForegroundColor Cyan
     dotnet tool install --global dotnet-ef
 }
 
-# Exécuter les migrations
+# ExÃ©cuter les migrations
 Write-Host "Applying migrations to SQL Server..." -ForegroundColor Cyan
 if (docker ps --format "{{.Names}}" | Select-String "^sqlserver_edu$") {
     Write-Host "SQL Server Docker detected; API container applies migrations on startup." -ForegroundColor Cyan
@@ -230,7 +230,7 @@ if ($LASTEXITCODE -eq 0) {
 Write-Host ""
 
 # ============================================
-# Résumé
+# RÃ©sumÃ©
 # ============================================
 $endTime = Get-Date
 $duration = $endTime - $startTime

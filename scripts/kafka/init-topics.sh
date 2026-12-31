@@ -5,7 +5,7 @@
 # ============================================
 # Version: 1.0
 # Date: 2026-08-28
-# Description: Crée tous les topics Kafka nécessaires
+# Description: CrÃ©e tous les topics Kafka nÃ©cessaires
 
 set -e  # Exit on error
 
@@ -24,7 +24,7 @@ echo -e "${BLUE}  EduPlatform Kafka Topics Initialization${NC}"
 echo -e "${BLUE}============================================${NC}"
 echo ""
 
-# Vérifier que Kafka est démarré
+# VÃ©rifier que Kafka est dÃ©marrÃ©
 echo -e "${YELLOW}Checking if Kafka is running...${NC}"
 if ! docker ps | grep -q $KAFKA_CONTAINER; then
     echo -e "${RED}Error: Kafka container is not running${NC}"

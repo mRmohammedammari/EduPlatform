@@ -19,22 +19,22 @@ restent reserves au developpement local.
 7. Configurer `ForwardedHeaders__KnownProxies__0` avec l'IP exacte du reverse proxy. Compose utilise `172.30.20.2`; les en-tetes forwarded d'autres pairs sont ignores.
 8. Ne pas exposer directement les ports internes; Compose lie les services a loopback et seul Nginx doit etre joignable depuis l'exterieur.
 
-### Passage en production réelle
+### Passage en production rÃ©elle
 
 - Le certificat et sa cle privee sont des prerequis d'exploitation; le certificat actuel provient de `scripts/nginx/generate-dev-cert.ps1` et reste reserve au developpement.
 - `PublicBaseUrl` et `STORAGE_S3_PUBLIC_BASE_URL` doivent etre des URL publiques joignables par les navigateurs, pas des noms de services Docker ni `localhost`.
 - `EduPlatform.API/Program.cs` et `EduPlatform.Web/Program.cs` appliquent `UseForwardedHeaders` uniquement aux proxies configures et `UseHsts` hors environnement Development.
 
-## Paiement réel
+## Paiement rÃ©el
 
 1. Choisir un fournisseur compatible avec le pays et la devise.
-2. Créer un service `IPaymentGateway` côté API.
-3. Créer une session de paiement côté serveur, sans recevoir ni stocker le numéro de carte.
-4. Rediriger l'utilisateur vers la page hébergée du fournisseur.
-5. Valider le paiement avec un webhook signé.
+2. CrÃ©er un service `IPaymentGateway` cÃ´tÃ© API.
+3. CrÃ©er une session de paiement cÃ´tÃ© serveur, sans recevoir ni stocker le numÃ©ro de carte.
+4. Rediriger l'utilisateur vers la page hÃ©bergÃ©e du fournisseur.
+5. Valider le paiement avec un webhook signÃ©.
 6. Rendre le webhook idempotent avec un identifiant de transaction unique.
-7. Créer l'inscription uniquement après confirmation serveur.
-8. Enregistrer transaction, montant, devise et statut dans une table dédiée.
-9. Tester les scénarios succès, échec, annulation, remboursement et webhook répété.
+7. CrÃ©er l'inscription uniquement aprÃ¨s confirmation serveur.
+8. Enregistrer transaction, montant, devise et statut dans une table dÃ©diÃ©e.
+9. Tester les scÃ©narios succÃ¨s, Ã©chec, annulation, remboursement et webhook rÃ©pÃ©tÃ©.
 
-Le paiement actuel reste volontairement simulé et ne doit pas être utilisé en production.
+Le paiement actuel reste volontairement simulÃ© et ne doit pas Ãªtre utilisÃ© en production.

@@ -18,7 +18,7 @@ public class CourseMediaValidatorTests
     {
         var error = CourseMediaValidator.ValidateVideo("lesson.exe", "application/octet-stream", 1024);
 
-        Assert.Equal("Formats acceptés : mp4, webm, ogg.", error);
+        Assert.Equal("Formats acceptÃ©s : mp4, webm, ogg.", error);
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public class CourseMediaValidatorTests
     {
         var error = CourseMediaValidator.ValidateVideo("lesson.mp4", "video/webm", 1024);
 
-        Assert.Equal("Formats acceptés : mp4, webm, ogg.", error);
+        Assert.Equal("Formats acceptÃ©s : mp4, webm, ogg.", error);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class CourseMediaValidatorTests
         var error = CourseMediaValidator.ValidateVideo(
             "lesson.webm", "video/webm", CourseMediaValidator.MaxVideoSize + 1);
 
-        Assert.Equal("La vidéo ne doit pas dépasser 100 Mo.", error);
+        Assert.Equal("La vidÃ©o ne doit pas dÃ©passer 100 Mo.", error);
     }
 
     [Theory]
@@ -53,6 +53,6 @@ public class CourseMediaValidatorTests
     {
         var error = CourseMediaValidator.ValidateVideo("lesson.mp4", "video/mp4", 0);
 
-        Assert.Equal("Sélectionnez une vidéo.", error);
+        Assert.Equal("SÃ©lectionnez une vidÃ©o.", error);
     }
 }

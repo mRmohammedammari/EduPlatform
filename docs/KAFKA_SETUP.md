@@ -2,25 +2,25 @@
 
 ## Overview
 
-Apache Kafka est utilisé pour le streaming d'événements en temps réel:
-- Événements d'activité utilisateur
-- Résultats de tests
-- Analytics en temps réel
-- Notifications système
+Apache Kafka est utilisÃ© pour le streaming d'Ã©vÃ©nements en temps rÃ©el:
+- Ã‰vÃ©nements d'activitÃ© utilisateur
+- RÃ©sultats de tests
+- Analytics en temps rÃ©el
+- Notifications systÃ¨me
 
 ---
 
-## ?? Installation et Démarrage
+## ?? Installation et DÃ©marrage
 
-### Option 1: Docker Compose (Recommandé)
+### Option 1: Docker Compose (RecommandÃ©)
 
 Le fichier `docker-compose.yml` inclut Kafka + Zookeeper:
 
 ```bash
-# Démarrer Zookeeper et Kafka
+# DÃ©marrer Zookeeper et Kafka
 docker-compose up -d zookeeper kafka
 
-# Vérifier que les services sont démarrés
+# VÃ©rifier que les services sont dÃ©marrÃ©s
 docker-compose ps
 
 # Voir les logs
@@ -28,19 +28,19 @@ docker-compose logs kafka
 docker-compose logs zookeeper
 ```
 
-**Ordre de démarrage important:**
-1. Zookeeper (démarre en premier)
+**Ordre de dÃ©marrage important:**
+1. Zookeeper (dÃ©marre en premier)
 2. Kafka (attend Zookeeper)
 
 ### Option 2: Installation locale
 
-[Télécharger Apache Kafka](https://kafka.apache.org/downloads) (version 3.5+)
+[TÃ©lÃ©charger Apache Kafka](https://kafka.apache.org/downloads) (version 3.5+)
 
 ```bash
-# Démarrer Zookeeper
+# DÃ©marrer Zookeeper
 bin/zookeeper-server-start.sh config/zookeeper.properties
 
-# Démarrer Kafka (dans un autre terminal)
+# DÃ©marrer Kafka (dans un autre terminal)
 bin/kafka-server-start.sh config/server.properties
 ```
 
@@ -90,11 +90,11 @@ bin/kafka-server-start.sh config/server.properties
 
 ---
 
-## ?? Création des Topics
+## ?? CrÃ©ation des Topics
 
 ### Script d'initialisation
 
-Créer `scripts/kafka/init-topics.sh`:
+CrÃ©er `scripts/kafka/init-topics.sh`:
 
 ```bash
 #!/bin/bash
@@ -144,17 +144,17 @@ do
 done
 ```
 
-**Rendre le script exécutable et lancer:**
+**Rendre le script exÃ©cutable et lancer:**
 
 ```bash
 chmod +x scripts/kafka/init-topics.sh
 ./scripts/kafka/init-topics.sh
 ```
 
-### Création manuelle des topics
+### CrÃ©ation manuelle des topics
 
 ```bash
-# Topic pour les activités utilisateur
+# Topic pour les activitÃ©s utilisateur
 docker exec kafka_edu kafka-topics --create \
   --bootstrap-server localhost:9092 \
   --topic user-activity-events \
@@ -162,7 +162,7 @@ docker exec kafka_edu kafka-topics --create \
   --replication-factor 1 \
   --config retention.ms=604800000
 
-# Topic pour les résultats de tests
+# Topic pour les rÃ©sultats de tests
 docker exec kafka_edu kafka-topics --create \
   --bootstrap-server localhost:9092 \
   --topic test-results-events \
@@ -200,14 +200,14 @@ docker exec kafka_edu kafka-topics --create \
 ### Partitions
 
 **Recommandations:**
-- `user-activity-events`: 3-5 partitions (volume élevé)
+- `user-activity-events`: 3-5 partitions (volume Ã©levÃ©)
 - `test-results-events`: 3 partitions
 - `notifications-events`: 2 partitions
 - Autres topics: 1-2 partitions
 
-**Formule:** Partitions = (Débit souhaité en MB/s) / (Débit par consumer en MB/s)
+**Formule:** Partitions = (DÃ©bit souhaitÃ© en MB/s) / (DÃ©bit par consumer en MB/s)
 
-### Réplication Factor
+### RÃ©plication Factor
 
 - **Development:** 1
 - **Staging:** 2
@@ -224,7 +224,7 @@ docker exec kafka_edu kafka-topics --create \
 
 ---
 
-## ?? Vérification et Monitoring
+## ?? VÃ©rification et Monitoring
 
 ### Lister les topics
 
@@ -232,7 +232,7 @@ docker exec kafka_edu kafka-topics --create \
 docker exec kafka_edu kafka-topics --list --bootstrap-server localhost:9092
 ```
 
-### Détails d'un topic
+### DÃ©tails d'un topic
 
 ```bash
 docker exec kafka_edu kafka-topics --describe \
@@ -243,7 +243,7 @@ docker exec kafka_edu kafka-topics --describe \
 ### Voir les messages d'un topic
 
 ```bash
-# Tous les messages depuis le début
+# Tous les messages depuis le dÃ©but
 docker exec kafka_edu kafka-console-consumer \
   --bootstrap-server localhost:9092 \
   --topic user-activity-events \
@@ -254,7 +254,7 @@ docker exec kafka_edu kafka-console-consumer \
   --bootstrap-server localhost:9092 \
   --topic user-activity-events
 
-# Avec clés et timestamp
+# Avec clÃ©s et timestamp
 docker exec kafka_edu kafka-console-consumer \
   --bootstrap-server localhost:9092 \
   --topic user-activity-events \
@@ -282,7 +282,7 @@ docker exec kafka_edu kafka-consumer-groups \
   --bootstrap-server localhost:9092 \
   --list
 
-# Détails d'un consumer group
+# DÃ©tails d'un consumer group
 docker exec kafka_edu kafka-consumer-groups \
   --bootstrap-server localhost:9092 \
   --group eduplatform-consumers \
@@ -319,12 +319,12 @@ docker exec kafka_edu kafka-consumer-groups \
 ```
 
 **Action Types:**
-- `video_view`: Visionnage de vidéo
+- `video_view`: Visionnage de vidÃ©o
 - `quiz_attempt`: Tentative de quiz
-- `module_complete`: Module terminé
-- `course_start`: Début de cours
-- `course_complete`: Cours terminé
-- `resource_download`: Téléchargement de ressource
+- `module_complete`: Module terminÃ©
+- `course_start`: DÃ©but de cours
+- `course_complete`: Cours terminÃ©
+- `resource_download`: TÃ©lÃ©chargement de ressource
 
 ### test-results-events
 
@@ -352,8 +352,8 @@ docker exec kafka_edu kafka-consumer-groups \
 {
   "userId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
   "type": "course_completion",
-  "title": "Félicitations !",
-  "message": "Vous avez terminé le cours 'Introduction au Big Data'",
+  "title": "FÃ©licitations !",
+  "message": "Vous avez terminÃ© le cours 'Introduction au Big Data'",
   "actionUrl": "/courses/7b2c5f89-1234-5678-9abc-def012345678",
   "priority": "high",
   "timestamp": "2026-08-24T17:00:00Z",
@@ -370,7 +370,7 @@ docker exec kafka_edu kafka-consumer-groups \
 
 ### Script de test complet
 
-Créer `scripts/kafka/test-kafka.sh`:
+CrÃ©er `scripts/kafka/test-kafka.sh`:
 
 ```bash
 #!/bin/bash
@@ -381,7 +381,7 @@ TEST_TOPIC="test-topic"
 echo "=== Kafka Test Script ==="
 echo ""
 
-# 1. Créer un topic de test
+# 1. CrÃ©er un topic de test
 echo "1. Creating test topic..."
 docker exec $KAFKA_CONTAINER kafka-topics --create \
   --bootstrap-server localhost:9092 \
@@ -495,7 +495,7 @@ docker exec kafka_edu kafka-log-dirs \
 ### Reset un consumer group
 
 ```bash
-# Arrêter tous les consumers du group d'abord!
+# ArrÃªter tous les consumers du group d'abord!
 
 docker exec kafka_edu kafka-consumer-groups \
   --bootstrap-server localhost:9092 \
@@ -510,35 +510,35 @@ docker exec kafka_edu kafka-consumer-groups \
 
 ## ?? Troubleshooting
 
-### Problème: Kafka ne démarre pas
+### ProblÃ¨me: Kafka ne dÃ©marre pas
 
 ```bash
-# Vérifier Zookeeper d'abord
+# VÃ©rifier Zookeeper d'abord
 docker-compose logs zookeeper
 
-# Vérifier les logs Kafka
+# VÃ©rifier les logs Kafka
 docker-compose logs kafka
 
-# Redémarrer dans le bon ordre
+# RedÃ©marrer dans le bon ordre
 docker-compose restart zookeeper
 sleep 10
 docker-compose restart kafka
 ```
 
-### Problème: Cannot connect to Kafka
+### ProblÃ¨me: Cannot connect to Kafka
 
 ```bash
-# Vérifier que le port est exposé
+# VÃ©rifier que le port est exposÃ©
 docker-compose ps
 
 # Tester la connexion
 telnet localhost 9092
 
-# Vérifier la configuration
+# VÃ©rifier la configuration
 docker exec kafka_edu cat /etc/kafka/server.properties | grep advertised
 ```
 
-### Problème: Consumer lag élevé
+### ProblÃ¨me: Consumer lag Ã©levÃ©
 
 ```bash
 # Voir le lag
@@ -553,11 +553,11 @@ docker exec kafka_edu kafka-consumer-groups \
 # - Optimiser le traitement dans le consumer
 ```
 
-### Problème: Messages perdus
+### ProblÃ¨me: Messages perdus
 
 ```bash
-# Vérifier la configuration du producer
-# Configurer acks=all pour garantir la durabilité
+# VÃ©rifier la configuration du producer
+# Configurer acks=all pour garantir la durabilitÃ©
 
 # Dans le code C#:
 var config = new ProducerConfig
@@ -573,24 +573,24 @@ var config = new ProducerConfig
 
 ## ?? Monitoring en Production
 
-### Métriques importantes
+### MÃ©triques importantes
 
 - **Throughput:** Messages/sec
 - **Latency:** Temps de bout en bout
 - **Consumer Lag:** Retard de consommation
-- **Disk Usage:** Espace disque utilisé
-- **Network I/O:** Bande passante réseau
+- **Disk Usage:** Espace disque utilisÃ©
+- **Network I/O:** Bande passante rÃ©seau
 
 ### Outils de monitoring
 
-- **Kafka Manager / CMAK:** UI pour gérer Kafka
+- **Kafka Manager / CMAK:** UI pour gÃ©rer Kafka
 - **Kafdrop:** Interface web pour explorer les topics
-- **Prometheus + Grafana:** Monitoring avancé
-- **Confluent Control Center:** Solution commerciale complète
+- **Prometheus + Grafana:** Monitoring avancÃ©
+- **Confluent Control Center:** Solution commerciale complÃ¨te
 
 ### Installation Kafdrop (optionnel)
 
-Ajouter à `docker-compose.yml`:
+Ajouter Ã  `docker-compose.yml`:
 
 ```yaml
   kafdrop:
@@ -604,7 +604,7 @@ Ajouter à `docker-compose.yml`:
       - kafka
 ```
 
-Accès: http://localhost:9000
+AccÃ¨s: http://localhost:9000
 
 ---
 
@@ -615,4 +615,4 @@ Accès: http://localhost:9000
 - [Kafka Best Practices](https://kafka.apache.org/documentation/#bestpractices)
 - [Kafka Definitive Guide](https://www.confluent.io/resources/kafka-the-definitive-guide/)
 
-**Dernière mise à jour:** 2026-08-24
+**DerniÃ¨re mise Ã  jour:** 2026-08-24

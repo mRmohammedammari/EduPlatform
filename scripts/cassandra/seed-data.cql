@@ -3,12 +3,12 @@
 -- ============================================
 -- Version: 1.0
 -- Date: 2026-08-28
--- Description: Données de test pour le développement
+-- Description: DonnÃ©es de test pour le dÃ©veloppement
 
 USE edu_platform;
 
 -- ============================================
--- IDs de test (à réutiliser)
+-- IDs de test (Ã  rÃ©utiliser)
 -- ============================================
 -- User ID:    11111111-1111-1111-1111-111111111111
 -- Course ID:  22222222-2222-2222-2222-222222222222
@@ -19,7 +19,7 @@ USE edu_platform;
 -- 1. USER ACTIVITIES
 -- ============================================
 
--- Activité 1: Visionnage de vidéo
+-- ActivitÃ© 1: Visionnage de vidÃ©o
 INSERT INTO user_activities (
   user_id, course_id, timestamp, action_type, 
   duration_sec, page_url, device_type
@@ -33,7 +33,7 @@ INSERT INTO user_activities (
   'web'
 );
 
--- Activité 2: Tentative de quiz
+-- ActivitÃ© 2: Tentative de quiz
 INSERT INTO user_activities (
   user_id, course_id, timestamp, action_type, 
   duration_sec, page_url, device_type
@@ -47,7 +47,7 @@ INSERT INTO user_activities (
   'web'
 );
 
--- Activité 3: Module complété
+-- ActivitÃ© 3: Module complÃ©tÃ©
 INSERT INTO user_activities (
   user_id, course_id, timestamp, action_type, 
   duration_sec, page_url, device_type, metadata
@@ -62,7 +62,7 @@ INSERT INTO user_activities (
   {'module_id': '1', 'module_title': 'Introduction'}
 );
 
--- Activité 4: Début de cours
+-- ActivitÃ© 4: DÃ©but de cours
 INSERT INTO user_activities (
   user_id, course_id, timestamp, action_type, 
   duration_sec, page_url, device_type
@@ -76,7 +76,7 @@ INSERT INTO user_activities (
   'web'
 );
 
--- Activité 5: Téléchargement de ressource
+-- ActivitÃ© 5: TÃ©lÃ©chargement de ressource
 INSERT INTO user_activities (
   user_id, course_id, timestamp, action_type, 
   duration_sec, page_url, device_type, metadata
@@ -95,7 +95,7 @@ INSERT INTO user_activities (
 -- 2. TEST RESULTS
 -- ============================================
 
--- Résultat 1: Test réussi
+-- RÃ©sultat 1: Test rÃ©ussi
 INSERT INTO test_results (
   user_id, course_id, taken_at,
   score, max_score, passed, answers
@@ -107,7 +107,7 @@ INSERT INTO test_results (
   {'q1': 'A', 'q2': 'C', 'q3': 'B', 'q4': 'A', 'q5': 'D'}
 );
 
--- Résultat 2: Premier test (échec)
+-- RÃ©sultat 2: Premier test (Ã©chec)
 INSERT INTO test_results (
   user_id, course_id, taken_at,
   score, max_score, passed, answers
@@ -119,7 +119,7 @@ INSERT INTO test_results (
   {'q1': 'B', 'q2': 'C', 'q3': 'A', 'q4': 'A', 'q5': 'D'}
 );
 
--- Résultat 3: Test avancé
+-- RÃ©sultat 3: Test avancÃ©
 INSERT INTO test_results (
   user_id, course_id, taken_at,
   score, max_score, passed, answers
@@ -145,7 +145,7 @@ INSERT INTO chat_messages (
   toTimestamp(now()) - 30m,
   uuid(),
   'user',
-  'Qu''est-ce que Hadoop et à quoi sert-il ?',
+  'Qu''est-ce que Hadoop et Ã  quoi sert-il ?',
   22222222-2222-2222-2222-222222222222
 );
 
@@ -158,7 +158,7 @@ INSERT INTO chat_messages (
   toTimestamp(now()) - 30m + 3s,
   uuid(),
   'assistant',
-  'Hadoop est un framework open-source développé par Apache pour le traitement distribué de grandes quantités de données. Il est composé de deux modules principaux : HDFS (Hadoop Distributed File System) pour le stockage distribué et MapReduce pour le traitement parallèle des données.',
+  'Hadoop est un framework open-source dÃ©veloppÃ© par Apache pour le traitement distribuÃ© de grandes quantitÃ©s de donnÃ©es. Il est composÃ© de deux modules principaux : HDFS (Hadoop Distributed File System) pour le stockage distribuÃ© et MapReduce pour le traitement parallÃ¨le des donnÃ©es.',
   22222222-2222-2222-2222-222222222222,
   150
 );
@@ -173,7 +173,7 @@ INSERT INTO chat_messages (
   toTimestamp(now()) - 28m,
   uuid(),
   'user',
-  'Quelle est la différence entre HDFS et un système de fichiers traditionnel ?',
+  'Quelle est la diffÃ©rence entre HDFS et un systÃ¨me de fichiers traditionnel ?',
   22222222-2222-2222-2222-222222222222
 );
 
@@ -186,7 +186,7 @@ INSERT INTO chat_messages (
   toTimestamp(now()) - 28m + 4s,
   uuid(),
   'assistant',
-  'HDFS diffère d''un système de fichiers traditionnel sur plusieurs points : 1) Les données sont réparties sur plusieurs machines, 2) Chaque bloc de données est répliqué (par défaut 3 fois) pour assurer la tolérance aux pannes, 3) HDFS est optimisé pour les grandes lectures séquentielles plutôt que les accès aléatoires, 4) Il peut gérer des fichiers de plusieurs téraoctets.',
+  'HDFS diffÃ¨re d''un systÃ¨me de fichiers traditionnel sur plusieurs points : 1) Les donnÃ©es sont rÃ©parties sur plusieurs machines, 2) Chaque bloc de donnÃ©es est rÃ©pliquÃ© (par dÃ©faut 3 fois) pour assurer la tolÃ©rance aux pannes, 3) HDFS est optimisÃ© pour les grandes lectures sÃ©quentielles plutÃ´t que les accÃ¨s alÃ©atoires, 4) Il peut gÃ©rer des fichiers de plusieurs tÃ©raoctets.',
   22222222-2222-2222-2222-222222222222,
   180
 );
@@ -214,7 +214,7 @@ INSERT INTO chat_messages (
   toTimestamp(now()) - 1h + 5s,
   uuid(),
   'assistant',
-  'MapReduce fonctionne en deux phases principales : 1) Map - Les données sont divisées en petits morceaux et traitées en parallèle. Chaque mapper produit des paires clé-valeur. 2) Reduce - Les résultats sont regroupés par clé et agrégés pour produire le résultat final. Entre les deux, il y a une phase de Shuffle qui organise et trie les données.',
+  'MapReduce fonctionne en deux phases principales : 1) Map - Les donnÃ©es sont divisÃ©es en petits morceaux et traitÃ©es en parallÃ¨le. Chaque mapper produit des paires clÃ©-valeur. 2) Reduce - Les rÃ©sultats sont regroupÃ©s par clÃ© et agrÃ©gÃ©s pour produire le rÃ©sultat final. Entre les deux, il y a une phase de Shuffle qui organise et trie les donnÃ©es.',
   22222222-2222-2222-2222-222222222222,
   170
 );
@@ -223,21 +223,21 @@ INSERT INTO chat_messages (
 -- 4. VERIFICATION DES DONNEES
 -- ============================================
 
--- Compter les activités
+-- Compter les activitÃ©s
 SELECT COUNT(*) as total_activities FROM user_activities;
 
--- Compter les résultats de tests
+-- Compter les rÃ©sultats de tests
 SELECT COUNT(*) as total_test_results FROM test_results;
 
 -- Compter les messages de chat
 SELECT COUNT(*) as total_chat_messages FROM chat_messages;
 
--- Afficher quelques activités
+-- Afficher quelques activitÃ©s
 SELECT user_id, course_id, action_type, timestamp 
 FROM user_activities 
 LIMIT 5;
 
--- Afficher les résultats de tests
+-- Afficher les rÃ©sultats de tests
 SELECT user_id, score, max_score, passed, taken_at
 FROM test_results
 LIMIT 5;
@@ -250,5 +250,5 @@ WHERE user_id = 11111111-1111-1111-1111-111111111111
 LIMIT 10;
 
 -- ============================================
--- Seed data terminé avec succès
+-- Seed data terminÃ© avec succÃ¨s
 -- ============================================

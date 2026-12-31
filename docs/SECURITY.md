@@ -1,8 +1,8 @@
-# ?? Guide de SÈcuritÈ - EduPlatform
+# ?? Guide de S√©curit√© - EduPlatform
 
 ## Vue d'ensemble
 
-Ce document dÈcrit les pratiques de sÈcuritÈ implÈmentÈes et recommandÈes pour EduPlatform.
+Ce document d√©crit les pratiques de s√©curit√© impl√©ment√©es et recommand√©es pour EduPlatform.
 
 ---
 
@@ -10,10 +10,10 @@ Ce document dÈcrit les pratiques de sÈcuritÈ implÈmentÈes et recommandÈes pour E
 
 ### JWT (JSON Web Tokens)
 
-**ImplÈmentation actuelle:**
+**Impl√©mentation actuelle:**
 
 ```csharp
-// AuthService.cs - GÈnÈration de token
+// AuthService.cs - G√©n√©ration de token
 public string GenerateToken(User user)
 {
     var claims = new[]
@@ -41,10 +41,10 @@ public string GenerateToken(User user)
 **Bonnes pratiques:**
 
 - ? Utiliser HMAC-SHA256 minimum
-- ? Expiration ‡ 24h maximum
-- ? ClÈ JWT >= 32 caractËres
-- ?? **¿ FAIRE:** ImplÈmenter refresh tokens
-- ?? **¿ FAIRE:** Blacklist de tokens rÈvoquÈs
+- ? Expiration √† 24h maximum
+- ? Cl√© JWT >= 32 caract√®res
+- ?? **√Ä FAIRE:** Impl√©menter refresh tokens
+- ?? **√Ä FAIRE:** Blacklist de tokens r√©voqu√©s
 
 ### Gestion des Mots de Passe
 
@@ -62,15 +62,15 @@ public bool VerifyPassword(string password, string hash)
 }
 ```
 
-**Politique de mots de passe recommandÈe:**
+**Politique de mots de passe recommand√©e:**
 
-- Minimum 8 caractËres
+- Minimum 8 caract√®res
 - Au moins 1 majuscule
 - Au moins 1 minuscule
 - Au moins 1 chiffre
-- Au moins 1 caractËre spÈcial
+- Au moins 1 caract√®re sp√©cial
 
-**Validation cÙtÈ API:**
+**Validation c√¥t√© API:**
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
@@ -82,7 +82,7 @@ public class PasswordValidator : ValidationAttribute
         var password = value as string;
         
         if (string.IsNullOrEmpty(password) || password.Length < 8)
-            return new ValidationResult("Le mot de passe doit contenir au moins 8 caractËres");
+            return new ValidationResult("Le mot de passe doit contenir au moins 8 caract√®res");
         
         if (!password.Any(char.IsUpper))
             return new ValidationResult("Le mot de passe doit contenir au moins une majuscule");
@@ -98,13 +98,13 @@ public class PasswordValidator : ValidationAttribute
 }
 ```
 
-### Autorisation basÈe sur les rÙles
+### Autorisation bas√©e sur les r√¥les
 
 ```csharp
-// DiffÈrents niveaux d'accËs
-[Authorize(Roles = "Student")]           // …tudiants uniquement
+// Diff√©rents niveaux d'acc√®s
+[Authorize(Roles = "Student")]           // √âtudiants uniquement
 [Authorize(Roles = "Instructor,Admin")]  // Instructeurs ou Admins
-[Authorize]                              // Tout utilisateur authentifiÈ
+[Authorize]                              // Tout utilisateur authentifi√©
 ```
 
 **Matrice d'autorisation:**
@@ -112,11 +112,11 @@ public class PasswordValidator : ValidationAttribute
 | Action | Student | Instructor | Admin |
 |--------|---------|------------|-------|
 | Voir les cours | ? | ? | ? |
-| S'inscrire ‡ un cours | ? | ? | ? |
-| CrÈer un cours | ? | ? | ? |
+| S'inscrire √† un cours | ? | ? | ? |
+| Cr√©er un cours | ? | ? | ? |
 | Modifier un cours | ? | ? (sien) | ? |
 | Supprimer un cours | ? | ? | ? |
-| GÈrer les utilisateurs | ? | ? | ? |
+| G√©rer les utilisateurs | ? | ? | ? |
 
 ---
 
@@ -126,20 +126,20 @@ public class PasswordValidator : ValidationAttribute
 
 **? Protection via Entity Framework Core:**
 
-EF Core utilise des requÍtes paramÈtrÈes par dÈfaut:
+EF Core utilise des requ√™tes param√©tr√©es par d√©faut:
 
 ```csharp
-// S…CURIS… - RequÍte paramÈtrÈe
+// S√âCURIS√â - Requ√™te param√©tr√©e
 var user = await _db.Users
     .FirstOrDefaultAsync(u => u.Email == email);
 
-// DANGEREUX - ¿ NE JAMAIS FAIRE
+// DANGEREUX - √Ä NE JAMAIS FAIRE
 var user = await _db.Users
     .FromSqlRaw($"SELECT * FROM Users WHERE Email = '{email}'")
     .FirstOrDefaultAsync();
 ```
 
-**Pour les requÍtes SQL brutes, utiliser des paramËtres:**
+**Pour les requ√™tes SQL brutes, utiliser des param√®tres:**
 
 ```csharp
 var email = "user@example.com";
@@ -155,10 +155,10 @@ var user = await _db.Users
 Blazor encode automatiquement les valeurs:
 
 ```razor
-@* EncodÈ automatiquement - S…CURIS… *@
+@* Encod√© automatiquement - S√âCURIS√â *@
 <p>@userInput</p>
 
-@* HTML non encodÈ - DANGEREUX *@
+@* HTML non encod√© - DANGEREUX *@
 <p>@((MarkupString)userInput)</p>
 ```
 
@@ -259,13 +259,13 @@ app.UseIpRateLimiting();
 
 ### 5. Attaques par force brute
 
-**StratÈgies:**
+**Strat√©gies:**
 
 1. **Rate limiting sur /login** (5 tentatives / 5 min)
-2. **Compte verrouillÈ aprËs X tentatives**
-3. **CAPTCHA aprËs 3 tentatives ÈchouÈes**
+2. **Compte verrouill√© apr√®s X tentatives**
+3. **CAPTCHA apr√®s 3 tentatives √©chou√©es**
 
-**ImplÈmentation:**
+**Impl√©mentation:**
 
 ```csharp
 public class LoginAttemptService
@@ -306,7 +306,7 @@ public class LoginAttemptService
 
 ---
 
-## ?? SÈcuritÈ des DonnÈes
+## ?? S√©curit√© des Donn√©es
 
 ### 1. Chiffrement en transit (HTTPS)
 
@@ -341,7 +341,7 @@ if (app.Environment.IsProduction())
 
 ### 2. Chiffrement au repos
 
-**DonnÈes sensibles dans la base:**
+**Donn√©es sensibles dans la base:**
 
 ```csharp
 using System.Security.Cryptography;
@@ -386,7 +386,7 @@ public class EncryptionService
 }
 ```
 
-### 3. Validation des entrÈes
+### 3. Validation des entr√©es
 
 **DTOs avec validation:**
 
@@ -401,7 +401,7 @@ public class RegisterDto
     public string Email { get; set; }
 
     [Required(ErrorMessage = "Le mot de passe est requis")]
-    [MinLength(8, ErrorMessage = "Le mot de passe doit contenir au moins 8 caractËres")]
+    [MinLength(8, ErrorMessage = "Le mot de passe doit contenir au moins 8 caract√®res")]
     [PasswordValidator]
     public string Password { get; set; }
 
@@ -458,14 +458,14 @@ Log.Logger = new LoggerConfiguration()
 builder.Host.UseSerilog();
 ```
 
-### …vÈnements ‡ logger
+### √âv√©nements √† logger
 
-**SÈcuritÈ:**
-- ? Tentatives de connexion (succËs/Èchec)
-- ? CrÈations de comptes
+**S√©curit√©:**
+- ? Tentatives de connexion (succ√®s/√©chec)
+- ? Cr√©ations de comptes
 - ? Changements de mot de passe
-- ? AccËs refusÈs (401, 403)
-- ? Modifications de donnÈes sensibles
+- ? Acc√®s refus√©s (401, 403)
+- ? Modifications de donn√©es sensibles
 
 **Exemple:**
 
@@ -492,7 +492,7 @@ public async Task<IActionResult> Login([FromBody] LoginDto dto)
 
 ## ?? CORS (Cross-Origin Resource Sharing)
 
-**Configuration sÈcurisÈe:**
+**Configuration s√©curis√©e:**
 
 ```csharp
 builder.Services.AddCors(options =>
@@ -532,34 +532,34 @@ app.UseCors(corsPolicy);
 
 ---
 
-## ?? DÈpendances et Packages
+## ?? D√©pendances et Packages
 
-### Audit de sÈcuritÈ
+### Audit de s√©curit√©
 
 ```bash
-# VÈrifier les vulnÈrabilitÈs connues
+# V√©rifier les vuln√©rabilit√©s connues
 dotnet list package --vulnerable
 
-# Mettre ‡ jour les packages
+# Mettre √† jour les packages
 dotnet outdated
 
-# Restaurer et vÈrifier
+# Restaurer et v√©rifier
 dotnet restore
 ```
 
-### Packages recommandÈs
+### Packages recommand√©s
 
 - ? `BCrypt.Net-Next` - Hashing de mots de passe
 - ? `System.IdentityModel.Tokens.Jwt` - JWT
 - ? `AspNetCoreRateLimit` - Rate limiting
-- ? `Serilog` - Logging structurÈ
-- ?? …viter les packages non maintenus
+- ? `Serilog` - Logging structur√©
+- ?? √âviter les packages non maintenus
 
 ---
 
 ## ?? Gestion des Secrets
 
-### ? ¿ NE JAMAIS FAIRE
+### ? √Ä NE JAMAIS FAIRE
 
 ```csharp
 // NE JAMAIS mettre de secrets en dur
@@ -569,7 +569,7 @@ var password = "SuperSecret123!";
 
 ### ? Bonnes Pratiques
 
-**1. User Secrets (DÈveloppement):**
+**1. User Secrets (D√©veloppement):**
 
 ```bash
 dotnet user-secrets set "OpenAI:ApiKey" "sk-..."
@@ -606,48 +606,48 @@ appsettings.*.json
 
 ---
 
-## ?? Checklist de SÈcuritÈ
+## ?? Checklist de S√©curit√©
 
 ### Authentification
-- [x] JWT implÈmentÈ
+- [x] JWT impl√©ment√©
 - [ ] Refresh tokens
 - [x] Hashing BCrypt (workFactor 12+)
 - [ ] MFA (Multi-Factor Authentication)
 - [ ] OAuth2/OpenID Connect
 
 ### Autorisation
-- [x] RÙles dÈfinis (Student, Instructor, Admin)
+- [x] R√¥les d√©finis (Student, Instructor, Admin)
 - [x] Protection des endpoints
 - [ ] Permissions granulaires
-- [ ] Audit des accËs
+- [ ] Audit des acc√®s
 
-### Protection des DonnÈes
+### Protection des Donn√©es
 - [x] HTTPS obligatoire
-- [ ] Chiffrement des donnÈes sensibles
-- [x] Validation des entrÈes
+- [ ] Chiffrement des donn√©es sensibles
+- [x] Validation des entr√©es
 - [ ] Sanitization des sorties
 - [x] Protection CSRF
 
 ### Infrastructure
-- [ ] Rate limiting implÈmentÈ
+- [ ] Rate limiting impl√©ment√©
 - [ ] WAF (Web Application Firewall)
 - [ ] DDoS protection
-- [ ] Monitoring de sÈcuritÈ
-- [ ] Backup rÈguliers
+- [ ] Monitoring de s√©curit√©
+- [ ] Backup r√©guliers
 
 ### Code
 - [x] Secrets hors du code source
-- [ ] Scan de vulnÈrabilitÈs automatisÈ
-- [ ] DÈpendances ‡ jour
+- [ ] Scan de vuln√©rabilit√©s automatis√©
+- [ ] D√©pendances √† jour
 - [ ] Code reviews
-- [ ] Tests de sÈcuritÈ
+- [ ] Tests de s√©curit√©
 
-### ConformitÈ
+### Conformit√©
 - [ ] RGPD compliance
-- [ ] Politique de confidentialitÈ
+- [ ] Politique de confidentialit√©
 - [ ] Conditions d'utilisation
-- [ ] Droit ‡ l'oubli
-- [ ] Export des donnÈes
+- [ ] Droit √† l'oubli
+- [ ] Export des donn√©es
 
 ---
 
@@ -658,4 +658,4 @@ appsettings.*.json
 - [JWT Best Practices](https://tools.ietf.org/html/rfc8725)
 - [NIST Password Guidelines](https://pages.nist.gov/800-63-3/)
 
-**DerniËre mise ‡ jour:** 2026-08-24
+**Derni√®re mise √† jour:** 2026-08-24

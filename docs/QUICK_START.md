@@ -1,51 +1,51 @@
-# ?? Guide de Démarrage Rapide - EduPlatform
+# ?? Guide de DÃ©marrage Rapide - EduPlatform
 
-Suivez ces étapes pour démarrer rapidement avec EduPlatform.
+Suivez ces Ã©tapes pour dÃ©marrer rapidement avec EduPlatform.
 
 ---
 
-## ? Démarrage en 5 minutes
+## ? DÃ©marrage en 5 minutes
 
-### Étape 1: Cloner le projet
+### Ã‰tape 1: Cloner le projet
 
 ```bash
 git clone https://github.com/votre-username/EduPlatform.git
 cd EduPlatform
 ```
 
-### Étape 2: Initialiser la plateforme
+### Ã‰tape 2: Initialiser la plateforme
 
 ```powershell
-# Exécuter le script d'initialisation automatique
+# ExÃ©cuter le script d'initialisation automatique
 .\scripts\init-platform.ps1
 ```
 
 Ce script va:
-- ? Vérifier les prérequis (Docker, .NET)
-- ? Démarrer les services Docker (Cassandra, Kafka, Redis)
-- ? Initialiser Cassandra et créer les tables
-- ? Créer les topics Kafka
-- ? Restaurer les dépendances .NET
+- ? VÃ©rifier les prÃ©requis (Docker, .NET)
+- ? DÃ©marrer les services Docker (Cassandra, Kafka, Redis)
+- ? Initialiser Cassandra et crÃ©er les tables
+- ? CrÃ©er les topics Kafka
+- ? Restaurer les dÃ©pendances .NET
 - ? Appliquer les migrations SQL Server
 - ? Builder le projet
 
-### Étape 3: Configurer les secrets
+### Ã‰tape 3: Configurer les secrets
 
 ```powershell
 cd EduPlatform.API
 
-# Configurer la clé OpenAI (pour le chatbot)
-dotnet user-secrets set "OpenAI:ApiKey" "sk-votre-clé-openai"
+# Configurer la clÃ© OpenAI (pour le chatbot)
+dotnet user-secrets set "OpenAI:ApiKey" "sk-votre-clÃ©-openai"
 
-# Configurer la clé JWT (minimum 32 caractères)
+# Configurer la clÃ© JWT (minimum 32 caractÃ¨res)
 dotnet user-secrets set "Jwt:Key" "votre-super-secret-key-minimum-32-caracteres"
 ```
 
-### Étape 4: Insérer les données de test (optionnel)
+### Ã‰tape 4: InsÃ©rer les donnÃ©es de test (optionnel)
 
 **SQL Server:**
 ```powershell
-# Ouvrir SQL Server Management Studio et exécuter:
+# Ouvrir SQL Server Management Studio et exÃ©cuter:
 # scripts\sqlserver\seed-data.sql
 ```
 
@@ -54,7 +54,7 @@ dotnet user-secrets set "Jwt:Key" "votre-super-secret-key-minimum-32-caracteres"
 docker exec -i cassandra_edu cqlsh < scripts/cassandra/seed-data.cql
 ```
 
-### Étape 5: Lancer l'application
+### Ã‰tape 5: Lancer l'application
 
 **Terminal 1 - API:**
 ```powershell
@@ -68,7 +68,7 @@ cd EduPlatform.Web
 dotnet run
 ```
 
-### Étape 6: Accéder à l'application
+### Ã‰tape 6: AccÃ©der Ã  l'application
 
 - **Frontend:** https://localhost:7286
 - **API:** https://localhost:7194
@@ -78,13 +78,13 @@ dotnet run
 
 ## ?? Comptes de Test
 
-Après avoir exécuté le script de seed data SQL Server:
+AprÃ¨s avoir exÃ©cutÃ© le script de seed data SQL Server:
 
-| Rôle | Email | Mot de passe |
+| RÃ´le | Email | Mot de passe |
 |------|-------|--------------|
 | **Admin** | admin@eduplatform.com | Admin123! |
 | **Instructeur** | instructor@eduplatform.com | Instructor123! |
-| **Étudiant** | student@eduplatform.com | Student123! |
+| **Ã‰tudiant** | student@eduplatform.com | Student123! |
 
 ---
 
@@ -93,10 +93,10 @@ Après avoir exécuté le script de seed data SQL Server:
 ### Docker
 
 ```bash
-# Démarrer tous les services
+# DÃ©marrer tous les services
 docker-compose up -d
 
-# Arrêter tous les services
+# ArrÃªter tous les services
 docker-compose down
 
 # Voir les logs
@@ -105,17 +105,17 @@ docker-compose logs -f
 # Voir le statut
 docker-compose ps
 
-# Redémarrer un service spécifique
+# RedÃ©marrer un service spÃ©cifique
 docker-compose restart cassandra
 ```
 
 ### Cassandra
 
 ```bash
-# Se connecter à Cassandra
+# Se connecter Ã  Cassandra
 docker exec -it cassandra_edu cqlsh
 
-# Vérifier les tables
+# VÃ©rifier les tables
 docker exec cassandra_edu cqlsh -e "DESCRIBE KEYSPACES;"
 docker exec cassandra_edu cqlsh -e "USE edu_platform; DESCRIBE TABLES;"
 ```
@@ -136,16 +136,16 @@ docker exec kafka_edu kafka-console-consumer \
 ### .NET
 
 ```bash
-# Restaurer les dépendances
+# Restaurer les dÃ©pendances
 dotnet restore
 
 # Builder le projet
 dotnet build
 
-# Exécuter les tests
+# ExÃ©cuter les tests
 dotnet test
 
-# Créer une migration
+# CrÃ©er une migration
 dotnet ef migrations add MigrationName --project EduPlatform.Data --startup-project EduPlatform.API
 
 # Appliquer les migrations
@@ -154,43 +154,43 @@ dotnet ef database update --project EduPlatform.Data --startup-project EduPlatfo
 
 ---
 
-## ?? Dépannage
+## ?? DÃ©pannage
 
-### Problème: Cassandra ne démarre pas
+### ProblÃ¨me: Cassandra ne dÃ©marre pas
 
 ```bash
 # Voir les logs
 docker-compose logs cassandra
 
-# Redémarrer avec logs
+# RedÃ©marrer avec logs
 docker-compose restart cassandra && docker-compose logs -f cassandra
 
-# Vérifier l'espace disque
+# VÃ©rifier l'espace disque
 docker system df
 ```
 
-### Problème: Kafka ne démarre pas
+### ProblÃ¨me: Kafka ne dÃ©marre pas
 
 ```bash
-# Vérifier Zookeeper d'abord
+# VÃ©rifier Zookeeper d'abord
 docker-compose logs zookeeper
 
-# Redémarrer dans le bon ordre
+# RedÃ©marrer dans le bon ordre
 docker-compose restart zookeeper
 sleep 10
 docker-compose restart kafka
 ```
 
-### Problème: Erreur de connexion SQL Server
+### ProblÃ¨me: Erreur de connexion SQL Server
 
-1. Vérifier que SQL Server est installé et démarré
-2. Vérifier la connection string dans `appsettings.json`
+1. VÃ©rifier que SQL Server est installÃ© et dÃ©marrÃ©
+2. VÃ©rifier la connection string dans `appsettings.json`
 3. Tester la connexion:
    ```bash
    sqlcmd -S localhost\SQLEXPRESS -E -Q "SELECT @@VERSION"
    ```
 
-### Problème: Port déjà utilisé
+### ProblÃ¨me: Port dÃ©jÃ  utilisÃ©
 
 ```bash
 # Windows - Trouver le processus utilisant un port
@@ -202,38 +202,38 @@ taskkill /PID <PID> /F
 
 ---
 
-## ?? Prochaines Étapes
+## ?? Prochaines Ã‰tapes
 
 1. **Explorer la documentation:**
    - [Architecture](docs/ARCHITECTURE.md)
    - [API Documentation](docs/API_DOCUMENTATION.md)
    - [Roadmap](docs/ROADMAP.md)
 
-2. **Commencer le développement:**
-   - Voir [ROADMAP_STATUS.md](docs/ROADMAP_STATUS.md) pour savoir quoi implémenter ensuite
+2. **Commencer le dÃ©veloppement:**
+   - Voir [ROADMAP_STATUS.md](docs/ROADMAP_STATUS.md) pour savoir quoi implÃ©menter ensuite
 
 3. **Contribuer:**
    - Lire le guide de contribution
-   - Créer une branche pour vos modifications
+   - CrÃ©er une branche pour vos modifications
    - Soumettre une Pull Request
 
 ---
 
-## ?? Objectifs de Développement
+## ?? Objectifs de DÃ©veloppement
 
 ### Court terme (1-2 semaines)
-- [ ] Compléter la Phase 1 de la roadmap
+- [ ] ComplÃ©ter la Phase 1 de la roadmap
 - [ ] Configurer l'authentification Blazor
-- [ ] Mettre à jour le NavMenu
+- [ ] Mettre Ã  jour le NavMenu
 
 ### Moyen terme (1 mois)
-- [ ] Créer toutes les pages Web manquantes
-- [ ] Implémenter les tests unitaires
-- [ ] Déployer en staging
+- [ ] CrÃ©er toutes les pages Web manquantes
+- [ ] ImplÃ©menter les tests unitaires
+- [ ] DÃ©ployer en staging
 
 ### Long terme (3 mois)
-- [ ] Système de notifications
-- [ ] Upload de vidéos
+- [ ] SystÃ¨me de notifications
+- [ ] Upload de vidÃ©os
 - [ ] Application mobile
 
 ---
@@ -241,9 +241,9 @@ taskkill /PID <PID> /F
 ## ?? Support
 
 - **Documentation:** Consultez le dossier `docs/`
-- **Issues:** Créez une issue sur GitHub
+- **Issues:** CrÃ©ez une issue sur GitHub
 - **Email:** support@eduplatform.com
 
 ---
 
-**Dernière mise à jour:** 2026-08-28
+**DerniÃ¨re mise Ã  jour:** 2026-08-28

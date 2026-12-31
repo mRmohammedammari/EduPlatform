@@ -1,8 +1,8 @@
-# ?? Guide de Déploiement - EduPlatform
+# ?? Guide de DÃ©ploiement - EduPlatform
 
 ## Vue d'ensemble
 
-Ce guide couvre le déploiement de EduPlatform depuis le développement local jusqu'à la production sur Azure/AWS.
+Ce guide couvre le dÃ©ploiement de EduPlatform depuis le dÃ©veloppement local jusqu'Ã  la production sur Azure/AWS.
 
 ---
 
@@ -10,15 +10,15 @@ Ce guide couvre le déploiement de EduPlatform depuis le développement local jusq
 
 | Environnement | Description | URL |
 |---------------|-------------|-----|
-| **Development** | Machine locale des développeurs | localhost |
-| **Staging** | Environnement de pré-production | staging.eduplatform.com |
+| **Development** | Machine locale des dÃ©veloppeurs | localhost |
+| **Staging** | Environnement de prÃ©-production | staging.eduplatform.com |
 | **Production** | Environnement de production | eduplatform.com |
 
 ---
 
-## ?? Prérequis
+## ?? PrÃ©requis
 
-### Développement Local
+### DÃ©veloppement Local
 
 - .NET 8 SDK
 - SQL Server Express/Developer
@@ -138,7 +138,7 @@ dotnet user-secrets clear
 
 ### Production: Azure Key Vault
 
-**1. Créer un Key Vault:**
+**1. CrÃ©er un Key Vault:**
 
 ```bash
 # Azure CLI
@@ -169,7 +169,7 @@ az keyvault secret set \
   --value "your-jwt-key"
 ```
 
-**3. Configurer l'accès dans Program.cs:**
+**3. Configurer l'accÃ¨s dans Program.cs:**
 
 ```csharp
 // Program.cs
@@ -200,7 +200,7 @@ if (builder.Environment.IsProduction())
 
 ### Dockerfile pour l'API
 
-Créer `EduPlatform.API/Dockerfile`:
+CrÃ©er `EduPlatform.API/Dockerfile`:
 
 ```dockerfile
 # Build stage
@@ -240,7 +240,7 @@ ENTRYPOINT ["dotnet", "EduPlatform.API.dll"]
 
 ### Dockerfile pour le Web
 
-Créer `EduPlatform.Web/Dockerfile`:
+CrÃ©er `EduPlatform.Web/Dockerfile`:
 
 ```dockerfile
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
@@ -282,18 +282,18 @@ docker run -d -p 8081:80 --name eduplatform-web eduplatform-web:latest
 docker logs eduplatform-api
 docker logs eduplatform-web
 
-# Arrêter et supprimer
+# ArrÃªter et supprimer
 docker stop eduplatform-api eduplatform-web
 docker rm eduplatform-api eduplatform-web
 ```
 
 ### Publication des ports Docker
 
-Le fichier Compose du dépôt lie les services de données, l'API, le Web et les outils de monitoring à `127.0.0.1`. En production, ne publiez que Nginx; laissez les autres services accessibles uniquement sur le réseau Docker interne. Pour rendre l'entrée Nginx publique, configurez `NGINX_BIND_ADDRESS=0.0.0.0`, `NGINX_HTTP_PORT=80` et `NGINX_HTTPS_PORT=443` dans l'environnement de déploiement. Gardez `CORS_ALLOWED_ORIGIN` sur l'unique origine web de production.
+Le fichier Compose du dÃ©pÃ´t lie les services de donnÃ©es, l'API, le Web et les outils de monitoring Ã  `127.0.0.1`. En production, ne publiez que Nginx; laissez les autres services accessibles uniquement sur le rÃ©seau Docker interne. Pour rendre l'entrÃ©e Nginx publique, configurez `NGINX_BIND_ADDRESS=0.0.0.0`, `NGINX_HTTP_PORT=80` et `NGINX_HTTPS_PORT=443` dans l'environnement de dÃ©ploiement. Gardez `CORS_ALLOWED_ORIGIN` sur l'unique origine web de production.
 
-L'API et le Web n'acceptent les en-têtes `X-Forwarded-*` que du pair configuré dans `ForwardedHeaders__KnownProxies__0`. Compose assigne Nginx à `172.30.20.2`; si le reverse proxy ou le réseau change, mettez à jour cette IP dans les deux services. Les en-têtes forwarding d'un pair non configuré sont supprimés.
+L'API et le Web n'acceptent les en-tÃªtes `X-Forwarded-*` que du pair configurÃ© dans `ForwardedHeaders__KnownProxies__0`. Compose assigne Nginx Ã  `172.30.20.2`; si le reverse proxy ou le rÃ©seau change, mettez Ã  jour cette IP dans les deux services. Les en-tÃªtes forwarding d'un pair non configurÃ© sont supprimÃ©s.
 
-Ne recopiez pas les anciennes déclarations `ports:` qui exposent directement l'API, le Web, Cassandra, Kafka, ZooKeeper ou Redis.
+Ne recopiez pas les anciennes dÃ©clarations `ports:` qui exposent directement l'API, le Web, Cassandra, Kafka, ZooKeeper ou Redis.
 
 Exemple de publication du seul proxy dans un fichier Compose de production:
 
@@ -311,9 +311,9 @@ services:
 
 ---
 
-## ?? Déploiement sur Azure
+## ?? DÃ©ploiement sur Azure
 
-### 1. Créer les ressources Azure
+### 1. CrÃ©er les ressources Azure
 
 ```bash
 # Variables
@@ -323,24 +323,24 @@ APP_SERVICE_PLAN="eduplatform-plan"
 WEB_APP_API="eduplatform-api"
 WEB_APP_WEB="eduplatform-web"
 
-# Créer le groupe de ressources
+# CrÃ©er le groupe de ressources
 az group create --name $RESOURCE_GROUP --location $LOCATION
 
-# Créer le plan App Service
+# CrÃ©er le plan App Service
 az appservice plan create \
   --name $APP_SERVICE_PLAN \
   --resource-group $RESOURCE_GROUP \
   --sku B1 \
   --is-linux
 
-# Créer l'App Service pour l'API
+# CrÃ©er l'App Service pour l'API
 az webapp create \
   --name $WEB_APP_API \
   --resource-group $RESOURCE_GROUP \
   --plan $APP_SERVICE_PLAN \
   --runtime "DOTNETCORE:8.0"
 
-# Créer l'App Service pour le Web
+# CrÃ©er l'App Service pour le Web
 az webapp create \
   --name $WEB_APP_WEB \
   --resource-group $RESOURCE_GROUP \
@@ -348,7 +348,7 @@ az webapp create \
   --runtime "DOTNETCORE:8.0"
 ```
 
-### 2. Créer Azure SQL Database
+### 2. CrÃ©er Azure SQL Database
 
 ```bash
 SQL_SERVER="eduplatform-sqlserver"
@@ -356,7 +356,7 @@ SQL_DB="EduPlatformDB"
 SQL_ADMIN="sqladmin"
 SQL_PASSWORD="YourSecurePassword123!"
 
-# Créer le serveur SQL
+# CrÃ©er le serveur SQL
 az sql server create \
   --name $SQL_SERVER \
   --resource-group $RESOURCE_GROUP \
@@ -364,7 +364,7 @@ az sql server create \
   --admin-user $SQL_ADMIN \
   --admin-password $SQL_PASSWORD
 
-# Créer la base de données
+# CrÃ©er la base de donnÃ©es
 az sql db create \
   --name $SQL_DB \
   --server $SQL_SERVER \
@@ -380,7 +380,7 @@ az sql server firewall-rule create \
   --end-ip-address 0.0.0.0
 ```
 
-### 3. Créer Azure Cache for Redis
+### 3. CrÃ©er Azure Cache for Redis
 
 ```bash
 REDIS_NAME="eduplatform-redis"
@@ -393,9 +393,9 @@ az redis create \
   --vm-size c0
 ```
 
-### 4. Déployer l'application
+### 4. DÃ©ployer l'application
 
-**Option A: Déploiement depuis le code**
+**Option A: DÃ©ploiement depuis le code**
 
 ```bash
 # API
@@ -411,10 +411,10 @@ az webapp up \
   --resource-group $RESOURCE_GROUP
 ```
 
-**Option B: Déploiement depuis Docker**
+**Option B: DÃ©ploiement depuis Docker**
 
 ```bash
-# Créer Azure Container Registry
+# CrÃ©er Azure Container Registry
 ACR_NAME="eduplatformacr"
 
 az acr create \
@@ -444,7 +444,7 @@ az webapp config container set \
 ### 5. Configurer les variables d'environnement
 
 ```bash
-# Récupérer la connection string SQL
+# RÃ©cupÃ©rer la connection string SQL
 SQL_CONNECTION=$(az sql db show-connection-string \
   --client ado.net \
   --server $SQL_SERVER \
@@ -459,10 +459,10 @@ az webapp config appsettings set \
     ConnectionStrings__SqlServer="$SQL_CONNECTION"
 ```
 
-### 6. Exécuter les migrations
+### 6. ExÃ©cuter les migrations
 
 ```bash
-# Depuis votre machine locale (connecté à Azure SQL)
+# Depuis votre machine locale (connectÃ© Ã  Azure SQL)
 dotnet ef database update \
   --project EduPlatform.Data \
   --startup-project EduPlatform.API \
@@ -473,7 +473,7 @@ dotnet ef database update \
 
 ## ?? CI/CD avec GitHub Actions
 
-Créer `.github/workflows/deploy.yml`:
+CrÃ©er `.github/workflows/deploy.yml`:
 
 ```yaml
 name: Deploy to Azure
@@ -536,7 +536,7 @@ jobs:
 ### Application Insights
 
 ```bash
-# Créer Application Insights
+# CrÃ©er Application Insights
 APPINSIGHTS_NAME="eduplatform-insights"
 
 az monitor app-insights component create \
@@ -545,7 +545,7 @@ az monitor app-insights component create \
   --resource-group $RESOURCE_GROUP \
   --application-type web
 
-# Récupérer la clé d'instrumentation
+# RÃ©cupÃ©rer la clÃ© d'instrumentation
 INSTRUMENTATION_KEY=$(az monitor app-insights component show \
   --app $APPINSIGHTS_NAME \
   --resource-group $RESOURCE_GROUP \
@@ -568,7 +568,7 @@ builder.Services.AddApplicationInsightsTelemetry(
 
 ---
 
-## ?? Sécurité en Production
+## ?? SÃ©curitÃ© en Production
 
 ### 1. HTTPS obligatoire
 
@@ -610,31 +610,31 @@ builder.Services.AddCors(options =>
 
 ---
 
-## ? Checklist de Déploiement
+## ? Checklist de DÃ©ploiement
 
 ### Pre-Deployment
 - [ ] Tests passent en local
 - [ ] Tests passent dans CI/CD
-- [ ] Variables d'environnement configurées
-- [ ] Secrets stockés dans Key Vault
-- [ ] Base de données créée
-- [ ] Migrations testées
-- [ ] Certificats SSL configurés
+- [ ] Variables d'environnement configurÃ©es
+- [ ] Secrets stockÃ©s dans Key Vault
+- [ ] Base de donnÃ©es crÃ©Ã©e
+- [ ] Migrations testÃ©es
+- [ ] Certificats SSL configurÃ©s
 
 ### Deployment
-- [ ] Build réussi
-- [ ] Images Docker créées
-- [ ] Déploiement sur Azure/AWS
+- [ ] Build rÃ©ussi
+- [ ] Images Docker crÃ©Ã©es
+- [ ] DÃ©ploiement sur Azure/AWS
 - [ ] Health checks OK
 - [ ] Logs consultables
 - [ ] Monitoring actif
 
 ### Post-Deployment
 - [ ] Tests smoke en production
-- [ ] Vérification des endpoints
-- [ ] Vérification des logs
-- [ ] Alertes configurées
-- [ ] Documentation à jour
+- [ ] VÃ©rification des endpoints
+- [ ] VÃ©rification des logs
+- [ ] Alertes configurÃ©es
+- [ ] Documentation Ã  jour
 
 ---
 
@@ -643,12 +643,12 @@ builder.Services.AddCors(options =>
 ### Azure App Service
 
 ```bash
-# Lister les déploiements
+# Lister les dÃ©ploiements
 az webapp deployment list \
   --name $WEB_APP_API \
   --resource-group $RESOURCE_GROUP
 
-# Rollback vers un déploiement précédent
+# Rollback vers un dÃ©ploiement prÃ©cÃ©dent
 az webapp deployment slot swap \
   --name $WEB_APP_API \
   --resource-group $RESOURCE_GROUP \
@@ -659,7 +659,7 @@ az webapp deployment slot swap \
 ### Docker
 
 ```bash
-# Déployer une version précédente
+# DÃ©ployer une version prÃ©cÃ©dente
 docker pull eduplatformacr.azurecr.io/eduplatform-api:previous-tag
 docker run -d eduplatformacr.azurecr.io/eduplatform-api:previous-tag
 ```
@@ -672,4 +672,4 @@ docker run -d eduplatformacr.azurecr.io/eduplatform-api:previous-tag
 - [Docker Best Practices](https://docs.docker.com/develop/dev-best-practices/)
 - [GitHub Actions for Azure](https://github.com/Azure/actions)
 
-**Dernière mise à jour:** 2026-08-24
+**DerniÃ¨re mise Ã  jour:** 2026-08-24

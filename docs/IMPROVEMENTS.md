@@ -23,7 +23,7 @@ Les pages legales, Axe authentifie, Lighthouse, sous-titres, prerequis, ressourc
 > la recherche, les filtres, le tri et la page restent partageables dans l'URL.
 > Les sections detaillees ci-dessous sont conservees comme trace de l'audit initial. En particulier,
 > les constats 1.1 a 1.6 et les lots 1, 2 (XSS/YouTube) et 4 sont resolus; ils ne sont pas des taches
-> ouvertes. Le backlog courant est uniquement la liste « ecarts encore ouverts » ci-dessus et
+> ouvertes. Le backlog courant est uniquement la liste Â« ecarts encore ouverts Â» ci-dessus et
 > `docs/ROADMAP_STATUS.md`.
 
 ---

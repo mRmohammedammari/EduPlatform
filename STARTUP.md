@@ -1,8 +1,8 @@
-# ?? Guide de DÈmarrage Rapide - EduPlatform
+# ?? Guide de D√©marrage Rapide - EduPlatform
 
-## ? …tat Actuel du Projet
+## ? √âtat Actuel du Projet
 
-### Services OpÈrationnels
+### Services Op√©rationnels
 - ? **API Backend** : http://localhost:5053
 - ? **Swagger UI** : http://localhost:5053/swagger
 - ? **Docker Services** :
@@ -11,22 +11,22 @@
   - Zookeeper : port 2181
   - Redis : port 6379
 
-### Services ‡ DÈmarrer
+### Services √† D√©marrer
 - ? **Web Frontend (Blazor)** : http://localhost:5297 en Docker ou https://localhost:7286 en local
-- ?? **Base de donnÈes SQL Server** : vÈrifier les migrations avant la premiËre utilisation
+- ?? **Base de donn√©es SQL Server** : v√©rifier les migrations avant la premi√®re utilisation
 
 ---
 
-## ?? DÈmarrage Rapide
+## ?? D√©marrage Rapide
 
-### 1. DÈmarrer l'infrastructure Docker
+### 1. D√©marrer l'infrastructure Docker
 
 ```powershell
 cd C:\Projects\EduPlatform
 docker compose up -d
 ```
 
-Pour Docker, dÈfinir le mot de passe SQL Server avant le dÈmarrage :
+Pour Docker, d√©finir le mot de passe SQL Server avant le d√©marrage :
 
 ```powershell
 $env:SQLSERVER_SA_PASSWORD = "Choisir-Un-MotDePasse!Sql2026"
@@ -34,30 +34,30 @@ $env:JWT_SECRET_KEY = "Choisir-Une-Cle-JWT-De-32-Caracteres-Minimum!"
 docker compose up -d
 ```
 
-Si Docker n'est pas disponible, dÈmarrez Docker Desktop et attendez que son moteur Linux soit prÍt avant de relancer la commande.
+Si Docker n'est pas disponible, d√©marrez Docker Desktop et attendez que son moteur Linux soit pr√™t avant de relancer la commande.
 
-Pour charger les donnÈes de dÈmonstration pendant l'initialisation complËte :
+Pour charger les donn√©es de d√©monstration pendant l'initialisation compl√®te :
 
 ```powershell
 $env:SEED_DEMO_DATA = "true"
 .\scripts\init-platform.ps1
 ```
 
-VÈrifier rapidement l'installation complËte :
+V√©rifier rapidement l'installation compl√®te :
 
 ```powershell
 .\scripts\smoke-test.ps1
 ```
 
-Surveiller les dÈpendances et dÈclencher une alerte webhook optionnelle :
+Surveiller les d√©pendances et d√©clencher une alerte webhook optionnelle :
 
 ```powershell
 .\scripts\monitor-health.ps1 -Checks 10 -IntervalSeconds 30
 ```
 
-### 2. DÈmarrer l'API Backend
+### 2. D√©marrer l'API Backend
 
-Pour dÈmarrer API et Web dans Docker :
+Pour d√©marrer API et Web dans Docker :
 
 ```powershell
 docker compose up -d
@@ -65,11 +65,11 @@ docker compose up -d
 
 - Web : http://localhost:5297
 - API : http://localhost:5053
-- Health dÈtaillÈ : http://localhost:5053/health/details
-- AprËs toute modification de l'interface Web, reconstruire l'image avec `docker compose build web` avant `docker compose up -d web`.
-- Avant le premier dÈmarrage, appliquer les migrations SQL Server avec `dotnet ef database update --project EduPlatform.Data --startup-project EduPlatform.API`.
+- Health d√©taill√© : http://localhost:5053/health/details
+- Apr√®s toute modification de l'interface Web, reconstruire l'image avec `docker compose build web` avant `docker compose up -d web`.
+- Avant le premier d√©marrage, appliquer les migrations SQL Server avec `dotnet ef database update --project EduPlatform.Data --startup-project EduPlatform.API`.
 
-> En Docker, SQL Server est fourni par le service `sqlserver_edu` et l'API utilise `Server=sqlserver,1433`. Le mode local Windows `SQLEXPRESS` reste disponible sÈparÈment.
+> En Docker, SQL Server est fourni par le service `sqlserver_edu` et l'API utilise `Server=sqlserver,1433`. Le mode local Windows `SQLEXPRESS` reste disponible s√©par√©ment.
 
 Pour lancer l'API directement avec le SDK :
 
@@ -82,7 +82,7 @@ L'API sera accessible sur :
 - **HTTP** : http://localhost:5053
 - **Swagger** : http://localhost:5053/swagger
 
-### 3. DÈmarrer le Frontend Blazor
+### 3. D√©marrer le Frontend Blazor
 
 ```powershell
 cd C:\Projects\EduPlatform\EduPlatform.Web
@@ -104,16 +104,16 @@ Pour activer le chatbot OpenAI, configurez les secrets :
 ```powershell
 cd C:\Projects\EduPlatform\EduPlatform.API
 
-# ClÈ OpenAI (remplacer par votre vraie clÈ)
+# Cl√© OpenAI (remplacer par votre vraie cl√©)
 dotnet user-secrets set "OpenAI:ApiKey" "sk-votre-cle-api-openai"
 
-# ClÈ JWT (dÈj‡ configurÈe par dÈfaut dans appsettings.json)
+# Cl√© JWT (d√©j√† configur√©e par d√©faut dans appsettings.json)
 # dotnet user-secrets set "Jwt:Key" "votre-cle-jwt-32-caracteres-minimum"
 ```
 
-### Base de DonnÈes SQL Server
+### Base de Donn√©es SQL Server
 
-CrÈer et initialiser la base de donnÈes :
+Cr√©er et initialiser la base de donn√©es :
 
 ```powershell
 cd C:\Projects\EduPlatform\EduPlatform.API
@@ -134,13 +134,13 @@ Restaurer une sauvegarde :
 
 ---
 
-## ?? ProblËmes Connus et Solutions
+## ?? Probl√®mes Connus et Solutions
 
 ### ? Consumer Kafka Actif
 
-Le consumer Kafka est actif. Le dÈmarrage est asynchrone et le broker doit Ítre healthy avant de lancer l'API en Docker.
+Le consumer Kafka est actif. Le d√©marrage est asynchrone et le broker doit √™tre healthy avant de lancer l'API en Docker.
 
-### ?? Port 5053 DÈj‡ UtilisÈ
+### ?? Port 5053 D√©j√† Utilis√©
 
 Si vous obtenez l'erreur `address already in use` :
 
@@ -148,13 +148,13 @@ Si vous obtenez l'erreur `address already in use` :
 # Trouver le processus qui utilise le port
 netstat -ano | findstr :5053
 
-# Tuer le processus (remplacer PID par le numÈro trouvÈ)
+# Tuer le processus (remplacer PID par le num√©ro trouv√©)
 taskkill /PID <PID> /F
 ```
 
 ### ?? Kafka Topics Manquants
 
-Si l'API ne dÈmarre pas ‡ cause de topics Kafka manquants :
+Si l'API ne d√©marre pas √† cause de topics Kafka manquants :
 
 ```powershell
 cd C:\Projects\EduPlatform
@@ -163,20 +163,20 @@ cd C:\Projects\EduPlatform
 
 ---
 
-## ?? Prochaines …tapes
+## ?? Prochaines √âtapes
 
 ### Phase 1 : Finaliser les Fondations (En cours)
 
-- [x] Infrastructure Docker opÈrationnelle
+- [x] Infrastructure Docker op√©rationnelle
 - [x] API Backend fonctionnelle
-- [x] Kafka topics crÈÈs
-- [x] Cassandra initialisÈ
-- [x] Migrations SQL Server exÈcutÈes
-- [x] Frontend Blazor dÈmarrÈ et testÈ
-- [x] Consumer Kafka rÈactivÈ et corrigÈ
-- [x] DonnÈes de test insÈrÈes
+- [x] Kafka topics cr√©√©s
+- [x] Cassandra initialis√©
+- [x] Migrations SQL Server ex√©cut√©es
+- [x] Frontend Blazor d√©marr√© et test√©
+- [x] Consumer Kafka r√©activ√© et corrig√©
+- [x] Donn√©es de test ins√©r√©es
 
-### Phase 2 : Authentification Frontend (¿ venir)
+### Phase 2 : Authentification Frontend (√Ä venir)
 
 Voir [docs/ROADMAP.md](docs/ROADMAP.md) pour le plan complet.
 
@@ -207,29 +207,29 @@ curl -X POST http://localhost:5053/api/auth/login `
 
 ---
 
-## ?? Documentation ComplËte
+## ?? Documentation Compl√®te
 
 - [README.md](README.md) - Vue d'ensemble du projet
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - Architecture technique
-- [docs/ROADMAP.md](docs/ROADMAP.md) - Plan de dÈveloppement
-- [docs/QUICK_START.md](docs/QUICK_START.md) - Guide de dÈmarrage dÈtaillÈ
+- [docs/ROADMAP.md](docs/ROADMAP.md) - Plan de d√©veloppement
+- [docs/QUICK_START.md](docs/QUICK_START.md) - Guide de d√©marrage d√©taill√©
 - [docs/API_GUIDE.md](docs/API_GUIDE.md) - Documentation API
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) - Guide de dÈploiement
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) - Guide de d√©ploiement
 
 ---
 
 ## ?? Support
 
-En cas de problËme :
+En cas de probl√®me :
 
-1. VÈrifier que Docker est dÈmarrÈ : `docker ps`
+1. V√©rifier que Docker est d√©marr√© : `docker ps`
 
-Pour prÈparer un dÈploiement public, voir [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md).
-2. VÈrifier les logs de l'API dans le terminal
-3. VÈrifier les logs Docker : `docker compose logs -f`
+Pour pr√©parer un d√©ploiement public, voir [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md).
+2. V√©rifier les logs de l'API dans le terminal
+3. V√©rifier les logs Docker : `docker compose logs -f`
 4. Consulter [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
 
 ---
 
-**DerniËre mise ‡ jour** : 2026-08-28  
-**Statut** : API Backend ? OpÈrationnelle | Frontend ? ¿ dÈmarrer
+**Derni√®re mise √† jour** : 2026-08-28  
+**Statut** : API Backend ? Op√©rationnelle | Frontend ? √Ä d√©marrer

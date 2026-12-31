@@ -3,7 +3,7 @@
 # ============================================
 # Version: 1.0
 # Date: 2026-08-28
-# Description: Crée tous les topics Kafka nécessaires
+# Description: CrÃ©e tous les topics Kafka nÃ©cessaires
 
 $ErrorActionPreference = "Stop"
 
@@ -15,7 +15,7 @@ Write-Host "  EduPlatform Kafka Topics Initialization" -ForegroundColor Blue
 Write-Host "============================================" -ForegroundColor Blue
 Write-Host ""
 
-# Vérifier que Kafka est démarré
+# VÃ©rifier que Kafka est dÃ©marrÃ©
 Write-Host "Checking if Kafka is running..." -ForegroundColor Yellow
 $kafkaRunning = docker ps --filter "name=$KAFKA_CONTAINER" --format "{{.Names}}"
 if (-not $kafkaRunning) {
