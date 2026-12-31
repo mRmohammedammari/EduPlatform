@@ -889,3 +889,29 @@ Variables : `EDUPLATFORM_API_URL` (défaut `https://srv2324033.hstgr.cloud`) et 
 (défaut `secrets/test-accounts.txt`, dossier ignoré par git, lignes `email | rôle | nom | suspendu | mot de passe`).
 Le site limite le débit à 120 requêtes par minute : le script espace ses appels et réessaie après un 429.
 Le rapport JSON est écrit dans `TestResults/`.
+
+
+### Second jeu : authentification, administration, droits et sécurité
+
+`scripts/e2e/functional-scenarios-extra.mjs` (89 étapes) complète le premier jeu :
+
+- **Pages publiques et sécurité :** pages sans connexion, 404 propre, redirection HTTP vers HTTPS, en-têtes
+  de sécurité (une seule fois chacun), CORS, routes protégées (401), routes techniques non exposées.
+- **Authentification :** inscription et refus des données invalides, pas d'énumération de comptes, profil,
+  export des données, changement de mot de passe, rotation et révocation des jetons, jeton falsifié.
+- **Administration :** rôles, suspension (le jeton existant cesse de fonctionner), protection contre
+  l'auto-suspension et l'auto-rétrogradation (testée avec un admin jetable), catégories, journal d'audit, CSV.
+- **Cours :** miniature et ressources (types refusés, accès réservé aux inscrits), prérequis (termine tous les
+  modules), dépublication, archivage, suppression protégée.
+- **Paiement :** un cours payant ne s'obtient pas sans payer (plan Free refusé, montant falsifié refusé,
+  paiement de démonstration désactivé en production).
+- **Contenu :** le texte et la vidéo des modules ne sont renvoyés qu'à l'auteur, aux admins et aux inscrits.
+- **Divers :** notifications, recommandations, chatbot, certificats.
+
+```powershell
+node scripts/e2e/functional-scenarios-extra.mjs            # laisse les cours "[TEST] Extra"
+node scripts/e2e/functional-scenarios-extra.mjs --cleanup  # les supprime à la fin
+```
+
+Les comptes jetables `extra-*@eduplatform.com` ne peuvent pas être supprimés par l'API ; le script les suspend.
+En production, `PAYMENTS_ALLOW_DEMO=false` : tant que Stripe n'est pas configuré, une inscription payante répond 503.
