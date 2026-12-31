@@ -865,3 +865,27 @@ public void ValidateEmail_ShouldReturnExpectedResult(string email, bool expected
 - [ ] Documentation des sc�narios de test
 
 **Derni�re mise � jour:** 2026-08-24
+
+
+## Jeu de tests fonctionnels (instructeur et étudiant)
+
+`scripts/e2e/functional-scenarios.mjs` rejoue deux parcours complets contre un serveur déployé, en
+HTTP uniquement (aucune saisie dans l'interface) :
+
+- **Instructeur** : création de cours, modules et questions QCM, contrôles de validation (une seule
+  option, bonne réponse hors options), droits (403 étudiant, 401 anonyme), modification, soumission,
+  rejet motivé, approbation, publication, puis statistiques de tests et liste des inscrits.
+- **Étudiant** : recherche, détail, inscription, progression module par module (reprise, complétion
+  irréversible), « reprendre », tableau de bord (XP, badges), trois tentatives de QCM (0 %, 50 %, 100 %),
+  seuil de réussite à 60 %, historique, notifications, certificat PDF et vérification publique, avis.
+
+```powershell
+node scripts/e2e/functional-scenarios.mjs            # garde les cours "[TEST]" visibles sur le site
+node scripts/e2e/functional-scenarios.mjs --purge    # supprime d'abord les anciens cours "[TEST]"
+node scripts/e2e/functional-scenarios.mjs --cleanup  # supprime les cours créés à la fin
+```
+
+Variables : `EDUPLATFORM_API_URL` (défaut `https://srv2324033.hstgr.cloud`) et `EDUPLATFORM_ACCOUNTS`
+(défaut `secrets/test-accounts.txt`, dossier ignoré par git, lignes `email | rôle | nom | suspendu | mot de passe`).
+Le site limite le débit à 120 requêtes par minute : le script espace ses appels et réessaie après un 429.
+Le rapport JSON est écrit dans `TestResults/`.
