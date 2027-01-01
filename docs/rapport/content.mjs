@@ -55,7 +55,7 @@ export const roles = [
 export const features = [
   ['Catalogue et recherche', 'Recherche par mot-clé, filtres par catégorie, niveau et note, tri, pagination. Les filtres sont conservés dans l\'adresse de la page.'],
   ['Parcours d\'apprentissage', 'Lecture module par module avec reprise là où l\'élève s\'est arrêté, validation des modules et pourcentage d\'avancement.'],
-  ['Évaluations', 'QCM par cours avec seuil de réussite de 60 %, correction détaillée, historique des tentatives et résultats.'],
+  ['Évaluations', 'Test par cours avec seuil de réussite de 60 %, correction détaillée, historique des tentatives et résultats. Questions à choix unique (QCM) et exercices interactifs par glisser-déposer : associer, remettre dans l\'ordre, texte à trous (points partiels).'],
   ['Certificats', 'Certificat de réussite en PDF avec code QR et page publique de vérification.'],
   ['Suivi et motivation', "Tableau de bord de progression avec points d'expérience, niveau, objectif hebdomadaire et badges."],
   ['Notifications', 'Notifications dans l\'application, avec livraison en temps réel (SignalR) et préférences.'],
@@ -194,7 +194,7 @@ export const toolGroups = [
       ['Playwright', 'Tests de bout en bout', "Pilote un vrai navigateur pour rejouer des parcours complets (catalogue, publication, modération)."],
       ['axe-core', 'Accessibilité', "Contrôle automatique des règles d'accessibilité WCAG 2.1 sur les pages principales."],
       ['Lighthouse CI', 'Performance et bonnes pratiques', "Audit automatique des pages publiques (performance et accessibilité)."],
-      ['Scénarios fonctionnels HTTP', 'Recette finale', "Deux jeux de scénarios écrits pour la soutenance (63 et 90 étapes) qui rejouent les parcours instructeur, étudiant et administrateur contre le serveur déployé."],
+      ['Scénarios fonctionnels HTTP', 'Recette finale', "Trois jeux de scénarios écrits pour la soutenance (63, 90 et 36 étapes) qui rejouent les parcours instructeur, étudiant et administrateur contre le serveur déployé."],
     ],
   },
   {
@@ -240,10 +240,11 @@ export const methods = [
 
 // ---------------------------------------------------------------- 7 résultats de recette
 export const testSummary = [
-  ['Tests automatisés .NET', "57 tests xUnit recensés dans la documentation du projet (unitaires et d'intégration). Ils n'ont pas été rejoués lors de la recette finale."],
+  ['Tests automatisés .NET', "100 tests xUnit (unitaires et d'intégration), rejoués le 1er janvier 2027 sur le SDK .NET 10 : 100 réussis, 0 échec. Ils incluent 25 tests du moteur d'exercices interactifs."],
   ['Tests de bout en bout (Playwright)', 'Parcours public, étudiant, instructeur, administrateur ; publication et modération ; accessibilité (axe) ; audit Lighthouse.'],
   ['Scénarios fonctionnels n°1', "63 étapes : création de cours, QCM, validation, publication, inscription, progression, tests, certificat, avis, statistiques. Résultat : 63 réussies sur 63."],
   ['Scénarios fonctionnels n°2', "90 étapes : pages publiques et en-têtes de sécurité, authentification, administration, droits, prérequis, ressources, paiement, chatbot. Résultat : 90 réussies sur 90."],
+  ['Scénarios fonctionnels n°3', "36 étapes sur les exercices interactifs : création et validation (10 cas refusés), droits, vue étudiant mélangée sans solution, points partiels, réponses mal formées, modification et suppression. Résultat : 36 réussies sur 36."],
   ['Parcours en interface', "Navigateur piloté pour les rôles étudiant, instructeur et administrateur : lecture, tests, certificat, création de cours, validation, utilisateurs, avis, audit."],
 ];
 
@@ -288,6 +289,7 @@ export const pageGroups = [
     pages: [
       { slug: 'web-lecture', name: "Lecture d'un cours", route: '/courses/{id}/learn', role: 'Étudiant inscrit', desc: "Lecture module par module avec reprise de la progression.", items: ['Liste des modules avec coche pour les modules terminés et pourcentage', 'Contenu du module, bouton « Marquer le module comme terminé »', 'Bouton « Module suivant » puis « Voir mon certificat »'] },
       { slug: 'web-test-qcm', name: 'Test (QCM)', route: '/courses/{id}/test', role: 'Étudiant inscrit', desc: "Questions à choix multiples et correction.", items: ['Questions avec choix uniques', 'Résultat : points, pourcentage, décision de réussite', 'Révision question par question avec la bonne réponse'] },
+      { slug: 'web-test-exercices', name: 'Test avec exercices interactifs', route: '/courses/{id}/test', role: 'Étudiant inscrit', desc: "Le test d'un cours peut mêler QCM et exercices à glisser-déposer, corrigés automatiquement.", items: ['Texte à trous : glisser un mot de la banque dans chaque trou (mots en trop possibles)', 'Association : glisser chaque réponse vers le bon terme', 'Remise dans l\'ordre : glisser les éléments ou utiliser les flèches', 'Sans souris : clic sur un mot puis sur l\'emplacement', 'Correction avec points partiels : un trou, une paire ou un élément juste rapporte sa part'] },
       { slug: 'web-certificat', name: 'Certificat de réussite', route: '/courses/{id}/certificate', role: 'Étudiant ayant réussi', desc: 'Certificat consultable en ligne et téléchargeable en PDF.', items: ['Nom, cours, score et date', 'Identifiant et code QR de vérification', 'Bouton « Télécharger le PDF »'] },
       { slug: 'web-profil', name: 'Mon profil', route: '/profile', role: 'Étudiant', desc: "Informations du compte et liste des inscriptions.", items: ['Modification du profil et export des données personnelles', 'Inscriptions avec pourcentage de progression', 'Statistiques : cours inscrits, terminés, en cours'] },
       { slug: 'web-progression', name: 'Ma progression', route: '/progress', role: 'Étudiant', desc: "Tableau de bord de motivation et de suivi.", items: ["Points d'expérience, niveau et progression moyenne", 'Objectif de la semaine et série de jours actifs', 'Badges et graphique par cours'] },
@@ -302,7 +304,7 @@ export const pageGroups = [
     title: "8.3. Espace de l'instructeur",
     pages: [
       { slug: 'instructeur-espace', name: 'Espace enseignant', route: '/instructor', role: 'Instructeur', desc: "Création d'un cours et liste de ses cours avec leur statut.", items: ['Formulaire de création (titre, catégorie, niveau, durée, description, prix)', 'Cartes des cours : brouillon, en attente, publié'] },
-      { slug: 'instructeur-cours', name: "Gestion d'un cours", route: '/instructor/courses/{id}', role: 'Instructeur', desc: "Édition d'un cours à l'aide d'onglets.", items: ['Informations et prérequis', 'Modules : ajout, modification, ordre', 'Ressources téléchargeables', 'Test QCM : questions, options, bonne réponse', 'Statistiques du test et retour des apprenants', 'Liste des étudiants inscrits avec leur progression'] },
+      { slug: 'instructeur-cours', name: "Gestion d'un cours", route: '/instructor/courses/{id}', role: 'Instructeur', desc: "Édition d'un cours à l'aide d'onglets.", items: ['Informations et prérequis', 'Modules : ajout, modification, ordre', 'Ressources téléchargeables', 'Test : QCM et exercices interactifs (associer, ordonner, texte à trous) avec aperçu des trous', 'Statistiques du test et retour des apprenants', 'Liste des étudiants inscrits avec leur progression'] },
     ],
   },
   {
@@ -338,7 +340,7 @@ export const limits = [
   ['Plan gratuit limité', "L'idée d'un plan « gratuit » limité aux premiers modules est affichée dans l'interface mais n'est pas appliquée : le plan Free est donc réservé aux cours gratuits."],
   ['Vidéo et médias', "Pas de transcodage adaptatif (HLS/DASH), de CDN ni d'URL temporaires signées pour les médias."],
   ['Supervision', "Prometheus, Grafana et Loki sont fournis mais non déployés sur le serveur ; pas d'alertes réelles ni de copie des sauvegardes hors du serveur."],
-  ['Mobile', "Application Android signée avec la clé de débogage (suffisant pour une démonstration), pas de version iOS, écrans non testés sur un appareil lors de la recette."],
+  ['Mobile', "Application Android signée avec la clé de débogage (suffisant pour une démonstration), pas de version iOS, écrans non testés sur un appareil lors de la recette. L'application mobile ne gère pas encore les exercices interactifs (glisser-déposer) : ils ne sont disponibles que sur le site web."],
   ['Couverture de tests', "La couverture de code mesurée en novembre était de 51 %, pour un objectif de 80 % (surtout l'API et la partie BigData)."],
   ['Nom de domaine', "Le site utilise le nom fourni par l'hébergeur (srv2324033.hstgr.cloud). Un domaine personnalisé reste à acquérir."],
   ['Haute disponibilité', "Un seul serveur héberge toute la pile : pas de redondance."],
@@ -347,6 +349,7 @@ export const limits = [
 ];
 
 export const perspectives = [
+  "Prendre en charge les exercices interactifs dans l'application mobile et ajouter d'autres types (réponse courte, vrai ou faux, exercices par module).",
   "Configurer Stripe puis développer les factures et les remboursements.",
   "Appliquer un vrai plan gratuit limité aux premiers modules, ou le retirer de l'interface.",
   "Déployer la supervision (Prometheus, Grafana, Loki) avec des alertes réelles et copier les sauvegardes hors du serveur.",
