@@ -19,6 +19,7 @@ part 'activity_games.dart';
 part 'admin_screens.dart';
 part 'course_tools.dart';
 part 'instructor_screens.dart';
+part 'lesson_html.dart';
 part 'management_common.dart';
 part 'student_extras.dart';
 
@@ -1216,7 +1217,7 @@ class _ModulePlayerScreenState extends State<ModulePlayerScreen> with WidgetsBin
           Text(widget.module.title, style: Theme.of(context).textTheme.headlineSmall),
           if (widget.module.description.isNotEmpty) ...[
             const SizedBox(height: 9),
-            Text(widget.module.description),
+            LessonHtml(widget.module.description),
           ],
           const SizedBox(height: 20),
           if (_completed)
