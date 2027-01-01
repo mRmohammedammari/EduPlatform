@@ -253,7 +253,7 @@ body.push(table([1500, 3900, CONTENT_W - 5400], ['Type', 'Défaut constaté', 'C
 
 // ---- 8 Pages
 body.push(h1("8. Pages de l'application"));
-body.push(p("Chaque page est présentée avec son adresse, le profil qui y accède et son rôle. Un cadre est réservé pour la capture d'écran correspondante ; les captures seront ajoutées dans le dossier docs/rapport/captures/ puis le rapport sera régénéré."));
+body.push(p("Chaque page est présentée avec son adresse, le profil qui y accède et son rôle. Les captures ont été prises sur le site en production (https://srv2324033.hstgr.cloud). Lorsqu'une capture n'est pas disponible, un cadre vide indique le fichier à déposer dans docs/rapport/captures/ avant de régénérer le rapport."));
 C.pageGroups.forEach((g) => {
   body.push(h2(g.title));
   g.pages.forEach((pg, idx) => {
