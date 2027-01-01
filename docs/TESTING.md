@@ -915,3 +915,26 @@ node scripts/e2e/functional-scenarios-extra.mjs --cleanup  # les supprime à la 
 
 Les comptes jetables `extra-*@eduplatform.com` ne peuvent pas être supprimés par l'API ; le script les suspend.
 En production, `PAYMENTS_ALLOW_DEMO=false` : tant que Stripe n'est pas configuré, une inscription payante répond 503.
+
+## Exercices interactifs (glisser-déposer)
+
+Le test d'un cours accepte, en plus du QCM, trois types d'exercices corrigés automatiquement avec **points partiels** :
+
+| Type | L'élève doit… | Crédit partiel |
+|---|---|---|
+| Associer (`Matching`) | glisser chaque réponse vers le bon terme (2 à 8 paires) | une paire juste = 1/n |
+| Ordonner (`Ordering`) | remettre 2 à 8 éléments dans l'ordre | un élément bien placé = 1/n |
+| Texte à trous (`FillBlanks`) | glisser des mots (avec mots en trop) dans 1 à 6 trous | un trou juste = 1/n |
+
+La logique (validation, mélange, correction) est dans `EduPlatform.Core/Exercises/ExerciseEngine.cs` ; la solution
+n'est jamais envoyée à l'élève avant la soumission. Sur mobile/tactile, le glisser est remplacé par « clic sur le mot
+puis clic sur l'emplacement » et par des flèches ↑ ↓.
+
+- **Tests unitaires :** `EduPlatform.Tests/ExerciseEngineTests.cs` (25 cas).
+- **Scénario API :** `scripts/e2e/functional-scenarios-exercises.mjs` (35 étapes : création, validation, droits, vue élève
+  sans solution, points partiels, réponses mal formées, modification, suppression).
+
+```powershell
+node scripts/e2e/functional-scenarios-exercises.mjs            # laisse un cours "[TEST] Exercices interactifs"
+node scripts/e2e/functional-scenarios-exercises.mjs --cleanup  # le supprime à la fin
+```
