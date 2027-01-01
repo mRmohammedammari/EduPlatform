@@ -2799,3 +2799,5 @@ a {
 .act-blank.filled { background: #eef0ff; font-weight: 700; }
 .act-blank.ok { background: #d1fae5; border-color: #16a34a; } .act-blank.ko { background: #fee2e2; border-color: #dc2626; }
 @media (max-width: 640px) { .act-answers { grid-template-columns: 1fr; } .act-match-row { grid-template-columns: 1fr; } .act-pair-row { grid-template-columns: 1fr 1fr 32px; } .act-num { display: none; } }
+.act-public label { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+.act-public input[type=checkbox] { width: auto; }
