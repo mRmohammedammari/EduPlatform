@@ -48,7 +48,7 @@ export const context = {
 
 export const roles = [
   ['Étudiant', "Découvre le catalogue, s'inscrit à un cours, suit les modules, passe les tests, consulte sa progression, ses notifications et ses certificats, donne son avis."],
-  ['Instructeur', 'Crée ses cours (modules, ressources, QCM), les soumet à validation, consulte les statistiques de ses tests et la liste de ses étudiants.'],
+  ['Instructeur', 'Crée ses cours (modules, ressources, QCM) et des activités ludiques, soumet ses cours à validation, consulte les statistiques de ses tests et la liste de ses étudiants.'],
   ['Administrateur', "Valide ou rejette les cours soumis, gère les utilisateurs et leurs rôles, modère les avis, consulte le journal d'audit et les indicateurs globaux."],
 ];
 
@@ -56,6 +56,7 @@ export const features = [
   ['Catalogue et recherche', 'Recherche par mot-clé, filtres par catégorie, niveau et note, tri, pagination. Les filtres sont conservés dans l\'adresse de la page.'],
   ['Parcours d\'apprentissage', 'Lecture module par module avec reprise là où l\'élève s\'est arrêté, validation des modules et pourcentage d\'avancement.'],
   ['Évaluations', 'Test par cours avec seuil de réussite de 60 %, correction détaillée, historique des tentatives et résultats. Questions à choix unique (QCM) et exercices interactifs par glisser-déposer : associer, remettre dans l\'ordre, texte à trous (points partiels).'],
+  ['Activités ludiques', "Page dédiée où les enseignants créent des jeux pédagogiques à partir de 12 modèles inspirés de Wordwall : quiz, quiz télévisé, roue aléatoire, ouvrir la boîte, anagramme, démêler, trier par groupe, apparier, fiches de révision, cartes aléatoires, texte à trous et trouver la correspondance. Parcours en trois temps : choisir un modèle, saisir le contenu, jouer. Les activités sont visibles par tous les utilisateurs connectés."],
   ['Certificats', 'Certificat de réussite en PDF avec code QR et page publique de vérification.'],
   ['Suivi et motivation', "Tableau de bord de progression avec points d'expérience, niveau, objectif hebdomadaire et badges."],
   ['Notifications', 'Notifications dans l\'application, avec livraison en temps réel (SignalR) et préférences.'],
@@ -240,11 +241,12 @@ export const methods = [
 
 // ---------------------------------------------------------------- 7 résultats de recette
 export const testSummary = [
-  ['Tests automatisés .NET', "100 tests xUnit (unitaires et d'intégration), rejoués le 1er janvier 2027 sur le SDK .NET 10 : 100 réussis, 0 échec. Ils incluent 25 tests du moteur d'exercices interactifs."],
+  ['Tests automatisés .NET', "129 tests xUnit (unitaires et d'intégration), rejoués le 1er janvier 2027 sur le SDK .NET 10 : 129 réussis, 0 échec. Ils incluent 25 tests du moteur d'exercices interactifs et 29 tests de validation du contenu des activités ludiques."],
   ['Tests de bout en bout (Playwright)', 'Parcours public, étudiant, instructeur, administrateur ; publication et modération ; accessibilité (axe) ; audit Lighthouse.'],
   ['Scénarios fonctionnels n°1', "63 étapes : création de cours, QCM, validation, publication, inscription, progression, tests, certificat, avis, statistiques. Résultat : 63 réussies sur 63."],
   ['Scénarios fonctionnels n°2', "90 étapes : pages publiques et en-têtes de sécurité, authentification, administration, droits, prérequis, ressources, paiement, chatbot. Résultat : 90 réussies sur 90."],
   ['Scénarios fonctionnels n°3', "36 étapes sur les exercices interactifs : création et validation (10 cas refusés), droits, vue étudiant mélangée sans solution, points partiels, réponses mal formées, modification et suppression. Résultat : 36 réussies sur 36."],
+  ['Activités ludiques (recette)', "Vérification sur le site en production : création de 12 activités, une par modèle ; création refusée à un étudiant (403), suppression refusée à un non-propriétaire (403), accès sans connexion refusé (401), quiz sans bonne réponse refusé (400). Les 12 jeux ont été joués jusqu'au bout côté étudiant, puis la création, la modification et les messages d'erreur ont été vérifiés côté instructeur."],
   ['Parcours en interface', "Navigateur piloté pour les rôles étudiant, instructeur et administrateur : lecture, tests, certificat, création de cours, validation, utilisateurs, avis, audit."],
 ];
 
@@ -290,6 +292,8 @@ export const pageGroups = [
       { slug: 'web-lecture', name: "Lecture d'un cours", route: '/courses/{id}/learn', role: 'Étudiant inscrit', desc: "Lecture module par module avec reprise de la progression.", items: ['Liste des modules avec coche pour les modules terminés et pourcentage', 'Contenu du module, bouton « Marquer le module comme terminé »', 'Bouton « Module suivant » puis « Voir mon certificat »'] },
       { slug: 'web-test-qcm', name: 'Test (QCM)', route: '/courses/{id}/test', role: 'Étudiant inscrit', desc: "Questions à choix multiples et correction.", items: ['Questions avec choix uniques', 'Résultat : points, pourcentage, décision de réussite', 'Révision question par question avec la bonne réponse'] },
       { slug: 'web-test-exercices', name: 'Test avec exercices interactifs', route: '/courses/{id}/test', role: 'Étudiant inscrit', desc: "Le test d'un cours peut mêler QCM et exercices à glisser-déposer, corrigés automatiquement.", items: ['Texte à trous : glisser un mot de la banque dans chaque trou (mots en trop possibles)', 'Association : glisser chaque réponse vers le bon terme', 'Remise dans l\'ordre : glisser les éléments ou utiliser les flèches', 'Sans souris : clic sur un mot puis sur l\'emplacement', 'Correction avec points partiels : un trou, une paire ou un élément juste rapporte sa part'] },
+      { slug: 'web-activites', name: 'Activités', route: '/activites', role: 'Tout utilisateur connecté (création : instructeur)', desc: "Galerie des 12 modèles d'activités et liste des activités existantes.", items: ['Modèles : quiz, quiz télévisé, roue, boîtes, anagramme, démêler, tri par groupe, apparier, fiches, cartes, texte à trous, correspondance', 'Liste « Mes activités » ou « Communauté », filtre par modèle', 'Les étudiants voient seulement la liste et peuvent jouer'] },
+      { slug: 'web-activite-jeu', name: "Jouer une activité", route: '/activites/{id}', role: 'Tout utilisateur connecté', desc: "Lecteur de l'activité choisie (ici : trier par groupe, avec vérification).", items: ['Glisser-déposer ou toucher un élément puis sa destination', 'Correction immédiate : éléments en vert ou en rouge et score', "Boutons « Modifier le contenu » et « Supprimer » réservés à l'auteur et à l'administrateur"] },
       { slug: 'web-certificat', name: 'Certificat de réussite', route: '/courses/{id}/certificate', role: 'Étudiant ayant réussi', desc: 'Certificat consultable en ligne et téléchargeable en PDF.', items: ['Nom, cours, score et date', 'Identifiant et code QR de vérification', 'Bouton « Télécharger le PDF »'] },
       { slug: 'web-profil', name: 'Mon profil', route: '/profile', role: 'Étudiant', desc: "Informations du compte et liste des inscriptions.", items: ['Modification du profil et export des données personnelles', 'Inscriptions avec pourcentage de progression', 'Statistiques : cours inscrits, terminés, en cours'] },
       { slug: 'web-progression', name: 'Ma progression', route: '/progress', role: 'Étudiant', desc: "Tableau de bord de motivation et de suivi.", items: ["Points d'expérience, niveau et progression moyenne", 'Objectif de la semaine et série de jours actifs', 'Badges et graphique par cours'] },
@@ -305,6 +309,7 @@ export const pageGroups = [
     pages: [
       { slug: 'instructeur-espace', name: 'Espace enseignant', route: '/instructor', role: 'Instructeur', desc: "Création d'un cours et liste de ses cours avec leur statut.", items: ['Formulaire de création (titre, catégorie, niveau, durée, description, prix)', 'Cartes des cours : brouillon, en attente, publié'] },
       { slug: 'instructeur-cours', name: "Gestion d'un cours", route: '/instructor/courses/{id}', role: 'Instructeur', desc: "Édition d'un cours à l'aide d'onglets.", items: ['Informations et prérequis', 'Modules : ajout, modification, ordre', 'Ressources téléchargeables', 'Test : QCM et exercices interactifs (associer, ordonner, texte à trous) avec aperçu des trous', 'Statistiques du test et retour des apprenants', 'Liste des étudiants inscrits avec leur progression'] },
+      { slug: 'instructeur-activite-editeur', name: "Création d'une activité", route: '/activites/nouvelle/{modèle}', role: 'Instructeur', desc: "Saisie du contenu d'une activité : ici le modèle Quiz.", items: ['Titre de l\'activité puis contenu adapté au modèle (questions et bonne réponse, lignes de texte, paires, groupes, texte à trous entre [[crochets]])', 'Contrôles : titre obligatoire, nombre minimal d\'éléments, une seule bonne réponse par question', "Case « Visible par tous les utilisateurs connectés »"] },
     ],
   },
   {
@@ -342,6 +347,7 @@ export const limits = [
   ['Supervision', "Prometheus, Grafana et Loki sont fournis mais non déployés sur le serveur ; pas d'alertes réelles ni de copie des sauvegardes hors du serveur."],
   ['Mobile', "Application Android signée avec la clé de débogage (suffisant pour une démonstration), pas de version iOS, écrans non testés sur un appareil lors de la recette. L'application mobile ne gère pas encore les exercices interactifs (glisser-déposer) : ils ne sont disponibles que sur le site web."],
   ['Couverture de tests', "La couverture de code mesurée en novembre était de 51 %, pour un objectif de 80 % (surtout l'API et la partie BigData)."],
+  ['Activités ludiques', "Les résultats des joueurs ne sont pas enregistrés (pas de classement ni de statistiques), les modèles « Pro » de Wordwall, les styles visuels et la génération par IA ne sont pas repris, et l'application mobile ne gère pas ces activités. Le glisser-déposer à la souris n'a pas été testé de façon automatique (seul le clic l'a été)."],
   ['Nom de domaine', "Le site utilise le nom fourni par l'hébergeur (srv2324033.hstgr.cloud). Un domaine personnalisé reste à acquérir."],
   ['Haute disponibilité', "Un seul serveur héberge toute la pile : pas de redondance."],
   ['Interface', "Quelques défauts d'affichage mineurs : options du QCM serrées sur une ligne, marge du certificat, message de succès conservé d'un onglet à l'autre."],
@@ -349,6 +355,7 @@ export const limits = [
 ];
 
 export const perspectives = [
+  "Enregistrer les résultats des activités ludiques (scores, classement, statistiques pour l'enseignant), les rattacher à un cours et ajouter d'autres modèles (mots croisés, vrai ou faux, mots mêlés).",
   "Prendre en charge les exercices interactifs dans l'application mobile et ajouter d'autres types (réponse courte, vrai ou faux, exercices par module).",
   "Configurer Stripe puis développer les factures et les remboursements.",
   "Appliquer un vrai plan gratuit limité aux premiers modules, ou le retirer de l'interface.",
