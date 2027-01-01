@@ -1,0 +1,214 @@
+@using System.Text.Json
+@using System.Text.RegularExpressions
+
+@* Instructor editor for interactive exercises. Emits the exercise description as JSON through ConfigChanged. *@
+@if (Type == "Matching")
+{
+    <div class="form-group">
+        <label>Paires à associer (terme → réponse)</label>
+        <div class="qcm-options">
+            @for (var i = 0; i < _lefts.Count; i++)
+            {
+                var idx = i;
+                <div class="qcm-option-row">
+                    <input class="qcm-option-input" @bind="_lefts[idx]" @bind:after="Emit" placeholder="@($"Terme {idx + 1}")" maxlength="120" />
+                    <span aria-hidden="true">→</span>
+                    <input class="qcm-option-input" @bind="_rights[idx]" @bind:after="Emit" placeholder="@($"Réponse {idx + 1}")" maxlength="120" />
+                    @if (_lefts.Count > 2)
+                    {
+                        <button type="button" class="btn-remove-option" @onclick="() => RemovePair(idx)" aria-label="Supprimer la paire">✕</button>
+                    }
+                </div>
+            }
+        </div>
+        <button type="button" class="btn-secondary btn-small" @onclick="AddPair" disabled="@(_lefts.Count >= 8)">+ Ajouter une paire</button>
+        <p class="section-hint">L'élève verra les réponses mélangées et devra les glisser vers le bon terme.</p>
+    </div>
+}
+else if (Type == "Ordering")
+{
+    <div class="form-group">
+        <label>Éléments, dans le BON ordre (du premier au dernier)</label>
+        <div class="qcm-options">
+            @for (var i = 0; i < _items.Count; i++)
+            {
+                var idx = i;
+                <div class="qcm-option-row">
+                    <span class="ex-number">@(idx + 1).</span>
+                    <input class="qcm-option-input" @bind="_items[idx]" @bind:after="Emit" placeholder="@($"Étape {idx + 1}")" maxlength="120" />
+                    <button type="button" class="ex-btn" disabled="@(idx == 0)" @onclick="() => Move(idx, -1)" aria-label="Monter">↑</button>
+                    <button type="button" class="ex-btn" disabled="@(idx == _items.Count - 1)" @onclick="() => Move(idx, 1)" aria-label="Descendre">↓</button>
+                    @if (_items.Count > 2)
+                    {
+                        <button type="button" class="btn-remove-option" @onclick="() => RemoveItem(idx)" aria-label="Supprimer l'élément">✕</button>
+                    }
+                </div>
+            }
+        </div>
+        <button type="button" class="btn-secondary btn-small" @onclick="AddItem" disabled="@(_items.Count >= 8)">+ Ajouter un élément</button>
+        <p class="section-hint">L'élève verra les éléments mélangés et devra les remettre dans cet ordre.</p>
+    </div>
+}
+else if (Type == "FillBlanks")
+{
+    <div class="form-group">
+        <label>Texte à trous</label>
+        <textarea rows="3" @bind="_blankText" @bind:after="Emit" maxlength="800"
+                  placeholder="Ex. : Le [[chat]] mange une [[souris]]."></textarea>
+        <p class="section-hint">Entourez chaque mot à cacher avec <code>[[</code> et <code>]]</code> (1 à 6 trous).</p>
+    </div>
+    <div class="form-group">
+        <label>Mots en trop (facultatif, séparés par des virgules)</label>
+        <input class="qcm-option-input" @bind="_distractors" @bind:after="Emit" placeholder="Ex. : chien, fromage" />
+    </div>
+    <div class="ex-preview">
+        <strong>Aperçu :</strong>
+        @foreach (var part in Preview())
+        {
+            if (part.Blank)
+            {
+                <span class="ex-slot inline filled">@part.Text</span>
+            }
+            else
+            {
+                <span>@part.Text</span>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string Type { get; set; } = string.Empty;
+    [Parameter] public string? Config { get; set; }
+    /// <summary>Changes when another question is edited, so the editor reloads its fields.</summary>
+    [Parameter] public string? EditKey { get; set; }
+    [Parameter] public EventCallback<string> ConfigChanged { get; set; }
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
+    private string? _loadedKey;
+    private string? _loadedType;
+    private List<string> _lefts = new() { "", "" };
+    private List<string> _rights = new() { "", "" };
+    private List<string> _items = new() { "", "" };
+    private string _blankText = string.Empty;
+    private string _distractors = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedKey == EditKey && _loadedType == Type)
+            return;
+        _loadedKey = EditKey;
+        _loadedType = Type;
+        Load(Config);
+        await Emit();
+    }
+
+    private void Load(string? json)
+    {
+        _lefts = new() { "", "" };
+        _rights = new() { "", "" };
+        _items = new() { "", "" };
+        _blankText = string.Empty;
+        _distractors = string.Empty;
+        if (string.IsNullOrWhiteSpace(json))
+            return;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (Type == "Matching" && root.TryGetProperty("pairs", out var pairs))
+            {
+                _lefts = pairs.EnumerateArray().Select(p => p.GetProperty("left").GetString() ?? "").ToList();
+                _rights = pairs.EnumerateArray().Select(p => p.GetProperty("right").GetString() ?? "").ToList();
+            }
+            else if (Type == "Ordering" && root.TryGetProperty("items", out var items))
+            {
+                _items = items.EnumerateArray().Select(i => i.GetString() ?? "").ToList();
+            }
+            else if (Type == "FillBlanks")
+            {
+                var answers = root.TryGetProperty("answers", out var a)
+                    ? a.EnumerateArray().Select(x => x.GetString() ?? "").ToList() : new List<string>();
+                var text = root.TryGetProperty("text", out var t) ? t.GetString() ?? "" : "";
+                _blankText = Regex.Replace(text, @"\{\{(\d+)\}\}", m =>
+                {
+                    var n = int.Parse(m.Groups[1].Value) - 1;
+                    return $"[[{(n >= 0 && n < answers.Count ? answers[n] : "?")}]]";
+                });
+                if (root.TryGetProperty("distractors", out var d))
+                    _distractors = string.Join(", ", d.EnumerateArray().Select(x => x.GetString() ?? ""));
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            // Unreadable stored config: start from an empty form.
+        }
+
+        if (_lefts.Count < 2) { _lefts = new() { "", "" }; _rights = new() { "", "" }; }
+        if (_items.Count < 2) _items = new() { "", "" };
+    }
+
+    private Task Emit()
+    {
+        string json;
+        if (Type == "Matching")
+        {
+            json = JsonSerializer.Serialize(new
+            {
+                pairs = _lefts.Select((left, i) => new { left, right = _rights[i] })
+            }, JsonOptions);
+        }
+        else if (Type == "Ordering")
+        {
+            json = JsonSerializer.Serialize(new { items = _items }, JsonOptions);
+        }
+        else
+        {
+            var answers = new List<string>();
+            var n = 0;
+            var text = Regex.Replace(_blankText ?? "", @"\[\[(.+?)\]\]", m =>
+            {
+                answers.Add(m.Groups[1].Value.Trim());
+                return "{{" + (++n) + "}}";
+            });
+            var distractors = (_distractors ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            json = JsonSerializer.Serialize(new { text, answers, distractors }, JsonOptions);
+        }
+
+        return ConfigChanged.InvokeAsync(json);
+    }
+
+    private void AddPair() { if (_lefts.Count < 8) { _lefts.Add(""); _rights.Add(""); _ = Emit(); } }
+    private void RemovePair(int index) { if (_lefts.Count > 2) { _lefts.RemoveAt(index); _rights.RemoveAt(index); _ = Emit(); } }
+    private void AddItem() { if (_items.Count < 8) { _items.Add(""); _ = Emit(); } }
+    private void RemoveItem(int index) { if (_items.Count > 2) { _items.RemoveAt(index); _ = Emit(); } }
+
+    private void Move(int index, int delta)
+    {
+        var target = index + delta;
+        if (target < 0 || target >= _items.Count)
+            return;
+        (_items[index], _items[target]) = (_items[target], _items[index]);
+        _ = Emit();
+    }
+
+    private sealed record Part(string Text, bool Blank);
+
+    private List<Part> Preview()
+    {
+        var parts = new List<Part>();
+        var position = 0;
+        var text = _blankText ?? "";
+        foreach (Match match in Regex.Matches(text, @"\[\[(.+?)\]\]"))
+        {
+            if (match.Index > position)
+                parts.Add(new Part(text[position..match.Index], false));
+            parts.Add(new Part(match.Groups[1].Value.Trim(), true));
+            position = match.Index + match.Length;
+        }
+        if (position < text.Length)
+            parts.Add(new Part(text[position..], false));
+        return parts;
+    }
+}

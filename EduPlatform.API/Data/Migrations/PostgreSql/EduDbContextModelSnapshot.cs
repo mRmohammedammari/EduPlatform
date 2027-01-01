@@ -17,7 +17,7 @@ namespace EduPlatform.API.Data.Migrations.PostgreSql
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -418,6 +418,10 @@ namespace EduPlatform.API.Data.Migrations.PostgreSql
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Config")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("CorrectAnswer")
                         .IsRequired()
                         .HasColumnType("text");
@@ -433,6 +437,10 @@ namespace EduPlatform.API.Data.Migrations.PostgreSql
                         .HasColumnType("integer");
 
                     b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -454,6 +462,7 @@ namespace EduPlatform.API.Data.Migrations.PostgreSql
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("RevokedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Token")

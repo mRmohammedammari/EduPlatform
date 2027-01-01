@@ -1,0 +1,133 @@
+@using System.Text.Json
+@using System.Text.RegularExpressions
+
+@* Read-only correction of an interactive exercise (shown after the test is submitted). *@
+@if (Type == "Matching")
+{
+    <div class="ex ex-review">
+        @foreach (var pair in Pairs())
+        {
+            var given = UserMap().TryGetValue(pair.Left, out var value) ? value : string.Empty;
+            var ok = string.Equals(given?.Trim(), pair.Right.Trim(), StringComparison.OrdinalIgnoreCase);
+            <div class="ex-row">
+                <div class="ex-term">@pair.Left</div>
+                <div class="ex-arrow" aria-hidden="true">→</div>
+                <div class="ex-slot filled @(ok ? "ok" : "ko")">
+                    @(string.IsNullOrWhiteSpace(given) ? "(vide)" : given)
+                    <span class="review-tag">@(ok ? "✓" : "✗ Attendu : " + pair.Right)</span>
+                </div>
+            </div>
+        }
+    </div>
+}
+else if (Type == "Ordering")
+{
+    var expected = Strings("items");
+    var user = UserList();
+    <div class="ex ex-review">
+        <ol class="ex-ordering">
+            @for (var i = 0; i < expected.Count; i++)
+            {
+                var given = i < user.Count ? user[i] : string.Empty;
+                var ok = string.Equals(given?.Trim(), expected[i].Trim(), StringComparison.OrdinalIgnoreCase);
+                <li class="ex-item @(ok ? "ok" : "ko")">
+                    <span class="ex-item-text">@(string.IsNullOrWhiteSpace(given) ? "(vide)" : given)</span>
+                    <span class="review-tag">@(ok ? "✓" : "✗ Attendu : " + expected[i])</span>
+                </li>
+            }
+        </ol>
+    </div>
+}
+else if (Type == "FillBlanks")
+{
+    var answers = Strings("answers");
+    var user = UserList();
+    var text = Config.ValueKind == JsonValueKind.Object && Config.TryGetProperty("text", out var t) ? t.GetString() ?? "" : "";
+    <div class="ex ex-blanks ex-review">
+        @foreach (var seg in Segments(text))
+        {
+            if (seg.Blank < 0)
+            {
+                <span class="ex-text">@seg.Text</span>
+            }
+            else
+            {
+                var given = seg.Blank < user.Count ? user[seg.Blank] : string.Empty;
+                var expected = seg.Blank < answers.Count ? answers[seg.Blank] : string.Empty;
+                var ok = string.Equals(given?.Trim(), expected.Trim(), StringComparison.OrdinalIgnoreCase);
+                <span class="ex-slot inline filled @(ok ? "ok" : "ko")">
+                    @(string.IsNullOrWhiteSpace(given) ? "(vide)" : given)
+                    @if (!ok)
+                    {
+                        <span class="review-tag">→ @expected</span>
+                    }
+                </span>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string Type { get; set; } = string.Empty;
+    /// <summary>Full description of the exercise, including the solution.</summary>
+    [Parameter] public JsonElement Config { get; set; }
+    [Parameter] public string? UserAnswer { get; set; }
+
+    private sealed record Pair(string Left, string Right);
+    private sealed record Segment(string Text, int Blank);
+
+    private List<string> Strings(string property) =>
+        Config.ValueKind == JsonValueKind.Object && Config.TryGetProperty(property, out var array) && array.ValueKind == JsonValueKind.Array
+            ? array.EnumerateArray().Select(e => e.GetString() ?? "").ToList()
+            : new List<string>();
+
+    private List<Pair> Pairs() =>
+        Config.ValueKind == JsonValueKind.Object && Config.TryGetProperty("pairs", out var array) && array.ValueKind == JsonValueKind.Array
+            ? array.EnumerateArray().Select(e => new Pair(
+                e.GetProperty("left").GetString() ?? "", e.GetProperty("right").GetString() ?? "")).ToList()
+            : new List<Pair>();
+
+    private Dictionary<string, string?> UserMap()
+    {
+        try
+        {
+            return string.IsNullOrWhiteSpace(UserAnswer)
+                ? new()
+                : JsonSerializer.Deserialize<Dictionary<string, string?>>(UserAnswer) ?? new();
+        }
+        catch (JsonException)
+        {
+            return new();
+        }
+    }
+
+    private List<string?> UserList()
+    {
+        try
+        {
+            return string.IsNullOrWhiteSpace(UserAnswer)
+                ? new()
+                : JsonSerializer.Deserialize<List<string?>>(UserAnswer) ?? new();
+        }
+        catch (JsonException)
+        {
+            return new();
+        }
+    }
+
+    private static List<Segment> Segments(string text)
+    {
+        var result = new List<Segment>();
+        var position = 0;
+        foreach (Match match in Regex.Matches(text, @"\{\{(\d+)\}\}"))
+        {
+            if (match.Index > position)
+                result.Add(new Segment(text[position..match.Index], -1));
+            result.Add(new Segment(string.Empty, int.Parse(match.Groups[1].Value) - 1));
+            position = match.Index + match.Length;
+        }
+        if (position < text.Length)
+            result.Add(new Segment(text[position..], -1));
+        return result;
+    }
+}

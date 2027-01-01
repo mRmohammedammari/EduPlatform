@@ -1,0 +1,287 @@
+@using System.Text.Json
+@using System.Text.RegularExpressions
+
+@* Interactive exercise played by the learner: drag and drop, with click / arrow-button fallbacks. *@
+@if (Type == "Matching")
+{
+    <p class="ex-help">Glissez chaque réponse vers le bon terme (ou cliquez sur une réponse, puis sur l'emplacement).</p>
+    <div class="ex ex-matching">
+        @for (var i = 0; i < _lefts.Count; i++)
+        {
+            var idx = i;
+            <div class="ex-row">
+                <div class="ex-term">@_lefts[idx]</div>
+                <div class="ex-arrow" aria-hidden="true">→</div>
+                <div class="ex-slot @(_slots[idx] != null ? "filled" : "") @(_selected != null ? "armed" : "")"
+                     draggable="@(_slots[idx] != null ? "true" : "false")"
+                     @ondragstart="() => DragFromSlot(idx)"
+                     @ondragover:preventDefault
+                     @ondrop="() => DropOnSlot(idx)"
+                     @onclick="() => ClickSlot(idx)"
+                     role="button" tabindex="0" title="@(_slots[idx] != null ? "Cliquez pour retirer" : "Déposez une réponse ici")">
+                    @(_slots[idx] ?? "Déposez ici")
+                </div>
+            </div>
+        }
+    </div>
+    @BankMarkup
+}
+else if (Type == "FillBlanks")
+{
+    <p class="ex-help">Complétez le texte : glissez chaque mot dans un trou (ou cliquez sur un mot, puis sur le trou).</p>
+    <div class="ex ex-blanks">
+        @for (var s = 0; s < _segments.Count; s++)
+        {
+            var seg = _segments[s];
+            if (seg.Blank < 0)
+            {
+                <span class="ex-text">@seg.Text</span>
+            }
+            else
+            {
+                var idx = seg.Blank;
+                <span class="ex-slot inline @(_slots[idx] != null ? "filled" : "") @(_selected != null ? "armed" : "")"
+                      draggable="@(_slots[idx] != null ? "true" : "false")"
+                      @ondragstart="() => DragFromSlot(idx)"
+                      @ondragover:preventDefault
+                      @ondrop="() => DropOnSlot(idx)"
+                      @onclick="() => ClickSlot(idx)"
+                      role="button" tabindex="0">@(_slots[idx] ?? $"({idx + 1})")</span>
+            }
+        }
+    </div>
+    @BankMarkup
+}
+else if (Type == "Ordering")
+{
+    <p class="ex-help">Remettez les éléments dans le bon ordre : glissez-les, ou utilisez les flèches.</p>
+    <ol class="ex ex-ordering">
+        @for (var i = 0; i < _order.Count; i++)
+        {
+            var idx = i;
+            <li class="ex-item @(_dragIndex == idx ? "dragging" : "")"
+                draggable="true"
+                @ondragstart="() => _dragIndex = idx"
+                @ondragover:preventDefault
+                @ondrop="() => DropOnItem(idx)">
+                <span class="ex-handle" aria-hidden="true">⋮⋮</span>
+                <span class="ex-item-text">@_order[idx]</span>
+                <span class="ex-move">
+                    <button type="button" class="ex-btn" disabled="@(idx == 0)" @onclick="() => MoveItem(idx, idx - 1)" aria-label="Monter">↑</button>
+                    <button type="button" class="ex-btn" disabled="@(idx == _order.Count - 1)" @onclick="() => MoveItem(idx, idx + 1)" aria-label="Descendre">↓</button>
+                </span>
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    [Parameter] public string Type { get; set; } = string.Empty;
+    /// <summary>Student view of the exercise (shuffled material, no solution).</summary>
+    [Parameter] public JsonElement Config { get; set; }
+    [Parameter] public string? QuestionKey { get; set; }
+    [Parameter] public EventCallback<string> AnswerChanged { get; set; }
+
+    private sealed record Segment(string Text, int Blank);
+
+    private string? _initKey;
+    private List<string> _lefts = new();
+    private List<Segment> _segments = new();
+    private List<string> _pool = new();
+    private string?[] _slots = Array.Empty<string?>();
+    private List<string> _order = new();
+    private string? _selected;
+    private int _selectedFromSlot = -1;
+    private int _dragSlot = -1;
+    private string? _dragWord;
+    private int _dragIndex = -1;
+
+    private RenderFragment BankMarkup => __builder =>
+    {
+        <div class="ex-bank" @ondragover:preventDefault @ondrop="DropOnBank">
+            @foreach (var entry in Bank())
+            {
+                var word = entry.Word;
+                var isSelected = _selected == word && _selectedFromSlot == -1;
+                <span class="ex-chip @(isSelected ? "selected" : "")"
+                      draggable="true"
+                      @ondragstart="() => DragFromBank(word)"
+                      @onclick="() => SelectWord(word)"
+                      role="button" tabindex="0">@word</span>
+            }
+            @if (!Bank().Any())
+            {
+                <span class="ex-bank-empty">Toutes les réponses sont placées.</span>
+            }
+        </div>
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_initKey == QuestionKey)
+            return;
+        _initKey = QuestionKey;
+        _selected = null;
+        _selectedFromSlot = -1;
+
+        try
+        {
+            switch (Type)
+            {
+                case "Matching":
+                    _lefts = Strings("lefts");
+                    _pool = Strings("rights");
+                    _slots = new string?[_lefts.Count];
+                    break;
+                case "FillBlanks":
+                    var text = Config.TryGetProperty("text", out var t) ? t.GetString() ?? "" : "";
+                    var blankCount = Config.TryGetProperty("blankCount", out var b) ? b.GetInt32() : 0;
+                    _pool = Strings("wordBank");
+                    _slots = new string?[blankCount];
+                    _segments = Split(text);
+                    break;
+                case "Ordering":
+                    _order = Strings("items");
+                    await AnswerChanged.InvokeAsync(SerializeOrder());
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            _order = new();
+            _pool = new();
+            _slots = Array.Empty<string?>();
+        }
+    }
+
+    private List<string> Strings(string property) =>
+        Config.ValueKind == JsonValueKind.Object && Config.TryGetProperty(property, out var array) && array.ValueKind == JsonValueKind.Array
+            ? array.EnumerateArray().Select(e => e.GetString() ?? "").ToList()
+            : new List<string>();
+
+    private static List<Segment> Split(string text)
+    {
+        var result = new List<Segment>();
+        var position = 0;
+        foreach (Match match in Regex.Matches(text, @"\{\{(\d+)\}\}"))
+        {
+            if (match.Index > position)
+                result.Add(new Segment(text[position..match.Index], -1));
+            result.Add(new Segment(string.Empty, int.Parse(match.Groups[1].Value) - 1));
+            position = match.Index + match.Length;
+        }
+        if (position < text.Length)
+            result.Add(new Segment(text[position..], -1));
+        return result;
+    }
+
+    private sealed record BankEntry(string Word);
+
+    /// <summary>Words not placed yet (handles repeated words: one placement consumes one copy).</summary>
+    private List<BankEntry> Bank()
+    {
+        var remaining = _pool.ToList();
+        foreach (var placed in _slots)
+            if (placed != null)
+                remaining.Remove(placed);
+        return remaining.Select(word => new BankEntry(word)).ToList();
+    }
+
+    // ---- click interaction
+    private void SelectWord(string word)
+    {
+        _selected = _selected == word ? null : word;
+        _selectedFromSlot = -1;
+    }
+
+    private async Task ClickSlot(int index)
+    {
+        if (_selected != null)
+        {
+            _slots[index] = _selected;
+            _selected = null;
+            await Emit();
+        }
+        else if (_slots[index] != null)
+        {
+            _slots[index] = null;
+            await Emit();
+        }
+    }
+
+    // ---- drag and drop (matching / blanks)
+    private void DragFromBank(string word)
+    {
+        _dragWord = word;
+        _dragSlot = -1;
+    }
+
+    private void DragFromSlot(int index)
+    {
+        _dragWord = _slots[index];
+        _dragSlot = index;
+    }
+
+    private async Task DropOnSlot(int index)
+    {
+        if (_dragWord == null)
+            return;
+        if (_dragSlot >= 0 && _dragSlot != index)
+            _slots[_dragSlot] = _slots[index]; // swap when coming from another slot
+        _slots[index] = _dragWord;
+        _dragWord = null;
+        _dragSlot = -1;
+        _selected = null;
+        await Emit();
+    }
+
+    private async Task DropOnBank()
+    {
+        if (_dragSlot >= 0)
+        {
+            _slots[_dragSlot] = null;
+            await Emit();
+        }
+        _dragWord = null;
+        _dragSlot = -1;
+    }
+
+    // ---- ordering
+    private async Task DropOnItem(int target)
+    {
+        if (_dragIndex >= 0 && _dragIndex != target)
+            await MoveItem(_dragIndex, target);
+        _dragIndex = -1;
+    }
+
+    private async Task MoveItem(int from, int to)
+    {
+        if (from < 0 || to < 0 || from >= _order.Count || to >= _order.Count)
+            return;
+        var item = _order[from];
+        _order.RemoveAt(from);
+        _order.Insert(to, item);
+        _dragIndex = -1;
+        await Emit();
+    }
+
+    private string SerializeOrder() => JsonSerializer.Serialize(_order);
+
+    private Task Emit()
+    {
+        string json;
+        if (Type == "Matching")
+        {
+            var map = new Dictionary<string, string>();
+            for (var i = 0; i < _lefts.Count; i++)
+                map[_lefts[i]] = _slots[i] ?? string.Empty;
+            json = JsonSerializer.Serialize(map);
+        }
+        else if (Type == "FillBlanks")
+            json = JsonSerializer.Serialize(_slots.Select(slot => slot ?? string.Empty));
+        else
+            json = SerializeOrder();
+
+        return AnswerChanged.InvokeAsync(json);
+    }
+}

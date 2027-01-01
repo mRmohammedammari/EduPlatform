@@ -1,4 +1,5 @@
-﻿using EduPlatform.Core.Models;
+﻿using EduPlatform.Core.Exercises;
+using EduPlatform.Core.Models;
 using EduPlatform.BigData.Kafka;
 using EduPlatform.Data.Cassandra.Repositories;
 using EduPlatform.Data.SqlServer;
@@ -47,15 +48,25 @@ namespace EduPlatform.API.Controllers
 
             var questions = await _db.Questions
                 .Where(q => q.CourseId == courseId)
-                .Select(q => new {
-                    q.Id,
-                    q.Text,
-                    q.Options,
-                    q.Points
-                })
+                .OrderBy(q => q.Id)
                 .ToListAsync();
 
-            return Ok(questions);
+            // The solution is never sent: interactive exercises only expose their (shuffled) material.
+            return Ok(questions.Select(q =>
+            {
+                var type = QuestionTypes.Canonical(q.Type) ?? QuestionTypes.SingleChoice;
+                return new
+                {
+                    q.Id,
+                    q.Text,
+                    type,
+                    options = QuestionTypes.IsInteractive(type) ? new List<string>() : q.Options,
+                    config = QuestionTypes.IsInteractive(type)
+                        ? ExerciseEngine.BuildStudentConfig(type, q.Config)
+                        : null,
+                    q.Points
+                };
+            }));
         }
 
         [HttpGet("{courseId:guid}/manage")]
@@ -79,18 +90,11 @@ namespace EduPlatform.API.Controllers
         {
             if (!await CanManageCourseAsync(courseId))
                 return Forbid();
-            if (string.IsNullOrWhiteSpace(dto.Text) || dto.Options.Count < 2 ||
-                !dto.Options.Contains(dto.CorrectAnswer))
-                return BadRequest(new { message = "La question doit avoir au moins deux options et une bonne réponse valide." });
+            var question = new Question { CourseId = courseId };
+            var error = ApplyQuestionDto(question, dto);
+            if (error != null)
+                return BadRequest(new { message = error });
 
-            var question = new Question
-            {
-                CourseId = courseId,
-                Text = dto.Text,
-                Options = dto.Options,
-                CorrectAnswer = dto.CorrectAnswer,
-                Points = Math.Max(1, dto.Points)
-            };
             _db.Questions.Add(question);
             await _db.SaveChangesAsync();
             return Ok(question);
@@ -105,19 +109,15 @@ namespace EduPlatform.API.Controllers
         {
             if (!await CanManageCourseAsync(courseId))
                 return Forbid();
-            if (string.IsNullOrWhiteSpace(dto.Text) || dto.Options.Count < 2 ||
-                !dto.Options.Contains(dto.CorrectAnswer))
-                return BadRequest(new { message = "La question doit avoir au moins deux options et une bonne réponse valide." });
-
             var question = await _db.Questions.FirstOrDefaultAsync(q =>
                 q.Id == questionId && q.CourseId == courseId);
             if (question == null)
                 return NotFound();
 
-            question.Text = dto.Text;
-            question.Options = dto.Options;
-            question.CorrectAnswer = dto.CorrectAnswer;
-            question.Points = Math.Max(1, dto.Points);
+            var error = ApplyQuestionDto(question, dto);
+            if (error != null)
+                return BadRequest(new { message = error });
+
             await _db.SaveChangesAsync();
             return Ok(question);
         }
@@ -137,6 +137,41 @@ namespace EduPlatform.API.Controllers
             _db.Questions.Remove(question);
             await _db.SaveChangesAsync();
             return NoContent();
+        }
+
+        /// <summary>Validates the DTO and copies it on the question. Returns an error message, or null when valid.</summary>
+        private static string? ApplyQuestionDto(Question question, QuestionDto dto)
+        {
+            var type = QuestionTypes.Canonical(dto.Type);
+            if (type == null)
+                return "Type de question inconnu.";
+            if (string.IsNullOrWhiteSpace(dto.Text))
+                return "L'énoncé de la question est obligatoire.";
+            if (dto.Text.Length > 1000)
+                return "L'énoncé est trop long (1000 caractères maximum).";
+
+            if (type == QuestionTypes.SingleChoice)
+            {
+                if (dto.Options.Count < 2 || !dto.Options.Contains(dto.CorrectAnswer))
+                    return "La question doit avoir au moins deux options et une bonne réponse valide.";
+                question.Options = dto.Options;
+                question.CorrectAnswer = dto.CorrectAnswer;
+                question.Config = string.Empty;
+            }
+            else
+            {
+                var validation = ExerciseEngine.Validate(type, dto.Config);
+                if (!validation.Ok)
+                    return validation.Error;
+                question.Options = new List<string>();
+                question.CorrectAnswer = string.Empty;
+                question.Config = validation.Config;
+            }
+
+            question.Type = type;
+            question.Text = dto.Text.Trim();
+            question.Points = Math.Clamp(dto.Points, 1, 100);
+            return null;
         }
 
         private async Task<bool> CanManageCourseAsync(Guid courseId)
@@ -191,12 +226,13 @@ namespace EduPlatform.API.Controllers
             decimal totalScore = 0;
             decimal maxScore = questions.Sum(q => q.Points);
 
+            var grades = new Dictionary<Guid, ExerciseGrade>();
             foreach (var question in questions)
             {
-                if (submission.Answers.TryGetValue(
-                    question.Id.ToString(), out var answer))
-                    if (answer == question.CorrectAnswer)
-                        totalScore += question.Points;
+                submission.Answers.TryGetValue(question.Id.ToString(), out var answer);
+                var grade = GradeQuestion(question, answer);
+                grades[question.Id] = grade;
+                totalScore += grade.Earned;
             }
 
             bool passed = maxScore > 0 && (totalScore / maxScore) >= 0.6m;
@@ -209,7 +245,14 @@ namespace EduPlatform.API.Controllers
                 Score = totalScore,
                 MaxScore = maxScore,
                 Passed = passed,
+                // Only answers to real questions of this course, bounded in size.
                 Answers = submission.Answers
+                    .Where(pair => questions.Any(q => q.Id.ToString() == pair.Key))
+                    .ToDictionary(
+                        pair => pair.Key,
+                        pair => (pair.Value ?? string.Empty).Length > ExerciseEngine.MaxAnswerLength
+                            ? pair.Value![..ExerciseEngine.MaxAnswerLength]
+                            : pair.Value ?? string.Empty)
             };
             await _testRepo.SaveResultAsync(result);
 
@@ -242,15 +285,21 @@ namespace EduPlatform.API.Controllers
             var details = questions.Select(question =>
             {
                 submission.Answers.TryGetValue(question.Id.ToString(), out var userAnswer);
+                var type = QuestionTypes.Canonical(question.Type) ?? QuestionTypes.SingleChoice;
+                var interactive = QuestionTypes.IsInteractive(type);
+                var grade = grades[question.Id];
                 return new
                 {
                     questionId = question.Id,
                     text = question.Text,
+                    type,
                     options = question.Options,
                     userAnswer,
                     correctAnswer = question.CorrectAnswer,
-                    isCorrect = userAnswer == question.CorrectAnswer,
-                    points = question.Points
+                    isCorrect = grade.IsCorrect,
+                    points = question.Points,
+                    earnedPoints = grade.Earned,
+                    config = interactive ? ExerciseEngine.Solution(question.Config) : (System.Text.Json.JsonElement?)null
                 };
             }).ToList();
 
@@ -264,6 +313,16 @@ namespace EduPlatform.API.Controllers
                     : 0,
                 details
             });
+        }
+
+        private static ExerciseGrade GradeQuestion(Question question, string? answer)
+        {
+            var type = QuestionTypes.Canonical(question.Type) ?? QuestionTypes.SingleChoice;
+            if (QuestionTypes.IsInteractive(type))
+                return ExerciseEngine.Grade(type, question.Config, answer, question.Points);
+
+            var correct = answer == question.CorrectAnswer;
+            return new ExerciseGrade(correct ? question.Points : 0, correct, correct ? 1 : 0, 1);
         }
 
         [HttpGet("{courseId:guid}/analytics")]
@@ -302,6 +361,10 @@ namespace EduPlatform.API.Controllers
         public string Text { get; set; } = string.Empty;
         public List<string> Options { get; set; } = new();
         public string CorrectAnswer { get; set; } = string.Empty;
+        /// <summary>SingleChoice (default), Matching, Ordering or FillBlanks.</summary>
+        public string Type { get; set; } = QuestionTypes.SingleChoice;
+        /// <summary>JSON description of an interactive exercise (see EduPlatform.Core.Exercises).</summary>
+        public string? Config { get; set; }
         public int Points { get; set; } = 1;
     }
 }

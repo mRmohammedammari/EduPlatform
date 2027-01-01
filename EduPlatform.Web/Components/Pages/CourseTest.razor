@@ -42,6 +42,11 @@ else if (Result != null)
             {
                 <div class="test-question answer-review @(detail.value.IsCorrect ? "correct" : "incorrect")">
                     <h3>@(detail.index + 1). @detail.value.Text</h3>
+                    @if (IsInteractive(detail.value.Type) && detail.value.Config.HasValue)
+                    {
+                        <ExerciseReview Type="@detail.value.Type" Config="@detail.value.Config.Value" UserAnswer="@detail.value.UserAnswer" />
+                        <p class="ex-score">@detail.value.EarnedPoints / @detail.value.Points point(s)</p>
+                    }
                     @foreach (var option in detail.value.Options)
                     {
                         var isUserChoice = option == detail.value.UserAnswer;
@@ -86,6 +91,13 @@ else
             {
                 <div class="test-question">
                     <h2>@(question.index + 1). @question.value.Text</h2>
+                    @if (IsInteractive(question.value.Type) && question.value.Config.HasValue)
+                    {
+                        var questionId = question.value.Id;
+                        <ExerciseView Type="@question.value.Type" Config="@question.value.Config.Value"
+                                      QuestionKey="@($"{questionId}-{_attempt}")"
+                                      AnswerChanged="value => SetAnswer(questionId, value)" />
+                    }
                     @foreach (var option in question.value.Options)
                     {
                         <label class="test-option">
@@ -123,6 +135,9 @@ else
     private Dictionary<Guid, string> Answers = new();
     private TestResultDto? Result;
     private bool DataLoaded;
+    private int _attempt;
+
+    private static bool IsInteractive(string? type) => type is "Matching" or "Ordering" or "FillBlanks";
 
     protected override void OnInitialized()
     {
@@ -227,6 +242,7 @@ else
     private void ResetTest()
     {
         Answers.Clear();
+        _attempt++;
         Result = null;
         SubmitError = string.Empty;
     }
@@ -238,6 +254,8 @@ else
     {
         public Guid Id { get; set; }
         public string Text { get; set; } = string.Empty;
+        public string Type { get; set; } = "SingleChoice";
+        public System.Text.Json.JsonElement? Config { get; set; }
         public List<string> Options { get; set; } = new();
         public int Points { get; set; }
     }
@@ -260,5 +278,8 @@ else
         public string CorrectAnswer { get; set; } = string.Empty;
         public bool IsCorrect { get; set; }
         public int Points { get; set; }
+        public decimal EarnedPoints { get; set; }
+        public string Type { get; set; } = "SingleChoice";
+        public System.Text.Json.JsonElement? Config { get; set; }
     }
 }

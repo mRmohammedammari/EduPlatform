@@ -259,11 +259,26 @@ else
     {
     <div class="course-section">
         <h2>Questions du test (@Questions.Count)</h2>
-        <p class="section-hint">Renseignez la question, saisissez les options et cochez le bouton radio devant la bonne réponse.</p>
+        <p class="section-hint">Choisissez le type d'exercice, renseignez l'énoncé puis la réponse attendue. Les exercices interactifs (glisser-déposer) sont corrigés automatiquement, avec des points partiels.</p>
         <div class="form-group">
-            <label>Question</label>
-            <textarea @bind="NewQuestion.Text" rows="3" placeholder="Écrivez la question"></textarea>
+            <label>Type d'exercice</label>
+            <select @bind="NewType" style="max-width: 360px;">
+                <option value="SingleChoice">QCM (une bonne réponse)</option>
+                <option value="Matching">Glisser-déposer : associer</option>
+                <option value="Ordering">Glisser-déposer : remettre dans l'ordre</option>
+                <option value="FillBlanks">Glisser-déposer : texte à trous</option>
+            </select>
         </div>
+        <div class="form-group">
+            <label>@(NewType == "SingleChoice" ? "Question" : "Consigne")</label>
+            <textarea @bind="NewQuestion.Text" rows="3" placeholder="@(NewType == "SingleChoice" ? "Écrivez la question" : "Écrivez la consigne de l'exercice")"></textarea>
+        </div>
+        @if (NewType != "SingleChoice")
+        {
+            <ExerciseEditor Type="@NewType" EditKey="@NewEditKey.ToString()" Config="@NewConfig" ConfigChanged="value => NewConfig = value" />
+        }
+        else
+        {
         <div class="form-group">
             <label>Options de réponse</label>
             <div class="qcm-options">
@@ -282,6 +297,7 @@ else
             </div>
             <button type="button" class="btn-secondary btn-small" @onclick="AddNewOption" disabled="@(NewOptions.Count >= 6)">+ Ajouter une option</button>
         </div>
+        }
         <div class="form-group">
             <label>Points</label>
             <input type="number" min="1" @bind="NewQuestion.Points" style="max-width: 160px;" />
@@ -303,9 +319,15 @@ else
                 @if (EditingQuestionId == question.Id)
                 {
                     <div class="form-group">
-                        <label>Question</label>
+                        <label>@(EditingType == "SingleChoice" ? "Question" : "Consigne") — @TypeLabel(EditingType)</label>
                         <textarea @bind="EditingQuestion.Text" rows="3"></textarea>
                     </div>
+                    @if (EditingType != "SingleChoice")
+                    {
+                        <ExerciseEditor Type="@EditingType" EditKey="@question.Id.ToString()" Config="@EditingConfig" ConfigChanged="value => EditingConfig = value" />
+                    }
+                    else
+                    {
                     <div class="form-group">
                         <label>Options de réponse</label>
                         <div class="qcm-options">
@@ -324,6 +346,7 @@ else
                         </div>
                         <button type="button" class="btn-secondary btn-small" @onclick="AddEditingOption" disabled="@(EditingOptions.Count >= 6)">+ Ajouter une option</button>
                     </div>
+                    }
                     <div class="form-row">
                         <input type="number" min="1" @bind="EditingQuestion.Points" />
                     </div>
@@ -334,7 +357,14 @@ else
                 {
                     <div>
                         <strong>@question.Text</strong>
-                        <p>@question.Options.Count options, @question.Points point(s)</p>
+                        @if (IsInteractive(question.Type))
+                        {
+                            <p><span class="ex-badge">@TypeLabel(question.Type)</span> @question.Points point(s)</p>
+                        }
+                        else
+                        {
+                            <p>@question.Options.Count options, @question.Points point(s)</p>
+                        }
                     </div>
                     <div>
                         <button class="btn-secondary" @onclick="() => BeginQuestionEdit(question)">Modifier</button>
@@ -461,6 +491,11 @@ else
     private AnalyticsDto? Analytics;
     private FeedbackDto? Feedback;
     private QuestionDto NewQuestion = new() { Points = 1 };
+    private string NewType = "SingleChoice";
+    private string NewConfig = string.Empty;
+    private int NewEditKey;
+    private string EditingType = "SingleChoice";
+    private string EditingConfig = string.Empty;
     private List<string> NewOptions = new() { "", "" };
     private int NewCorrectIndex = -1;
     private Guid? EditingQuestionId;
@@ -835,9 +870,25 @@ else
         }
     }
 
+    private static bool IsInteractive(string? type) => type is "Matching" or "Ordering" or "FillBlanks";
+
+    private static string TypeLabel(string? type) => type switch
+    {
+        "Matching" => "Associer",
+        "Ordering" => "Remettre dans l'ordre",
+        "FillBlanks" => "Texte à trous",
+        _ => "QCM"
+    };
+
     private async Task CreateQuestion()
     {
         ErrorMessage = string.Empty;
+        SuccessMessage = string.Empty;
+        if (IsInteractive(NewType))
+        {
+            await CreateInteractiveQuestion();
+            return;
+        }
         var options = NewOptions.Select(option => option.Trim())
             .Where(option => option.Length > 0).Distinct().ToList();
         var correctText = (NewCorrectIndex >= 0 && NewCorrectIndex < NewOptions.Count)
@@ -853,6 +904,8 @@ else
         IsSaving = true;
         try
         {
+            NewQuestion.Type = "SingleChoice";
+            NewQuestion.Config = null;
             NewQuestion.Options = options;
             NewQuestion.CorrectAnswer = correctText;
             var response = await CreateAuthorizedClient().PostAsJsonAsync(
@@ -878,6 +931,60 @@ else
         finally
         {
             IsSaving = false;
+        }
+    }
+
+    private async Task CreateInteractiveQuestion()
+    {
+        if (string.IsNullOrWhiteSpace(NewQuestion.Text))
+        {
+            ErrorMessage = "Renseignez la consigne de l'exercice.";
+            return;
+        }
+
+        IsSaving = true;
+        try
+        {
+            NewQuestion.Type = NewType;
+            NewQuestion.Config = NewConfig;
+            NewQuestion.Options = new List<string>();
+            NewQuestion.CorrectAnswer = string.Empty;
+            var response = await CreateAuthorizedClient().PostAsJsonAsync(
+                $"api/tests/{CourseId}/questions", NewQuestion);
+            if (!response.IsSuccessStatusCode)
+            {
+                ErrorMessage = await ReadApiMessageAsync(response) ?? "La creation de l'exercice a echoue.";
+                return;
+            }
+
+            var question = await response.Content.ReadFromJsonAsync<QuestionDto>();
+            if (question != null)
+                Questions.Add(question);
+            NewQuestion = new QuestionDto { Points = 1 };
+            NewConfig = string.Empty;
+            NewEditKey++;
+            SuccessMessage = "Exercice ajoute avec succes.";
+        }
+        catch
+        {
+            ErrorMessage = "Erreur de connexion.";
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private static async Task<string?> ReadApiMessageAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return doc.RootElement.TryGetProperty("message", out var message) ? message.GetString() : null;
+        }
+        catch
+        {
+            return null;
         }
     }
 
@@ -924,8 +1031,12 @@ else
             Text = question.Text,
             Options = question.Options.ToList(),
             CorrectAnswer = question.CorrectAnswer,
+            Type = question.Type,
+            Config = question.Config,
             Points = question.Points
         };
+        EditingType = string.IsNullOrWhiteSpace(question.Type) ? "SingleChoice" : question.Type;
+        EditingConfig = question.Config ?? string.Empty;
         EditingOptions = question.Options.ToList();
         EditingCorrectIndex = EditingOptions.IndexOf(question.CorrectAnswer);
     }
@@ -955,10 +1066,56 @@ else
             EditingCorrectIndex--;
     }
 
+    private async Task SaveInteractiveQuestion()
+    {
+        IsSaving = true;
+        ErrorMessage = string.Empty;
+        try
+        {
+            EditingQuestion.Type = EditingType;
+            EditingQuestion.Config = EditingConfig;
+            EditingQuestion.Options = new List<string>();
+            EditingQuestion.CorrectAnswer = string.Empty;
+            var response = await CreateAuthorizedClient().PutAsJsonAsync(
+                $"api/tests/{CourseId}/questions/{EditingQuestionId}", EditingQuestion);
+            if (!response.IsSuccessStatusCode)
+            {
+                ErrorMessage = await ReadApiMessageAsync(response) ?? "La modification de l'exercice a echoue.";
+                return;
+            }
+
+            var updated = await response.Content.ReadFromJsonAsync<QuestionDto>();
+            var existing = Questions.FirstOrDefault(question => question.Id == EditingQuestionId);
+            if (existing != null && updated != null)
+            {
+                existing.Text = updated.Text;
+                existing.Config = updated.Config;
+                existing.Points = updated.Points;
+            }
+
+            SuccessMessage = "Exercice modifie avec succes.";
+            CancelQuestionEdit();
+        }
+        catch
+        {
+            ErrorMessage = "Erreur de connexion.";
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
     private async Task SaveQuestion()
     {
         if (EditingQuestionId == null)
             return;
+
+        if (IsInteractive(EditingType))
+        {
+            await SaveInteractiveQuestion();
+            return;
+        }
 
         var options = EditingOptions.Select(option => option.Trim())
             .Where(option => option.Length > 0).Distinct().ToList();
@@ -975,6 +1132,8 @@ else
         ErrorMessage = string.Empty;
         try
         {
+            EditingQuestion.Type = "SingleChoice";
+            EditingQuestion.Config = null;
             EditingQuestion.Options = options;
             EditingQuestion.CorrectAnswer = correctText;
             var response = await CreateAuthorizedClient().PutAsJsonAsync(
@@ -1328,6 +1487,8 @@ else
         public string Text { get; set; } = string.Empty;
         public List<string> Options { get; set; } = new();
         public string CorrectAnswer { get; set; } = string.Empty;
+        public string Type { get; set; } = "SingleChoice";
+        public string? Config { get; set; }
         public int Points { get; set; }
     }
 
