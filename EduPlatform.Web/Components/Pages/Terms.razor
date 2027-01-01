@@ -1,4 +1,5 @@
 @page "/terms"
+@inject IConfiguration Configuration
 
 <PageTitle>Conditions d'utilisation - EduPlatform</PageTitle>
 
@@ -16,6 +17,10 @@
         <h2>Contenus et disponibilité</h2>
         <p>Les cours restent la responsabilité de leurs auteurs. Nous pouvons suspendre un contenu qui enfreint ces règles ou une obligation légale.</p>
         <h2>Contact</h2>
-        <p>Pour toute question sur ces conditions, écrivez à <a href="mailto:contact@eduplatform.example">contact@eduplatform.example</a>.</p>
+        <p>Pour toute question sur ces conditions, écrivez à <a href="mailto:@SupportEmail">@SupportEmail</a>.</p>
     </section>
 </div>
+
+@code {
+    private string SupportEmail => Configuration["Contact:SupportEmail"] ?? "contact@eduplatform.example";
+}

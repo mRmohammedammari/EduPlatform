@@ -1,4 +1,5 @@
 @page "/privacy"
+@inject IConfiguration Configuration
 
 <PageTitle>Politique de confidentialité - EduPlatform</PageTitle>
 
@@ -16,6 +17,10 @@
         <h2>Conservation et sécurité</h2>
         <p>Les données sont conservées pendant la durée nécessaire au fonctionnement du compte et protégées par des contrôles d'accès adaptés. Les secrets techniques ne sont pas stockés dans le code source.</p>
         <h2>Vos droits</h2>
-        <p>Pour demander l'accès, la correction ou la suppression de vos données, contactez <a href="mailto:privacy@eduplatform.example">privacy@eduplatform.example</a>.</p>
+        <p>Pour demander l'accès, la correction ou la suppression de vos données, contactez <a href="mailto:@PrivacyEmail">@PrivacyEmail</a>.</p>
     </section>
 </div>
+
+@code {
+    private string PrivacyEmail => Configuration["Contact:PrivacyEmail"] ?? "privacy@eduplatform.example";
+}

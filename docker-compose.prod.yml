@@ -47,6 +47,10 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       # Address the BROWSER uses to reach the API (SignalR notifications hub), through nginx.
       Api__PublicBaseUrl: "${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL in .env.production}"
+      # Public contact addresses shown on the Contact, Terms and Privacy pages.
+      Contact__SupportEmail: "${CONTACT_SUPPORT_EMAIL:-contact@eduplatform.example}"
+      Contact__PrivacyEmail: "${CONTACT_PRIVACY_EMAIL:-privacy@eduplatform.example}"
+      Contact__InstructorsEmail: "${CONTACT_INSTRUCTORS_EMAIL:-instructors@eduplatform.example}"
 
   nginx:
     <<: *restart

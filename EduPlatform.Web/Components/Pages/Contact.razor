@@ -1,4 +1,5 @@
 @page "/contact"
+@inject IConfiguration Configuration
 
 <PageTitle>Contact - EduPlatform</PageTitle>
 
@@ -11,15 +12,21 @@
     <section class="course-section contact-options">
         <div>
             <h2>Assistance générale</h2>
-            <p><a href="mailto:contact@eduplatform.example">contact@eduplatform.example</a></p>
+            <p><a href="mailto:@SupportEmail">@SupportEmail</a></p>
         </div>
         <div>
             <h2>Confidentialité</h2>
-            <p><a href="mailto:privacy@eduplatform.example">privacy@eduplatform.example</a></p>
+            <p><a href="mailto:@PrivacyEmail">@PrivacyEmail</a></p>
         </div>
         <div>
             <h2>Enseignants</h2>
-            <p><a href="mailto:instructors@eduplatform.example">instructors@eduplatform.example</a></p>
+            <p><a href="mailto:@InstructorsEmail">@InstructorsEmail</a></p>
         </div>
     </section>
 </div>
+
+@code {
+    private string SupportEmail => Configuration["Contact:SupportEmail"] ?? "contact@eduplatform.example";
+    private string PrivacyEmail => Configuration["Contact:PrivacyEmail"] ?? "privacy@eduplatform.example";
+    private string InstructorsEmail => Configuration["Contact:InstructorsEmail"] ?? "instructors@eduplatform.example";
+}
