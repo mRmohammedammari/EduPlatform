@@ -1,0 +1,43 @@
+@* Trouver la correspondance : toucher la reponse qui correspond a l'indice pour l'eliminer. *@
+@if (_clues.Count == 0 && _total > 0)
+{
+    <div class="act-result">
+        <h2>Bravo, tout est trouvé !</h2>
+        <p class="act-score">@_mistakes erreur(s)</p>
+        <button class="btn-primary" @onclick="Restart">Rejouer</button>
+    </div>
+}
+else if (_clues.Count > 0)
+{
+    <div class="act-status"><span>Restant : @_clues.Count / @_total</span><span>Erreurs : @_mistakes</span></div>
+    <h2 class="act-question">@Data.Pairs[_clues[0]].Left</h2>
+    <div class="act-answers act-wrap">
+        @foreach (var t in _tiles)
+        {
+            var tile = t;
+            <button class="act-answer @(_wrong == tile ? "ko" : "")" @onclick="() => Pick(tile)">@Data.Pairs[tile].Right</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+    private List<int> _clues = new(), _tiles = new();
+    private int _total, _mistakes, _wrong = -1;
+
+    protected override void OnParametersSet() { if (_total == 0) Restart(); }
+
+    private void Restart()
+    {
+        _total = Data.Pairs.Count; _mistakes = 0; _wrong = -1;
+        _clues = ActivityHelpers.Shuffled(Enumerable.Range(0, _total));
+        _tiles = ActivityHelpers.Shuffled(Enumerable.Range(0, _total));
+    }
+
+    private void Pick(int tile)
+    {
+        if (_clues.Count == 0) return;
+        if (tile == _clues[0]) { _tiles.Remove(tile); _clues.RemoveAt(0); _wrong = -1; }
+        else { _mistakes++; _wrong = tile; }
+    }
+}

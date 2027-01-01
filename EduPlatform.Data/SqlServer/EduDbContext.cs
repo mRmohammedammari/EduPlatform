@@ -24,6 +24,7 @@ namespace EduPlatform.Data.SqlServer
         public DbSet<CourseReviewReport> CourseReviewReports { get; set; }
         public DbSet<ModuleProgress> ModuleProgresses { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<LearningActivity> LearningActivities { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -115,6 +116,15 @@ namespace EduPlatform.Data.SqlServer
                               ? 0
                               : value.Aggregate(0, (hash, item) => HashCode.Combine(hash, item.GetHashCode())),
                           value => value == null ? new List<string>() : value.ToList()));
+            });
+
+            modelBuilder.Entity<LearningActivity>(entity =>
+            {
+                entity.HasKey(a => a.Id);
+                entity.Property(a => a.Title).IsRequired().HasMaxLength(200);
+                entity.Property(a => a.Template).IsRequired().HasMaxLength(40);
+                entity.Property(a => a.Content).IsRequired();
+                entity.HasIndex(a => a.OwnerId);
             });
 
             modelBuilder.Entity<Notification>(entity =>

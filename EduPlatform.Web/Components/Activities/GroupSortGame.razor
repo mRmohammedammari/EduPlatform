@@ -1,0 +1,76 @@
+@* Trier par groupe : glisser-deposer (ou toucher l'element puis le groupe). *@
+<p class="act-help">Glissez chaque élément dans son groupe (ou touchez l'élément, puis le groupe).</p>
+<div class="act-pool" @ondragover:preventDefault @ondrop="() => Drop(-1)">
+    @foreach (var it in _tray)
+    {
+        var item = it;
+        <button class="act-tile pool @(_selected == item ? "selected" : "")" draggable="true"
+                @ondragstart="() => _selected = item" @onclick="() => _selected = (_selected == item ? null : item)">@_texts[item]</button>
+    }
+    @if (_tray.Count == 0) { <span class="act-placeholder">Tous les éléments sont placés</span> }
+</div>
+<div class="act-groups">
+    @for (var g = 0; g < Data.Groups.Count; g++)
+    {
+        var gi = g;
+        <div class="act-group @(_selected != null ? "armed" : "")" @ondragover:preventDefault @ondrop="() => Drop(gi)" @onclick="() => Drop(gi)">
+            <h3>@Data.Groups[gi].Name</h3>
+            <div class="act-group-items">
+                @foreach (var it in _placed[gi])
+                {
+                    var item = it;
+                    var ok = _checked ? _owner[item] == gi : (bool?)null;
+                    <button class="act-tile @(ok == true ? "ok" : ok == false ? "ko" : "")" @onclick:stopPropagation
+                            @onclick="() => Remove(item, gi)" title="Cliquez pour retirer" draggable="true" @ondragstart="() => _selected = item">@_texts[item]</button>
+                }
+            </div>
+        </div>
+    }
+</div>
+<div class="act-center">
+    <button class="btn-secondary" @onclick="Restart">Recommencer</button>
+    <button class="btn-primary" disabled="@(_tray.Count > 0 || _checked)" @onclick="() => _checked = true">Vérifier</button>
+</div>
+@if (_checked)
+{
+    var good = _owner.Count(kv => _placed[kv.Value].Contains(kv.Key));
+    <p class="act-feedback @(good == _texts.Count ? "ok" : "ko")">@good / @_texts.Count bien placé(s)</p>
+}
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+
+    private List<string> _texts = new();
+    private Dictionary<int, int> _owner = new();
+    private List<int> _tray = new();
+    private List<List<int>> _placed = new();
+    private int? _selected;
+    private bool _checked;
+
+    protected override void OnParametersSet() { if (_texts.Count == 0) Restart(); }
+
+    private void Restart()
+    {
+        _texts = new(); _owner = new(); _checked = false; _selected = null;
+        for (var g = 0; g < Data.Groups.Count; g++)
+            foreach (var item in Data.Groups[g].Items) { _owner[_texts.Count] = g; _texts.Add(item); }
+        _tray = ActivityHelpers.Shuffled(Enumerable.Range(0, _texts.Count));
+        _placed = Data.Groups.Select(_ => new List<int>()).ToList();
+    }
+
+    private void Drop(int group)
+    {
+        if (_selected is not int item || _checked) return;
+        _tray.Remove(item);
+        foreach (var list in _placed) list.Remove(item);
+        if (group >= 0) _placed[group].Add(item); else _tray.Add(item);
+        _selected = null;
+    }
+
+    private void Remove(int item, int group)
+    {
+        if (_checked) return;
+        _placed[group].Remove(item);
+        _tray.Add(item);
+    }
+}

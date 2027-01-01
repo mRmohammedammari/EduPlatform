@@ -1,0 +1,140 @@
+@page "/activites"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Nav
+@inject AuthStateService AuthState
+
+<PageTitle>Activités - EduPlatform</PageTitle>
+
+@if (!AuthState.IsAuthenticated)
+{
+    <div class="profile-container">
+        <div class="alert-error">Connectez-vous pour accéder aux activités.</div>
+        <button class="btn-primary" @onclick='() => Nav.NavigateTo("/login")'>Connexion</button>
+    </div>
+}
+else
+{
+    <div class="page-header">
+        <h1>Activités</h1>
+        <p>Des jeux pédagogiques (quiz, roue, anagramme, tri…) créés par les enseignants.</p>
+    </div>
+
+    @if (IsInstructor)
+    {
+        <section class="course-section">
+            <h2>Créer une activité</h2>
+            <p class="act-help">Choisissez un modèle, saisissez le contenu, puis jouez.</p>
+            <div class="act-templates">
+                @foreach (var t in ActivityCatalog.Templates)
+                {
+                    <a class="act-template" href="/activites/nouvelle/@t.Key" style="--tc:@t.Color">
+                        <span class="act-template-icon" aria-hidden="true">@t.Icon</span>
+                        <span>
+                            <strong>@t.Name</strong>
+                            <small>@t.Description</small>
+                        </span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+
+    <section class="course-section">
+        <div class="act-list-head">
+            <h2>@(_mine ? "Mes activités" : "Toutes les activités")</h2>
+            <div class="act-filters">
+                @if (IsInstructor)
+                {
+                    <button class="@(_mine ? "btn-primary" : "btn-secondary")" @onclick="() => SetMine(true)">Mes activités</button>
+                    <button class="@(!_mine ? "btn-primary" : "btn-secondary")" @onclick="() => SetMine(false)">Communauté</button>
+                }
+                <select aria-label="Filtrer par modèle" @bind="_template" @bind:after="Load">
+                    <option value="">Tous les modèles</option>
+                    @foreach (var t in ActivityCatalog.Templates) { <option value="@t.Key">@t.Name</option> }
+                </select>
+            </div>
+        </div>
+
+        <AlertMessage Message="@_error" />
+        @if (_loading)
+        {
+            <LoadingState />
+        }
+        else if (_items.Count == 0)
+        {
+            <p class="act-empty">Aucune activité pour le moment.@(IsInstructor ? " Choisissez un modèle ci-dessus pour créer la première." : "")</p>
+        }
+        else
+        {
+            <div class="act-cards">
+                @foreach (var a in _items)
+                {
+                    var info = ActivityCatalog.Find(a.Template);
+                    <a class="act-item" href="/activites/@a.Id" style="--tc:@(info?.Color ?? "#585bcf")">
+                        <span class="act-item-icon" aria-hidden="true">@(info?.Icon ?? "🎲")</span>
+                        <strong>@a.Title</strong>
+                        <small>@ActivityCatalog.NameOf(a.Template) · @a.OwnerName</small>
+                        @if (!a.IsPublic) { <span class="ex-badge">Privée</span> }
+                    </a>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private List<ActivitySummary> _items = new();
+    private bool _loading = true, _mine, _loaded;
+    private string _template = string.Empty, _error = string.Empty;
+
+    private bool IsInstructor => AuthState.Role == "Instructor" || AuthState.Role == "Admin";
+
+    protected override void OnInitialized() => AuthState.OnChange += OnAuthChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await AuthState.InitializeAsync();
+            await EnsureLoaded();
+        }
+    }
+
+    private async void OnAuthChanged() => await InvokeAsync(async () => { await EnsureLoaded(); StateHasChanged(); });
+
+    private async Task EnsureLoaded()
+    {
+        if (_loaded || !AuthState.IsAuthenticated) { _loading = false; return; }
+        _loaded = true;
+        _mine = IsInstructor;
+        await Load();
+    }
+
+    private async Task SetMine(bool mine) { _mine = mine; await Load(); }
+
+    private async Task Load()
+    {
+        _loading = true; _error = string.Empty;
+        try
+        {
+            var url = $"api/activities?mine={_mine.ToString().ToLowerInvariant()}" + (string.IsNullOrEmpty(_template) ? "" : $"&template={_template}");
+            _items = await HttpClientFactory.CreateAuthorizedClient(AuthState).GetFromJsonAsync<List<ActivitySummary>>(url) ?? new();
+        }
+        catch { _error = "Impossible de charger les activités. Réessayez plus tard."; }
+        finally { _loading = false; }
+        StateHasChanged();
+    }
+
+    public void Dispose() => AuthState.OnChange -= OnAuthChanged;
+
+    private class ActivitySummary
+    {
+        public Guid Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string Template { get; set; } = string.Empty;
+        public bool IsPublic { get; set; }
+        public string OwnerName { get; set; } = string.Empty;
+    }
+}

@@ -1,0 +1,35 @@
+@* Fiches de revision : recto / verso. *@
+@if (_deck.Count > 0)
+{
+    var card = Data.Pairs[_deck[_index]];
+    <div class="act-status"><span>Fiche @(_index + 1) / @_deck.Count</span><span>Je sais : @_known</span></div>
+    <button class="act-flashcard @(_flipped ? "flipped" : "")" @onclick="() => _flipped = !_flipped" aria-label="Retourner la fiche">
+        <span class="act-flash-side">@(_flipped ? "Réponse" : "Question")</span>
+        <span class="act-flash-text">@(_flipped ? card.Right : card.Left)</span>
+        <span class="act-flash-hint">Touchez pour retourner</span>
+    </button>
+    <div class="act-center">
+        <button class="btn-secondary" disabled="@(_index == 0)" @onclick="Prev">← Précédente</button>
+        @if (_flipped)
+        {
+            <button class="btn-secondary" @onclick="() => Mark(false)">À revoir</button>
+            <button class="btn-primary" @onclick="() => Mark(true)">Je sais</button>
+        }
+        <button class="btn-secondary" disabled="@(_index + 1 >= _deck.Count)" @onclick="Next">Suivante →</button>
+    </div>
+    <div class="act-center"><button class="act-link" @onclick="Shuffle">🔀 Mélanger</button></div>
+}
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+    private List<int> _deck = new();
+    private int _index, _known;
+    private bool _flipped;
+
+    protected override void OnParametersSet() { if (_deck.Count == 0) Shuffle(); }
+
+    private void Shuffle() { _deck = ActivityHelpers.Shuffled(Enumerable.Range(0, Data.Pairs.Count)); _index = 0; _known = 0; _flipped = false; }
+    private void Prev() { if (_index > 0) { _index--; _flipped = false; } }
+    private void Next() { if (_index + 1 < _deck.Count) { _index++; _flipped = false; } }
+    private void Mark(bool knew) { if (knew) _known++; Next(); }
+}

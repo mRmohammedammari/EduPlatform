@@ -1,0 +1,139 @@
+@page "/activites/{Id:guid}"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Nav
+@inject AuthStateService AuthState
+
+<PageTitle>@(_title.Length > 0 ? _title : "Activité") - EduPlatform</PageTitle>
+
+@if (!AuthState.IsAuthenticated)
+{
+    <div class="profile-container">
+        <div class="alert-error">Connectez-vous pour jouer cette activité.</div>
+        <button class="btn-primary" @onclick='() => Nav.NavigateTo("/login")'>Connexion</button>
+    </div>
+}
+else if (_loading)
+{
+    <LoadingState />
+}
+else if (_info == null)
+{
+    <div class="profile-container">
+        <div class="alert-error">@(string.IsNullOrEmpty(_error) ? "Activité introuvable." : _error)</div>
+        <a class="btn-primary" href="/activites">Retour aux activités</a>
+    </div>
+}
+else
+{
+    <div class="act-breadcrumb"><a href="/activites">Activités</a> › <span>@_info.Name</span></div>
+    <div class="course-section act-stage" style="--tc:@_info.Color">
+        <div class="act-edit-title">
+            <span class="act-template-icon" aria-hidden="true">@_info.Icon</span>
+            <div><h1>@_title</h1><p>@_info.Description</p></div>
+        </div>
+
+        <div @key="_playKey">
+            @switch (_info.Key)
+            {
+                case "quiz": <QuizGame Data="_data" /> break;
+                case "tv-quiz": <QuizGame Data="_data" Tv="true" /> break;
+                case "wheel": <WheelGame Data="_data" /> break;
+                case "open-box": <OpenBoxGame Data="_data" /> break;
+                case "anagram": <BuildGame Data="_data" /> break;
+                case "unjumble": <BuildGame Data="_data" Words="true" /> break;
+                case "group-sort": <GroupSortGame Data="_data" /> break;
+                case "match-up": <MatchUpGame Data="_data" /> break;
+                case "flash-cards": <FlashCardsGame Data="_data" /> break;
+                case "random-cards": <RandomCardsGame Data="_data" /> break;
+                case "complete-sentence": <CompleteSentenceGame Data="_data" /> break;
+                case "find-match": <FindMatchGame Data="_data" /> break;
+            }
+        </div>
+    </div>
+
+    @if (_canEdit)
+    {
+        <div class="act-center act-manage">
+            <a class="btn-secondary" href="/activites/@Id/modifier">✏️ Modifier le contenu</a>
+            @if (!_confirmDelete)
+            {
+                <button class="btn-secondary danger" @onclick="() => _confirmDelete = true">Supprimer</button>
+            }
+            else
+            {
+                <span>Supprimer définitivement cette activité ?</span>
+                <button class="btn-secondary danger" @onclick="Delete">Oui, supprimer</button>
+                <button class="btn-secondary" @onclick="() => _confirmDelete = false">Annuler</button>
+            }
+        </div>
+        <AlertMessage Message="@_error" />
+    }
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private ActivityTemplateInfo? _info;
+    private ActivityData _data = new();
+    private string _title = string.Empty, _error = string.Empty;
+    private bool _loading = true, _canEdit, _confirmDelete, _started;
+    private Guid _playKey = Guid.NewGuid();
+    private Guid _loadedId;
+
+    protected override void OnInitialized() => AuthState.OnChange += OnAuthChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await AuthState.InitializeAsync();
+            await Load();
+            StateHasChanged();
+        }
+    }
+
+    private async void OnAuthChanged() => await InvokeAsync(async () => { await Load(); StateHasChanged(); });
+
+    private async Task Load()
+    {
+        if (!AuthState.IsAuthenticated) { _loading = false; return; }
+        if (_started && _loadedId == Id) return;
+        _started = true; _loadedId = Id;
+        try
+        {
+            var dto = await HttpClientFactory.CreateAuthorizedClient(AuthState).GetFromJsonAsync<ActivityDetail>($"api/activities/{Id}");
+            if (dto != null)
+            {
+                _info = ActivityCatalog.Find(dto.Template);
+                _title = dto.Title; _canEdit = dto.CanEdit;
+                _data = ActivityData.Parse(dto.Content);
+                _playKey = Guid.NewGuid();
+            }
+        }
+        catch { _info = null; _error = "Activité introuvable ou inaccessible."; }
+        _loading = false;
+    }
+
+    private async Task Delete()
+    {
+        try
+        {
+            var response = await HttpClientFactory.CreateAuthorizedClient(AuthState).DeleteAsync($"api/activities/{Id}");
+            if (response.IsSuccessStatusCode) Nav.NavigateTo("/activites");
+            else _error = "La suppression a échoué.";
+        }
+        catch { _error = "La suppression a échoué."; }
+    }
+
+    public void Dispose() => AuthState.OnChange -= OnAuthChanged;
+
+    private class ActivityDetail
+    {
+        public string Title { get; set; } = string.Empty;
+        public string Template { get; set; } = string.Empty;
+        public string Content { get; set; } = "{}";
+        public bool CanEdit { get; set; }
+    }
+}

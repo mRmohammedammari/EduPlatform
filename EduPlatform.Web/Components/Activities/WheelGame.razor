@@ -1,0 +1,71 @@
+@* Roue aleatoire : simple (elements) ou avec questions. *@
+@{
+    var labels = Labels;
+    var n = labels.Count;
+}
+<div class="act-wheel-wrap">
+    <div class="act-wheel-pointer" aria-hidden="true">▼</div>
+    <svg class="act-wheel" viewBox="-110 -110 220 220" style="transform: rotate(@(_rotation)deg); transition: @(_spinning ? "transform 4s cubic-bezier(.12,.6,.1,1)" : "none");" role="img" aria-label="Roue aléatoire">
+        @for (var i = 0; i < n; i++)
+        {
+            var a0 = 2 * Math.PI * i / n - Math.PI / 2;
+            var a1 = 2 * Math.PI * (i + 1) / n - Math.PI / 2;
+            var mid = (a0 + a1) / 2 * 180 / Math.PI;
+            var large = (a1 - a0) > Math.PI ? 1 : 0;
+            <path d="M0 0 L @F(100 * Math.Cos(a0)) @F(100 * Math.Sin(a0)) A 100 100 0 @large 1 @F(100 * Math.Cos(a1)) @F(100 * Math.Sin(a1)) Z"
+                  fill="@Palette[i % Palette.Length]" stroke="#fff" stroke-width="1" />
+            @((MarkupString)$"<text transform=\"rotate({F(mid)}) translate(92 0)\" text-anchor=\"end\" dominant-baseline=\"middle\" font-size=\"{(n > 20 ? 5 : n > 10 ? 7 : 9)}\" fill=\"#fff\" font-weight=\"700\">{System.Net.WebUtility.HtmlEncode(Short(labels[i]))}</text>")
+        }
+        <circle r="8" fill="#fff" />
+    </svg>
+</div>
+<div class="act-center">
+    <button class="btn-primary act-spin" disabled="@_spinning" @onclick="Spin">@(_spinning ? "La roue tourne…" : "Tourner")</button>
+</div>
+
+@if (_result >= 0 && !_spinning)
+{
+    <div class="act-card act-wheel-result">
+        <h2>@labels[_result]</h2>
+        @if (Data.Mode == "questions" && Data.Questions[_result].Answers.Count > 0)
+        {
+            var q = Data.Questions[_result];
+            <div class="act-answers">
+                @for (var i = 0; i < q.Answers.Count; i++)
+                {
+                    var idx = i;
+                    <button class="act-answer @(_picked >= 0 ? (q.Answers[idx].Correct ? "ok" : (_picked == idx ? "ko" : "")) : "")"
+                            disabled="@(_picked >= 0)" @onclick="() => _picked = idx">@q.Answers[idx].Text</button>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+
+    private static readonly string[] Palette = { "#0ea5e9", "#f59e0b", "#ec4899", "#10b981", "#8b5cf6", "#ef4444", "#14b8a6", "#6366f1" };
+    private double _rotation;
+    private bool _spinning;
+    private int _result = -1, _picked = -1;
+
+    private List<string> Labels => Data.Mode == "questions" ? Data.Questions.Select(q => q.Text).ToList() : Data.Items;
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Short(string s) => s.Length > 16 ? s[..15] + "…" : s;
+
+    private async Task Spin()
+    {
+        var n = Labels.Count;
+        if (n == 0 || _spinning) return;
+        _spinning = true; _result = -1; _picked = -1;
+        var target = Random.Shared.Next(n);
+        var center = (target + 0.5) * 360.0 / n;
+        var current = _rotation % 360;
+        _rotation += 1800 + ((360 - center) - current + 720) % 360;
+        StateHasChanged();
+        await Task.Delay(4200);
+        _result = target;
+        _spinning = false;
+    }
+}

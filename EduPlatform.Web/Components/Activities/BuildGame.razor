@@ -1,0 +1,90 @@
+@* Anagramme (lettres) et Demeler (mots) : on reconstruit le mot ou la phrase en touchant les pieces. *@
+@if (_finished)
+{
+    <div class="act-result">
+        <h2>Terminé !</h2>
+        <p class="act-score">@_score / @Data.Items.Count</p>
+        <button class="btn-primary" @onclick="Restart">Rejouer</button>
+    </div>
+}
+else if (Data.Items.Count > 0)
+{
+    <div class="act-status"><span>@(Words ? "Phrase" : "Mot") @(_index + 1) / @Data.Items.Count</span><span>Score : @_score</span></div>
+    <p class="act-help">@(Words ? "Touchez les mots pour reconstituer la phrase." : "Touchez les lettres pour former le mot ou l'expression.")</p>
+
+    <div class="act-slot-row @(_checked ? (_correct ? "ok" : "ko") : "")" aria-label="Réponse">
+        @if (_placed.Count == 0) { <span class="act-placeholder">Votre réponse apparaît ici</span> }
+        @foreach (var t in _placed)
+        {
+            var token = t;
+            <button class="act-tile" disabled="@_checked" @onclick="() => Unplace(token)">@_tokens[token]</button>
+        }
+    </div>
+    <div class="act-pool">
+        @foreach (var t in _pool)
+        {
+            var token = t;
+            <button class="act-tile pool" disabled="@_checked" @onclick="() => Place(token)">@_tokens[token]</button>
+        }
+    </div>
+
+    @if (!_checked)
+    {
+        <div class="act-center">
+            <button class="btn-secondary" @onclick="Reset" disabled="@(_placed.Count == 0)">Effacer</button>
+            <button class="btn-primary" @onclick="Check" disabled="@(_pool.Count > 0)">Vérifier</button>
+        </div>
+    }
+    else
+    {
+        <p class="act-feedback @(_correct ? "ok" : "ko")">@(_correct ? "Correct !" : $"Non. La réponse était : {Data.Items[_index]}")</p>
+        <div class="act-center"><button class="btn-primary" @onclick="Next">@(_index + 1 >= Data.Items.Count ? "Voir le résultat" : "Suivant")</button></div>
+    }
+}
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+    /// <summary>true = Demeler (mots), false = Anagramme (lettres).</summary>
+    [Parameter] public bool Words { get; set; }
+
+    private List<string> _tokens = new();
+    private List<int> _pool = new(), _placed = new();
+    private int _index, _score;
+    private bool _finished, _checked, _correct;
+
+    protected override void OnParametersSet()
+    {
+        if (_tokens.Count == 0 && Data.Items.Count > 0) Restart();
+    }
+
+    private void Restart() { _index = 0; _score = 0; _finished = false; Load(); }
+
+    private void Load()
+    {
+        var item = Data.Items[_index];
+        _tokens = Words
+            ? item.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList()
+            : item.Where(c => !char.IsWhiteSpace(c)).Select(c => c.ToString()).ToList();
+        _pool = ActivityHelpers.ShuffledDifferent(Enumerable.Range(0, _tokens.Count).ToList());
+        _placed = new(); _checked = false; _correct = false;
+    }
+
+    private void Place(int t) { _pool.Remove(t); _placed.Add(t); }
+    private void Unplace(int t) { _placed.Remove(t); _pool.Add(t); }
+    private void Reset() { _pool.AddRange(_placed); _placed.Clear(); }
+
+    private void Check()
+    {
+        var joined = string.Join(Words ? " " : "", _placed.Select(t => _tokens[t]));
+        var expected = Words ? string.Join(" ", Data.Items[_index].Split(' ', StringSplitOptions.RemoveEmptyEntries)) : string.Concat(Data.Items[_index].Where(c => !char.IsWhiteSpace(c)));
+        _correct = string.Equals(joined, expected, StringComparison.CurrentCultureIgnoreCase);
+        if (_correct) _score++;
+        _checked = true;
+    }
+
+    private void Next()
+    {
+        if (_index + 1 >= Data.Items.Count) { _finished = true; return; }
+        _index++; Load();
+    }
+}

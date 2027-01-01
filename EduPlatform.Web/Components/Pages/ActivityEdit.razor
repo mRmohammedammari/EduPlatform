@@ -1,0 +1,152 @@
+@page "/activites/nouvelle/{Template}"
+@page "/activites/{Id:guid}/modifier"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Nav
+@inject AuthStateService AuthState
+
+<PageTitle>@(Id == null ? "Nouvelle activité" : "Modifier l'activité") - EduPlatform</PageTitle>
+
+@if (!AuthState.IsAuthenticated || (AuthState.Role != "Instructor" && AuthState.Role != "Admin"))
+{
+    <div class="profile-container">
+        <div class="alert-error">Cette page est réservée aux enseignants et administrateurs.</div>
+        <a class="btn-primary" href="/activites">Retour aux activités</a>
+    </div>
+}
+else if (_info == null && !_loading)
+{
+    <div class="profile-container">
+        <div class="alert-error">@(string.IsNullOrEmpty(_error) ? "Modèle d'activité inconnu." : _error)</div>
+        <a class="btn-primary" href="/activites">Retour aux activités</a>
+    </div>
+}
+else if (_loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="act-breadcrumb"><a href="/activites">Activités</a> › <span>@_info!.Name</span> › <strong>Entrer du contenu</strong></div>
+    <div class="course-section">
+        <div class="act-edit-title">
+            <span class="act-template-icon" style="--tc:@_info.Color" aria-hidden="true">@_info.Icon</span>
+            <div><h1>@_info.Name</h1><p>@_info.Description</p></div>
+        </div>
+
+        <div class="form-group">
+            <label for="act-title">Titre de l'activité</label>
+            <input id="act-title" @bind="_title" @bind:event="oninput" maxlength="200" placeholder="Sans titre" />
+        </div>
+
+        <ActivityContentEditor Template="@_info.Key" Data="_data" />
+
+        <div class="form-group act-public">
+            <label><input type="checkbox" @bind="_isPublic" /> Visible par tous les utilisateurs connectés</label>
+        </div>
+
+        <AlertMessage Message="@_error" />
+        <div class="act-center">
+            <a class="btn-secondary" href="@(Id == null ? "/activites" : $"/activites/{Id}")">Annuler</a>
+            <button class="btn-primary" disabled="@_saving" @onclick="Save">@(_saving ? "Enregistrement…" : "Terminé")</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Template { get; set; }
+    [Parameter] public Guid? Id { get; set; }
+
+    private ActivityTemplateInfo? _info;
+    private ActivityData _data = new();
+    private string _title = string.Empty, _error = string.Empty;
+    private bool _isPublic = true, _loading = true, _saving, _started;
+
+    protected override void OnInitialized() => AuthState.OnChange += OnAuthChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await AuthState.InitializeAsync();
+            await Start();
+            StateHasChanged();
+        }
+    }
+
+    private async void OnAuthChanged() => await InvokeAsync(async () => { await Start(); StateHasChanged(); });
+
+    private async Task Start()
+    {
+        if (_started || !AuthState.IsAuthenticated) { _loading = false; return; }
+        _started = true;
+        try
+        {
+            if (Id == null)
+            {
+                _info = ActivityCatalog.Find(Template);
+            }
+            else
+            {
+                var dto = await HttpClientFactory.CreateAuthorizedClient(AuthState).GetFromJsonAsync<ActivityDetail>($"api/activities/{Id}");
+                if (dto == null || !dto.CanEdit) { _error = "Activité introuvable ou modification non autorisée."; }
+                else
+                {
+                    _info = ActivityCatalog.Find(dto.Template);
+                    _title = dto.Title; _isPublic = dto.IsPublic;
+                    _data = ActivityData.Parse(dto.Content);
+                }
+            }
+        }
+        catch { _error = "Impossible de charger l'activité."; }
+        _loading = false;
+    }
+
+    private async Task Save()
+    {
+        _error = string.Empty;
+        if (string.IsNullOrWhiteSpace(_title)) { _error = "Le titre de l'activité est obligatoire."; return; }
+        _saving = true;
+        try
+        {
+            _data.Clean();
+            var body = new { title = _title.Trim(), template = _info!.Key, content = _data.ToJson(_info.Key), isPublic = _isPublic };
+            var client = HttpClientFactory.CreateAuthorizedClient(AuthState);
+            var response = Id == null
+                ? await client.PostAsJsonAsync("api/activities", body)
+                : await client.PutAsJsonAsync($"api/activities/{Id}", body);
+            if (!response.IsSuccessStatusCode)
+            {
+                _error = await ReadMessage(response) ?? "L'enregistrement a échoué.";
+                return;
+            }
+            var saved = await response.Content.ReadFromJsonAsync<SavedActivity>();
+            Nav.NavigateTo($"/activites/{saved?.Id ?? Id}");
+        }
+        catch { _error = "L'enregistrement a échoué. Réessayez."; }
+        finally { _saving = false; }
+    }
+
+    private static async Task<string?> ReadMessage(HttpResponseMessage response)
+    {
+        try
+        {
+            var doc = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            return doc.TryGetProperty("message", out var m) ? m.GetString() : null;
+        }
+        catch { return null; }
+    }
+
+    public void Dispose() => AuthState.OnChange -= OnAuthChanged;
+
+    private class SavedActivity { public Guid Id { get; set; } }
+    private class ActivityDetail
+    {
+        public string Title { get; set; } = string.Empty;
+        public string Template { get; set; } = string.Empty;
+        public string Content { get; set; } = "{}";
+        public bool IsPublic { get; set; }
+        public bool CanEdit { get; set; }
+    }
+}

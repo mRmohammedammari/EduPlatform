@@ -1,0 +1,84 @@
+@using System.Text.RegularExpressions
+@* Completez la phrase : mots a glisser dans les trous. *@
+<p class="act-help">Glissez chaque mot dans un trou (ou touchez le mot, puis le trou). Touchez un trou rempli pour le vider.</p>
+<div class="act-cloze">
+    @foreach (var seg in _segments)
+    {
+        if (seg.Blank < 0)
+        {
+            <span>@seg.Text</span>
+        }
+        else
+        {
+            var b = seg.Blank;
+            var state = _checked ? (string.Equals(_slots[b] >= 0 ? _words[_slots[b]] : "", Data.Answers[b], StringComparison.CurrentCultureIgnoreCase) ? "ok" : "ko") : "";
+            <span class="act-blank @(_slots[b] >= 0 ? "filled" : "") @state @(_selected != null ? "armed" : "")"
+                  @ondragover:preventDefault @ondrop="() => Drop(b)" @onclick="() => ClickBlank(b)">@(_slots[b] >= 0 ? _words[_slots[b]] : "     ")</span>
+        }
+    }
+</div>
+<div class="act-pool">
+    @foreach (var w in _bank)
+    {
+        var word = w;
+        <button class="act-tile pool @(_selected == word ? "selected" : "")" draggable="true"
+                @ondragstart="() => _selected = word" @onclick="() => _selected = (_selected == word ? null : word)">@_words[word]</button>
+    }
+    @if (_bank.Count == 0) { <span class="act-placeholder">Tous les mots sont placés</span> }
+</div>
+<div class="act-center">
+    <button class="btn-secondary" @onclick="Restart">Recommencer</button>
+    <button class="btn-primary" disabled="@(_slots.Any(s => s < 0) || _checked)" @onclick="() => _checked = true">Vérifier</button>
+</div>
+@if (_checked)
+{
+    var good = _slots.Select((s, i) => s >= 0 && string.Equals(_words[s], Data.Answers[i], StringComparison.CurrentCultureIgnoreCase)).Count(x => x);
+    <p class="act-feedback @(good == _slots.Count ? "ok" : "ko")">@good / @_slots.Count correct(s)</p>
+}
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+
+    private record Segment(string Text, int Blank);
+    private List<Segment> _segments = new();
+    private List<string> _words = new();
+    private List<int> _slots = new(), _bank = new();
+    private int? _selected;
+    private bool _checked;
+
+    protected override void OnParametersSet() { if (_words.Count == 0) Restart(); }
+
+    private void Restart()
+    {
+        _segments = new(); var last = 0;
+        foreach (Match m in Regex.Matches(Data.Text, @"\{\{(\d+)\}\}"))
+        {
+            if (m.Index > last) _segments.Add(new(Data.Text[last..m.Index], -1));
+            _segments.Add(new("", int.Parse(m.Groups[1].Value) - 1));
+            last = m.Index + m.Length;
+        }
+        if (last < Data.Text.Length) _segments.Add(new(Data.Text[last..], -1));
+        _words = Data.Answers.Concat(Data.Distractors).ToList();
+        _slots = Data.Answers.Select(_ => -1).ToList();
+        _bank = ActivityHelpers.Shuffled(Enumerable.Range(0, _words.Count));
+        _selected = null; _checked = false;
+    }
+
+    private void Drop(int blank)
+    {
+        if (_selected is not int w || _checked || blank >= _slots.Count) return;
+        var from = _slots.IndexOf(w);
+        if (from >= 0) _slots[from] = -1;
+        _bank.Remove(w);
+        if (_slots[blank] >= 0) _bank.Add(_slots[blank]);
+        _slots[blank] = w;
+        _selected = null;
+    }
+
+    private void ClickBlank(int blank)
+    {
+        if (_checked || blank >= _slots.Count) return;
+        if (_selected != null) { Drop(blank); return; }
+        if (_slots[blank] >= 0) { _bank.Add(_slots[blank]); _slots[blank] = -1; }
+    }
+}

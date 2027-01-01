@@ -1,0 +1,19 @@
+@* Ouvrir la boite : chaque boite numerotee revele un element. *@
+<p class="act-help">Touchez une boîte pour l'ouvrir. @_opened.Count / @Data.Items.Count ouverte(s).</p>
+<div class="act-boxes">
+    @for (var i = 0; i < Data.Items.Count; i++)
+    {
+        var idx = i;
+        var open = _opened.Contains(idx);
+        <button class="act-box @(open ? "open" : "")" @onclick="() => Toggle(idx)" aria-label="@(open ? Data.Items[idx] : $"Boîte {idx + 1}")">
+            @if (open) { <span class="act-box-text">@Data.Items[idx]</span> } else { <span class="act-box-number">@(idx + 1)</span> }
+        </button>
+    }
+</div>
+<div class="act-center"><button class="btn-secondary" @onclick="() => _opened.Clear()">Tout refermer</button></div>
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+    private readonly HashSet<int> _opened = new();
+    private void Toggle(int i) { if (!_opened.Add(i)) _opened.Remove(i); }
+}

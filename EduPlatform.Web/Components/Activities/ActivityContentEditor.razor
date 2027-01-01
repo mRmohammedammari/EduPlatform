@@ -1,0 +1,178 @@
+@using System.Text.RegularExpressions
+@* Saisie du contenu d'une activite, selon l'editeur du modele choisi. Modifie Data sur place. *@
+@{
+    var kind = ActivityCatalog.Find(Template)?.Editor ?? ActivityEditorKind.Lines;
+    var showQuestions = kind == ActivityEditorKind.Questions || (kind == ActivityEditorKind.Wheel && Data.Mode == "questions");
+    var showLines = kind == ActivityEditorKind.Lines || (kind == ActivityEditorKind.Wheel && Data.Mode != "questions");
+}
+
+@if (kind == ActivityEditorKind.Wheel)
+{
+    <div class="act-mode">
+        <label><input type="radio" name="wheelmode" checked="@(Data.Mode != "questions")" @onchange='() => SetMode("simple")' /> Roue simple</label>
+        <label><input type="radio" name="wheelmode" checked="@(Data.Mode == "questions")" @onchange='() => SetMode("questions")' /> Roue avec questions</label>
+    </div>
+}
+
+@if (showLines)
+{
+    <div class="form-group">
+        <label for="act-lines">Contenu (@(_lines.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length) ligne(s))</label>
+        <textarea id="act-lines" rows="10" @bind="_lines" @bind:event="oninput" @bind:after="SyncLines" placeholder="@Hint"></textarea>
+    </div>
+}
+
+@if (showQuestions)
+{
+    for (var q = 0; q < Data.Questions.Count; q++)
+    {
+        var qi = q;
+        var question = Data.Questions[qi];
+        <div class="act-edit-card">
+            <div class="act-edit-head">
+                <strong>Question @(qi + 1)</strong>
+                <button type="button" class="act-link danger" @onclick="() => Data.Questions.RemoveAt(qi)" disabled="@(Data.Questions.Count <= 1)">Supprimer</button>
+            </div>
+            <input class="act-input" @bind="question.Text" @bind:event="oninput" placeholder="Question" aria-label="Question @(qi + 1)" />
+            @for (var a = 0; a < question.Answers.Count; a++)
+            {
+                var ai = a;
+                var answer = question.Answers[ai];
+                <div class="act-answer-row">
+                    <input type="checkbox" checked="@answer.Correct" title="Bonne réponse" aria-label="Bonne réponse @(ai + 1)"
+                           @onchange="e => SetCorrect(question, ai, (bool)(e.Value ?? false))" />
+                    <input class="act-input" @bind="answer.Text" @bind:event="oninput" placeholder="@(kind == ActivityEditorKind.Wheel ? "Réponse (facultatif)" : $"Réponse {ai + 1}")" />
+                    <button type="button" class="act-link danger" @onclick="() => question.Answers.RemoveAt(ai)" title="Retirer" disabled="@(question.Answers.Count <= 2)">✕</button>
+                </div>
+            }
+            <button type="button" class="act-link" @onclick="() => question.Answers.Add(new())" disabled="@(question.Answers.Count >= 6)">+ Ajouter une réponse</button>
+        </div>
+    }
+    <button type="button" class="btn-secondary" @onclick="AddQuestion" disabled="@(Data.Questions.Count >= 50)">+ Ajouter une question</button>
+    <p class="act-hint">Cochez la bonne réponse de chaque question@(kind == ActivityEditorKind.Wheel ? " (les réponses sont facultatives)" : "").</p>
+}
+
+@if (kind == ActivityEditorKind.Pairs)
+{
+    var left = Template == "match-up" ? "Mot-clé" : Template == "flash-cards" ? "Recto" : "Indice";
+    var right = Template == "match-up" ? "Description" : Template == "flash-cards" ? "Verso" : "Réponse";
+    <div class="act-pair-head"><span>@left</span><span>@right</span></div>
+    @for (var p = 0; p < Data.Pairs.Count; p++)
+    {
+        var pi = p;
+        var pair = Data.Pairs[pi];
+        <div class="act-pair-row">
+            <span class="act-num">@(pi + 1).</span>
+            <input class="act-input" @bind="pair.Left" @bind:event="oninput" placeholder="@left" aria-label="@left @(pi + 1)" />
+            <input class="act-input" @bind="pair.Right" @bind:event="oninput" placeholder="@right" aria-label="@right @(pi + 1)" />
+            <button type="button" class="act-link danger" @onclick="() => Data.Pairs.RemoveAt(pi)" disabled="@(Data.Pairs.Count <= 2)" title="Retirer">✕</button>
+        </div>
+    }
+    <button type="button" class="btn-secondary" @onclick="() => Data.Pairs.Add(new())" disabled="@(Data.Pairs.Count >= 30)">+ Ajouter une paire</button>
+}
+
+@if (kind == ActivityEditorKind.Groups)
+{
+    for (var g = 0; g < Data.Groups.Count; g++)
+    {
+        var gi = g;
+        var group = Data.Groups[gi];
+        <div class="act-edit-card">
+            <div class="act-edit-head">
+                <strong>Groupe @(gi + 1)</strong>
+                <button type="button" class="act-link danger" @onclick="() => RemoveGroup(gi)" disabled="@(Data.Groups.Count <= 2)">Supprimer</button>
+            </div>
+            <input class="act-input" @bind="group.Name" @bind:event="oninput" placeholder="Nom du groupe" aria-label="Nom du groupe @(gi + 1)" />
+            <textarea rows="5" class="act-input" placeholder="Un élément par ligne" aria-label="Éléments du groupe @(gi + 1)"
+                      value="@_groupLines[gi]" @oninput="e => SetGroupLines(gi, e.Value?.ToString() ?? string.Empty)"></textarea>
+        </div>
+    }
+    <button type="button" class="btn-secondary" @onclick="AddGroup" disabled="@(Data.Groups.Count >= 4)">+ Ajouter un groupe</button>
+}
+
+@if (kind == ActivityEditorKind.Cloze)
+{
+    <div class="form-group">
+        <label for="act-cloze">Texte (mettez les mots à cacher entre [[doubles crochets]])</label>
+        <textarea id="act-cloze" rows="6" @bind="_cloze" @bind:event="oninput" @bind:after="SyncCloze" placeholder="Le [[chat]] mange une [[souris]]."></textarea>
+    </div>
+    <div class="form-group">
+        <label for="act-distractors">Mots en trop (séparés par des virgules, facultatif)</label>
+        <input id="act-distractors" class="act-input" @bind="_distractors" @bind:event="oninput" @bind:after="SyncCloze" placeholder="chien, fromage" />
+    </div>
+    @if (Data.Answers.Count > 0)
+    {
+        <p class="act-hint">@Data.Answers.Count trou(s) : @string.Join(", ", Data.Answers)</p>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public string Template { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public ActivityData Data { get; set; } = new();
+
+    private string _lines = string.Empty, _cloze = string.Empty, _distractors = string.Empty;
+    private List<string> _groupLines = new();
+    private ActivityData? _loaded;
+
+    private string Hint => ActivityCatalog.Find(Template)?.Hint ?? string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_loaded, Data)) return;
+        _loaded = Data;
+        _lines = string.Join("\n", Data.Items);
+        _groupLines = Data.Groups.Select(g => string.Join("\n", g.Items)).ToList();
+        _cloze = Regex.Replace(Data.Text ?? string.Empty, @"\{\{(\d+)\}\}", m =>
+        {
+            var n = int.Parse(m.Groups[1].Value) - 1;
+            return n >= 0 && n < Data.Answers.Count ? $"[[{Data.Answers[n]}]]" : m.Value;
+        });
+        _distractors = string.Join(", ", Data.Distractors);
+        var kind = ActivityCatalog.Find(Template)?.Editor;
+        if ((kind == ActivityEditorKind.Questions || kind == ActivityEditorKind.Wheel) && Data.Questions.Count == 0) AddQuestion();
+        if (kind == ActivityEditorKind.Pairs) while (Data.Pairs.Count < 3) Data.Pairs.Add(new());
+        if (kind == ActivityEditorKind.Groups) { while (Data.Groups.Count < 2) { Data.Groups.Add(new()); _groupLines.Add(string.Empty); } }
+    }
+
+    private void SetMode(string mode)
+    {
+        Data.Mode = mode;
+        if (mode == "questions" && Data.Questions.Count == 0) AddQuestion();
+    }
+
+    private void SyncLines() =>
+        Data.Items = _lines.Split('\n').Select(l => l.Trim()).ToList();
+
+    private void AddQuestion() =>
+        Data.Questions.Add(new ActivityQuestion { Answers = new() { new(), new() } });
+
+    private void SetCorrect(ActivityQuestion question, int index, bool value)
+    {
+        // Une seule bonne reponse par question : cocher une case decoche les autres (sauf roue libre).
+        if (value && Template != "wheel")
+            foreach (var a in question.Answers) a.Correct = false;
+        question.Answers[index].Correct = value;
+    }
+
+    private void AddGroup() { Data.Groups.Add(new()); _groupLines.Add(string.Empty); }
+
+    private void RemoveGroup(int i) { Data.Groups.RemoveAt(i); _groupLines.RemoveAt(i); }
+
+    private void SetGroupLines(int i, string value)
+    {
+        _groupLines[i] = value;
+        Data.Groups[i].Items = value.Split('\n').Select(l => l.Trim()).ToList();
+    }
+
+    private void SyncCloze()
+    {
+        var answers = new List<string>();
+        Data.Text = Regex.Replace(_cloze ?? string.Empty, @"\[\[(.+?)\]\]", m =>
+        {
+            answers.Add(m.Groups[1].Value.Trim());
+            return "{{" + answers.Count + "}}";
+        });
+        Data.Answers = answers;
+        Data.Distractors = (_distractors ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+    }
+}

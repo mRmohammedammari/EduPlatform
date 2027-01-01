@@ -1,0 +1,69 @@
+@* Apparier : associer chaque mot-cle a sa description (glisser-deposer ou toucher). *@
+<p class="act-help">Glissez chaque description vers le bon mot-clé (ou touchez la description, puis le mot-clé).</p>
+<div class="act-match">
+    @for (var i = 0; i < Data.Pairs.Count; i++)
+    {
+        var idx = i;
+        var state = _checked ? (_slots[idx] == idx ? "ok" : "ko") : "";
+        <div class="act-match-row">
+            <div class="act-term">@Data.Pairs[idx].Left</div>
+            <div class="act-slot @(_slots[idx] >= 0 ? "filled" : "") @state @(_selected != null ? "armed" : "")"
+                 @ondragover:preventDefault @ondrop="() => Drop(idx)" @onclick="() => ClickSlot(idx)">
+                @(_slots[idx] >= 0 ? Data.Pairs[_slots[idx]].Right : "Déposez ici")
+            </div>
+        </div>
+    }
+</div>
+<div class="act-pool">
+    @foreach (var d in _bank)
+    {
+        var def = d;
+        <button class="act-tile pool @(_selected == def ? "selected" : "")" draggable="true"
+                @ondragstart="() => _selected = def" @onclick="() => _selected = (_selected == def ? null : def)">@Data.Pairs[def].Right</button>
+    }
+    @if (_bank.Count == 0) { <span class="act-placeholder">Toutes les descriptions sont placées</span> }
+</div>
+<div class="act-center">
+    <button class="btn-secondary" @onclick="Restart">Recommencer</button>
+    <button class="btn-primary" disabled="@(_bank.Count > 0 || _checked)" @onclick="() => _checked = true">Vérifier</button>
+</div>
+@if (_checked)
+{
+    var good = _slots.Select((s, i) => s == i).Count(x => x);
+    <p class="act-feedback @(good == _slots.Count ? "ok" : "ko")">@good / @_slots.Count correct(s)</p>
+}
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+
+    private List<int> _slots = new(), _bank = new();
+    private int? _selected;
+    private bool _checked;
+
+    protected override void OnParametersSet() { if (_slots.Count == 0) Restart(); }
+
+    private void Restart()
+    {
+        _slots = Data.Pairs.Select(_ => -1).ToList();
+        _bank = ActivityHelpers.Shuffled(Enumerable.Range(0, Data.Pairs.Count));
+        _selected = null; _checked = false;
+    }
+
+    private void Drop(int slot)
+    {
+        if (_selected is not int def || _checked) return;
+        var from = _slots.IndexOf(def);
+        if (from >= 0) _slots[from] = -1;
+        _bank.Remove(def);
+        if (_slots[slot] >= 0) _bank.Add(_slots[slot]);
+        _slots[slot] = def;
+        _selected = null;
+    }
+
+    private void ClickSlot(int slot)
+    {
+        if (_checked) return;
+        if (_selected != null) { Drop(slot); return; }
+        if (_slots[slot] >= 0) { _bank.Add(_slots[slot]); _slots[slot] = -1; }
+    }
+}

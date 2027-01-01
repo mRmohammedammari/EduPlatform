@@ -1,0 +1,40 @@
+@* Cartes aleatoires : on tire les cartes d'un jeu melange, sans remise. *@
+<div class="act-status"><span>@_drawn.Count / @_deck.Count cartes tirées</span></div>
+<div class="act-deal">
+    @if (_drawn.Count == 0)
+    {
+        <div class="act-card-back">🃏</div>
+    }
+    else
+    {
+        <div class="act-card-face" @key="_drawn.Count">@_deck[_drawn[^1]]</div>
+    }
+</div>
+<div class="act-center">
+    <button class="btn-primary" disabled="@(_drawn.Count >= _deck.Count)" @onclick="Draw">@(_drawn.Count == 0 ? "Tirer une carte" : "Carte suivante")</button>
+    <button class="btn-secondary" @onclick="Reset">Mélanger à nouveau</button>
+</div>
+@if (_drawn.Count > 1)
+{
+    <div class="act-history">
+        <strong>Déjà tirées :</strong>
+        @foreach (var d in _drawn.Take(_drawn.Count - 1).Reverse()) { <span class="act-chip">@_deck[d]</span> }
+    </div>
+}
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+    private List<string> _deck = new();
+    private List<int> _order = new(), _drawn = new();
+
+    protected override void OnParametersSet() { if (_deck.Count == 0) Reset(); }
+
+    private void Reset()
+    {
+        _deck = Data.Items.ToList();
+        _order = ActivityHelpers.Shuffled(Enumerable.Range(0, _deck.Count));
+        _drawn = new();
+    }
+
+    private void Draw() { if (_drawn.Count < _order.Count) _drawn.Add(_order[_drawn.Count]); }
+}

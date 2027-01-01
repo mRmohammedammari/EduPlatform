@@ -1,0 +1,110 @@
+@implements IDisposable
+
+@* Quiz a choix multiples. En mode televise : 20 s par question et 3 vies. *@
+@if (_finished)
+{
+    <div class="act-result">
+        <h2>@(Tv && _lives <= 0 ? "Plus de vies !" : "Terminé !")</h2>
+        <p class="act-score">@_score / @_questions.Count</p>
+        <button class="btn-primary" @onclick="Restart">Rejouer</button>
+    </div>
+}
+else if (_questions.Count > 0)
+{
+    var q = _questions[_index];
+    <div class="act-quiz">
+        <div class="act-status">
+            <span>Question @(_index + 1) / @_questions.Count</span>
+            @if (Tv)
+            {
+                <span class="act-lives" title="Vies restantes">@string.Concat(Enumerable.Repeat("❤️", _lives))@string.Concat(Enumerable.Repeat("🖤", 3 - _lives))</span>
+                <span class="act-timer @(_timeLeft <= 5 ? "low" : "")">⏱ @_timeLeft s</span>
+            }
+            <span>Score : @_score</span>
+        </div>
+        <h2 class="act-question">@q.Text</h2>
+        <div class="act-answers">
+            @for (var i = 0; i < _order.Count; i++)
+            {
+                var ai = _order[i];
+                var answer = q.Answers[ai];
+                var picked = _selected == ai;
+                <button class="act-answer @(_revealed ? (answer.Correct ? "ok" : (picked ? "ko" : "")) : "")"
+                        disabled="@_revealed" @onclick="() => Pick(ai)">@answer.Text</button>
+            }
+        </div>
+        @if (_revealed)
+        {
+            <p class="act-feedback @(_wasCorrect ? "ok" : "ko")">@(_timedOut ? "Temps écoulé !" : (_wasCorrect ? "Bonne réponse !" : "Mauvaise réponse."))</p>
+            <button class="btn-primary" @onclick="Next">@(_index + 1 >= _questions.Count || (Tv && _lives <= 0) ? "Voir le résultat" : "Question suivante")</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public ActivityData Data { get; set; } = new();
+    [Parameter] public bool Tv { get; set; }
+
+    private List<ActivityQuestion> _questions = new();
+    private List<int> _order = new();
+    private int _index, _score, _lives = 3, _timeLeft = 20, _selected = -1;
+    private bool _finished, _revealed, _wasCorrect, _timedOut;
+    private System.Threading.Timer? _timer;
+
+    protected override void OnParametersSet()
+    {
+        if (_questions.Count == 0) Restart();
+    }
+
+    private void Restart()
+    {
+        _questions = Data.Questions.Where(q => q.Answers.Count >= 2).ToList();
+        _index = 0; _score = 0; _lives = 3; _finished = false;
+        StartQuestion();
+    }
+
+    private void StartQuestion()
+    {
+        _selected = -1; _revealed = false; _timedOut = false; _timeLeft = 20;
+        if (_questions.Count == 0) return;
+        _order = ActivityHelpers.Shuffled(Enumerable.Range(0, _questions[_index].Answers.Count));
+        StopTimer();
+        if (Tv)
+            _timer = new System.Threading.Timer(_ => _ = InvokeAsync(Tick), null, 1000, 1000);
+    }
+
+    private void Tick()
+    {
+        if (_revealed) return;
+        _timeLeft--;
+        if (_timeLeft <= 0) { _timedOut = true; Reveal(-1); }
+        StateHasChanged();
+    }
+
+    private void Pick(int answerIndex) { if (!_revealed) Reveal(answerIndex); }
+
+    private void Reveal(int answerIndex)
+    {
+        StopTimer();
+        _selected = answerIndex;
+        _revealed = true;
+        _wasCorrect = answerIndex >= 0 && _questions[_index].Answers[answerIndex].Correct;
+        if (_wasCorrect) _score++;
+        else if (Tv) _lives--;
+    }
+
+    private void Next()
+    {
+        if (_index + 1 >= _questions.Count || (Tv && _lives <= 0))
+        {
+            _finished = true;
+            StopTimer();
+            return;
+        }
+        _index++;
+        StartQuestion();
+    }
+
+    private void StopTimer() { _timer?.Dispose(); _timer = null; }
+    public void Dispose() => StopTimer();
+}
