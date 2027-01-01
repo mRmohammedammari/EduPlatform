@@ -416,6 +416,48 @@ class ApiService {
     await _request('DELETE', 'tests/$courseId/questions/$questionId');
   }
 
+  // ---- Activites ludiques (modeles type Wordwall) ----
+  Future<List<ActivitySummary>> getActivities(
+      {bool mine = false, String? template}) async {
+    final result = await _request('GET', 'activities', query: {
+      'mine': mine.toString(),
+      if (template != null && template.isNotEmpty) 'template': template,
+    }) as List<dynamic>;
+    return result
+        .map((item) =>
+            ActivitySummary.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList();
+  }
+
+  Future<ActivityDetail> getActivity(String id) async =>
+      ActivityDetail.fromJson(Map<String, dynamic>.from(
+          await _request('GET', 'activities/$id') as Map));
+
+  /// Creates (id == null) or updates an activity; returns its id.
+  Future<String> saveActivity({
+    String? id,
+    required String title,
+    required String template,
+    required Map<String, dynamic> content,
+    required bool isPublic,
+  }) async {
+    final result = await _request(
+      id == null ? 'POST' : 'PUT',
+      id == null ? 'activities' : 'activities/$id',
+      body: {
+        'title': title,
+        'template': template,
+        'content': jsonEncode(content),
+        'isPublic': isPublic,
+      },
+    );
+    return (result is Map ? result['id']?.toString() : null) ?? id ?? '';
+  }
+
+  Future<void> deleteActivity(String id) async {
+    await _request('DELETE', 'activities/$id');
+  }
+
   Future<Map<String, dynamic>> getQuizAnalytics(String courseId) async =>
       Map<String, dynamic>.from(await _request('GET', 'tests/$courseId/analytics') as Map);
 
@@ -1373,4 +1415,69 @@ class AuditLogPage {
             .map((item) => AuditLogEntry.fromJson(Map<String, dynamic>.from(item as Map)))
             .toList(),
       );
+}
+
+class ActivitySummary {
+  const ActivitySummary({
+    required this.id,
+    required this.title,
+    required this.template,
+    required this.ownerName,
+    required this.isPublic,
+    required this.mine,
+  });
+
+  final String id;
+  final String title;
+  final String template;
+  final String ownerName;
+  final bool isPublic;
+  final bool mine;
+
+  factory ActivitySummary.fromJson(Map<String, dynamic> json) =>
+      ActivitySummary(
+        id: json['id']?.toString() ?? '',
+        title: json['title'] as String? ?? '',
+        template: json['template'] as String? ?? '',
+        ownerName: json['ownerName'] as String? ?? '',
+        isPublic: json['isPublic'] as bool? ?? true,
+        mine: json['mine'] as bool? ?? false,
+      );
+}
+
+class ActivityDetail {
+  const ActivityDetail({
+    required this.id,
+    required this.title,
+    required this.template,
+    required this.content,
+    required this.isPublic,
+    required this.canEdit,
+  });
+
+  final String id;
+  final String title;
+  final String template;
+  final Map<String, dynamic> content;
+  final bool isPublic;
+  final bool canEdit;
+
+  factory ActivityDetail.fromJson(Map<String, dynamic> json) {
+    Map<String, dynamic> content = const {};
+    try {
+      final raw = json['content'];
+      final decoded = raw is String ? jsonDecode(raw) : raw;
+      if (decoded is Map) content = Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      // Contenu illisible : l'activite s'affichera vide plutot que de planter.
+    }
+    return ActivityDetail(
+      id: json['id']?.toString() ?? '',
+      title: json['title'] as String? ?? '',
+      template: json['template'] as String? ?? '',
+      content: content,
+      isPublic: json['isPublic'] as bool? ?? true,
+      canEdit: json['canEdit'] as bool? ?? false,
+    );
+  }
 }

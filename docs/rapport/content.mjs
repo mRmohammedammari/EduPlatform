@@ -63,7 +63,7 @@ export const features = [
   ['Assistant et recommandations', "Assistant conversationnel (service d'IA optionnel) et recommandations de cours calculées par un modèle de filtrage collaboratif (ML.NET)."],
   ['Publication contrôlée', 'Un cours passe par les états brouillon, en attente de validation, approuvé (publié), rejeté avec motif, puis archivé.'],
   ['Administration', "Gestion des utilisateurs et des rôles, suspension de compte, catégories, modération des avis, journal d'audit et export CSV."],
-  ['Application mobile', "Client Android (Flutter) qui utilise la même API que le site : catalogue, lecture, tests, notifications et espaces instructeur et administrateur."],
+  ['Application mobile', "Client Android (Flutter) qui utilise la même API que le site : catalogue, lecture, tests, activités ludiques (12 modèles : jouer, créer et modifier), notifications et espaces instructeur et administrateur."],
 ];
 
 // ---------------------------------------------------------------- 4 architecture
@@ -345,9 +345,9 @@ export const limits = [
   ['Plan gratuit limité', "L'idée d'un plan « gratuit » limité aux premiers modules est affichée dans l'interface mais n'est pas appliquée : le plan Free est donc réservé aux cours gratuits."],
   ['Vidéo et médias', "Pas de transcodage adaptatif (HLS/DASH), de CDN ni d'URL temporaires signées pour les médias."],
   ['Supervision', "Prometheus, Grafana et Loki sont fournis mais non déployés sur le serveur ; pas d'alertes réelles ni de copie des sauvegardes hors du serveur."],
-  ['Mobile', "Application Android signée avec la clé de débogage (suffisant pour une démonstration), pas de version iOS, écrans non testés sur un appareil lors de la recette. L'application mobile ne gère pas encore les exercices interactifs (glisser-déposer) : ils ne sont disponibles que sur le site web."],
+  ['Mobile', "Application Android signée avec la clé de débogage (suffisant pour une démonstration), pas de version iOS, écrans non testés sur un appareil lors de la recette. L'application mobile ne gère pas encore les exercices interactifs (glisser-déposer) du test d'un cours : ils ne sont disponibles que sur le site web (les activités ludiques, elles, sont disponibles sur mobile)."],
   ['Couverture de tests', "La couverture de code mesurée en novembre était de 51 %, pour un objectif de 80 % (surtout l'API et la partie BigData)."],
-  ['Activités ludiques', "Les résultats des joueurs ne sont pas enregistrés (pas de classement ni de statistiques), les modèles « Pro » de Wordwall, les styles visuels et la génération par IA ne sont pas repris, et l'application mobile ne gère pas ces activités. Le glisser-déposer à la souris n'a pas été testé de façon automatique (seul le clic l'a été)."],
+  ['Activités ludiques', "Les résultats des joueurs ne sont pas enregistrés (pas de classement ni de statistiques), les modèles « Pro » de Wordwall, les styles visuels et la génération par IA ne sont pas repris. Sur le site, le glisser-déposer à la souris n'a pas été testé de façon automatique (seul le clic l'a été) ; sur mobile, les activités se jouent au toucher (on touche un élément puis sa destination), sans glisser, et n'ont été vérifiées que par des tests automatiques, pas sur un appareil."],
   ['Nom de domaine', "Le site utilise le nom fourni par l'hébergeur (srv2324033.hstgr.cloud). Un domaine personnalisé reste à acquérir."],
   ['Haute disponibilité', "Un seul serveur héberge toute la pile : pas de redondance."],
   ['Interface', "Quelques défauts d'affichage mineurs : options du QCM serrées sur une ligne, marge du certificat, message de succès conservé d'un onglet à l'autre."],

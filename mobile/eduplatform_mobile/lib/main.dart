@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,9 @@ import 'package:video_player/video_player.dart';
 import 'api_service.dart';
 import 'notifications_realtime.dart';
 
+part 'activities.dart';
+part 'activity_editor.dart';
+part 'activity_games.dart';
 part 'admin_screens.dart';
 part 'course_tools.dart';
 part 'instructor_screens.dart';
@@ -416,6 +420,7 @@ class _HomeScreenState extends State<HomeScreen> {
         key: ValueKey(_learningRefresh),
         api: widget.api,
       ),
+      ActivitiesScreen(api: widget.api, canCreate: canTeach),
       if (canTeach) InstructorDashboardScreen(api: widget.api),
       if (isAdmin) AdminDashboardScreen(api: widget.api),
       AccountScreen(api: widget.api, profile: widget.profile, onSignOut: widget.onSignOut),
@@ -451,6 +456,7 @@ class _HomeScreenState extends State<HomeScreen> {
         destinations: [
           const NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Découvrir'),
           const NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Mes cours'),
+          const NavigationDestination(icon: Icon(Icons.extension_outlined), selectedIcon: Icon(Icons.extension), label: 'Activités'),
           if (canTeach)
             const NavigationDestination(icon: Icon(Icons.co_present_outlined), selectedIcon: Icon(Icons.co_present), label: 'Enseigner'),
           if (isAdmin)
